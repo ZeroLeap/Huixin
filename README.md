@@ -190,5 +190,6 @@ npm run release:source
 
 - **个人非商业使用**：免费获取、运行、修改与按协议分享，详见 [LICENSE](LICENSE)。
 - **商业或单位使用**：公司、团队、机构内部使用、客户交付、商业产品集成或再分发须事先取得书面授权（当前版本不设内置付费墙），详见 [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md)。
-- **官方商业授权联系邮箱**：**[haywoodw04@gmail.com](mailto:haywoodw04@gmail.com)**（亦可联系原始 GitHub 仓库维护者）。
+- **官方商业授权联系邮箱**：**[haywoodw04@gmail.com](mailto:haywoodw04@gmail.com)**（亦可联系原始 GitHub 仓库维护者或提交 [GitHub Issues](https://github.com/ZeroLeap/Huixin/issues)）。
+- **交流与商务联系 QQ**：`3811972301`（添加请备注「彗心交流」或「商业授权」）。
 - **本机隐私与安全说明**：详见 [PRIVACY.md](PRIVACY.md) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
