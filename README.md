@@ -1,8 +1,8 @@
 # 彗心 · Huixin
 
-**本机运行的多智能体协同工作台 —— 在一个窗口里让多个 AI 编程助手冷静并排协作、跨会话互通上下文、无缝接续已有历史对话，并与你本机的代码、Diff 审阅、主动记忆、定时任务、SSH 终端、内置浏览器及手机远控审批完整打通。**
+**原生桌面端多智能体协同工作台（Windows / macOS）—— 开箱即用的本地优先 AI Harness。在一个桌面窗口里让多个 AI 编程助手冷静并排协作、跨会话互通上下文、无缝接续已有历史对话，并与本机代码、统一 Diff 审阅、主动记忆、后台定时任务、SSH 终端、内置浏览器及手机远控审批完整打通。**
 
-[![Version](https://img.shields.io/badge/Version-0.5.1-c9784e?style=flat-square)](package.json)
+[![Release](https://img.shields.io/badge/Release-v0.5.1-c9784e?style=flat-square)](https://github.com/ZeroLeap/Huixin/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%7C%20macOS%20arm64%20%26%20x64-2b2c31?style=flat-square)](#桌面版下载与安装v051)
 [![Architecture](https://img.shields.io/badge/Architecture-Local--First%20%C2%B7%20Zero%20Upload-3a6b54?style=flat-square)](PRIVACY.md)
 [![License](https://img.shields.io/badge/License-%E4%B8%AA%E4%BA%BA%E5%85%8D%E8%B4%B9%20%2F%20%E5%95%86%E7%94%A8%E6%8E%88%E6%9D%83-4a5568?style=flat-square)](COMMERCIAL_LICENSE.md)
@@ -10,7 +10,7 @@
 **源码公开，个人非商业使用免费；商业或单位使用须事先取得书面授权（当前版本无内置付费墙或功能锁定）。**  
 详见 [个人许可协议](LICENSE) · [商业授权说明](COMMERCIAL_LICENSE.md) · [隐私声明](PRIVACY.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
 
-[核心能力全景](#为什么选彗心--核心能力全景) · [图文展示](#核心特性图文展示) · [桌面版安装](#桌面版下载与安装v051) · [安全边界](#本机架构与安全边界) · [快速启动](#从源码快速启动) · [功能指南](#功能指南) · [商业授权](#商业授权与联系)
+[下载安装](#桌面版下载与安装v051) · [核心能力全景](#为什么选彗心--核心能力全景) · [图文展示](#核心特性图文展示) · [安全边界](#本机架构与安全边界) · [功能指南](#功能指南) · [开发者构建](#开发者本地调试与桌面构建) · [商业授权](#商业授权与联系)
 
 ---
 
@@ -20,12 +20,29 @@
 
 ---
 
+## 桌面版下载与安装（v0.5.1）
+
+前往 **[GitHub Releases 最新正式版](https://github.com/ZeroLeap/Huixin/releases/latest)** 下载对应平台桌面安装包，安装后直接启动桌面客户端即可按 4 步引导完成本机 AI 引擎识别或第三方模型接入，无需预装 Node.js，也无需手动配置本地端口或浏览器页面。
+
+正式桌面版内置独立桌面窗口、本机守护服务、精简运行时与锁定版本的 Pi SDK；关闭主窗口不会中断后台定时任务。安装包完全纯净，不预置任何账号、模型额度、第三方插件或示例团队。
+
+| 平台 | 直接下载（v0.5.1） | 安装、升级与原生特性 |
+| --- | --- | --- |
+| **Windows（64 位）** | [`Huixin-0.5.1-Setup-x64.exe`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.1/Huixin-0.5.1-Setup-x64.exe) | 双击安装向导安装至当前用户目录；已安装旧版本时**支持直接覆盖升级**并完整保留 `%LOCALAPPDATA%\Huixin\standalone` 个人数据与凭据；卸载时自动清理 `\Huixin-Schedules` 定时任务残留。 |
+| **macOS 13+（Apple 芯片）** | [`Huixin-0.5.1-mac-arm64.zip`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.1/Huixin-0.5.1-mac-arm64.zip) | 解压后将 `Huixin.app` 拖入「应用程序」即可启动（在 macOS 本机构建时亦支持封装为 `.dmg` 镜像）。支持 **macOS Keychain + AES-256-GCM** 凭据持久化、`scutil` 系统代理自动继承、Finder 启动常见 CLI PATH（Homebrew / nvm / volta / fnm / bun / pnpm）自动发现与全尺寸 Retina 图标。 |
+| **macOS 13+（Intel 处理器）** | [`Huixin-0.5.1-mac-x64.zip`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.1/Huixin-0.5.1-mac-x64.zip) | 解压后将 `Huixin.app` 拖入「应用程序」即可启动（在 macOS 本机构建时亦支持 `.dmg` 封装）；平台能力同上。 |
+| **完整性校验** | [`SHA256SUMS.txt`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.1/SHA256SUMS.txt) | 包含全部正式安装包与公开源码归档的 SHA-256 摘要，建议安装前核对。 |
+
+> **关于代码签名与公证**：构建脚本已内置可选的 Windows Authenticode 签名、macOS Developer ID `codesign`（含 Hardened Runtime `entitlements.plist`）、Apple `notarytool` 公证装订与 `.dmg` 封装流程。当前社区预构建包尚未签名，首次打开时 Windows SmartScreen 或 macOS 访达可能提示安全确认；请仅从本仓库官方 Release 下载并核对 [`SHA256SUMS.txt`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.1/SHA256SUMS.txt)。详见 [桌面发行说明](docs/Huixin-桌面发行.md)。
+
+---
+
 ## 为什么选彗心 · 核心能力全景
 
 | 能力维度 | 彗心如何解决真实开发痛点 |
 | --- | --- |
 | **多 Agent 冷静并排协同（不眼花）** | 同屏 2–3 个智能体并排分栏对照推进，随时切换专注单栏；支持团队群聊、角色分工与 `@成员` 接力交接，信息层次克制清晰、长任务久看不眼花。 |
-| **跨会话 / 跨团队 ID 协同** | 每个会话与团队均可一键复制规范 ID（`s_...` / `sp_...`）；在输入框粘贴 ID 或键入 `@ref:` 生成优雅引用胶囊，发送后气泡自动呈献为精致内联引用标签；Codex、Claude、Antigravity 与 Pi 全引擎均可通过内置工具按预算脱敏读取 peer 上下文并防提示注入。 |
+| **跨会话 / 跨团队 ID 协同** | 每个会话与团队均可一键复制规范 ID（`s_...` / `sp_...`）；在输入框粘贴 ID 或键入 `@ref:` 生成优雅引用胶囊，发送后气泡自动呈现为精致内联引用标签；Codex、Claude、Antigravity 与 Pi 全引擎均可通过内置工具按预算脱敏读取 peer 上下文并防提示注入。 |
 | **已有历史对话无缝同步** | 自动在用户本机只读索引 Codex、Claude Code、Antigravity、Cursor 与 Gemini CLI 的已有对话记录，无需重头交代背景，直接续聊、分叉或跨会话引用。 |
 | **右栏全能工作区** | 集实时代码预览、统一 Diff 审阅、高危操作审批防误删、**一键撤销与快照恢复**、内置浏览器可视化核对与内置交互终端于一体，改动与验收闭环完成。 |
 | **跨引擎主动记忆 & 定时任务** | `L0 → L1 → L2 → L3` 主动记忆分层沉淀长期偏好与项目约定，经 L1 审核后跨全部 AI 引擎自动生效；定时任务支持每日/工作日/每周/间隔自动巡检，关闭窗口仍可在后台按时执行。 |
@@ -100,48 +117,14 @@
 
 ---
 
-## 桌面版下载与安装（v0.5.1）
-
-桌面发行版内置完整前端界面、独立本机守护服务、Node.js 运行时与锁定版本的 Pi SDK。关闭主窗口不会中断正在执行的后台任务。安装包不预置任何账号、模型额度、第三方插件或示例团队。
-
-| 平台 | 发行产物 | 安装、升级与平台特性 |
-| --- | --- | --- |
-| **Windows（64 位）** | `Huixin-0.5.1-Setup-x64.exe` | 双击向导安装至当前用户目录；已安装旧版本时**支持直接覆盖升级**并完整保留 `%LOCALAPPDATA%\Huixin\standalone` 个人数据与凭据；卸载时自动清理 `\Huixin-Schedules` 定时任务残留。 |
-| **macOS 13+（Apple 芯片）** | `Huixin-0.5.1-mac-arm64.dmg` 或 `Huixin-0.5.1-mac-arm64.zip` | 打开 DMG（或解压 ZIP）将 `Huixin.app` 拖入「应用程序」。支持 **macOS Keychain + AES-256-GCM** 凭据持久化、`scutil` 系统代理自动继承、Finder 启动常见 CLI PATH（Homebrew / nvm / volta / fnm / bun / pnpm）自动发现与全尺寸 Retina 图标。 |
-| **macOS 13+（Intel 处理器）** | `Huixin-0.5.1-mac-x64.dmg` 或 `Huixin-0.5.1-mac-x64.zip` | 安装方式与平台能力同上。 |
-
-> **关于代码签名与公证**：发布脚本已内置可选的 Windows Authenticode 签名、macOS Developer ID `codesign`（含 Hardened Runtime `entitlements.plist`）、Apple `notarytool` 公证装订与 `.dmg` 封装能力。社区或本地自构建在未配置证书时默认为未签名包，系统可能提示安全警告；请仅运行来源可信且 SHA-256 校验值一致的产物。详见 [桌面发行说明](docs/Huixin-桌面发行.md)。
-
----
-
 ## 本机架构与安全边界
 
 - **Local-First 零上传**：对话记录、项目配置、主动记忆、定时任务与密钥全部保存在用户本机数据目录，不经过任何彗心云端服务器（详见 [PRIVACY.md](PRIVACY.md)）。
+  - Windows 正式桌面版数据目录：`%LOCALAPPDATA%\Huixin\standalone\data\`
+  - macOS 正式桌面版数据目录：`~/Library/Application Support/Huixin/standalone/data/`
 - **操作系统级凭据保护**：Windows 使用 CurrentUser DPAPI 与 Windows 凭据管理器；macOS 使用 Keychain Services 托管主密钥并结合 AES-256-GCM 认证加密持久化，重启不丢失。
-- **默认开启本机服务鉴权**：打包桌面版仅监听 `127.0.0.1` 随机端口，默认启用每启动 256-bit 随机鉴权令牌（`X-Huixin-Token` 与一次性引导签发的 `HttpOnly; SameSite=Strict` Cookie）、严格 Host 端口校验、响应 CSP 安全头与第三方插件 `<iframe>` 沙箱隔离。
+- **默认开启本机服务鉴权**：打包桌面版仅监听回环接口随机端口，默认启用每启动 256-bit 随机鉴权令牌（`X-Huixin-Token` 与一次性引导签发的 `HttpOnly; SameSite=Strict` Cookie）、严格 Host 端口校验、响应 CSP 安全头与第三方插件 `<iframe>` 沙箱隔离。
 - **实验性功能默认关闭**：高风险的 Antigravity Google OAuth / Refresh Token 批量管理在公开发行版中默认关闭且不内置第三方 OAuth 密钥，优先使用官方 `agy login` 本机 CLI 绑定。
-
----
-
-## 从源码快速启动
-
-从源码运行需要 **Node.js 24+**。前端使用原生 JavaScript 与 CSS，无需构建步骤或根目录 `npm install`。
-
-```sh
-node --version
-npm start
-```
-
-启动后在浏览器访问 [http://127.0.0.1:8787](http://127.0.0.1:8787)，跟随 4 步引导完成本机引擎检测或第三方模型配置即可开始使用。按 `Ctrl+C` 停止前台服务。
-
-| 运行入口 | 访问地址 | 本机数据目录 |
-| --- | --- | --- |
-| `npm start` | `http://127.0.0.1:8787` | `.artifacts/app-data/` |
-| Windows 双击 `打开彗心.cmd` 或 `npm run start:local` | `http://127.0.0.1:8809` | `.mh-local-app/data/` |
-| Windows 正式桌面版 | 独立随机回环端口 | `%LOCALAPPDATA%\Huixin\standalone\data\` |
-| macOS 正式桌面版 | 独立随机回环端口 | `~/Library/Application Support/Huixin/standalone/data/` |
-
-> **提示**：各入口使用相互独立的数据目录，互不覆盖。如需使用内置 Pi SDK 接入第三方模型，请按 [runtime/pi/README.md](runtime/pi/README.md) 安装锁定依赖。
 
 ---
 
@@ -158,23 +141,35 @@ npm start
 
 ---
 
-## 开发、测试与源码发布
+## 开发者本地调试与桌面构建
 
-所有基础检查均在临时目录中使用合成数据运行，无需真实模型密钥、外部网络或用户数据：
+面向仓库贡献者与二次打包场景（需 **Node.js 24+**；前端采用原生 JavaScript 与 CSS，根目录无需 `npm install`）：
+
+### 构建正式桌面发行包
+
+```sh
+npm run build:windows     # 构建 Windows x64 免安装桌面目录
+npm run build:installer   # 生成 Windows NSIS 安装程序（Huixin-0.5.1-Setup-x64.exe）
+npm run build:macos       # 构建 macOS arm64 / x64 .app（支持 .zip 与 .dmg）
+```
+
+### 语法检查、回归测试与源码归档
+
+所有基础测试均在临时目录使用合成数据运行，无需真实模型密钥、外部网络或个人数据：
 
 ```sh
 npm run check
 npm run test:smoke
 ```
 
-如需运行 Pi SDK 回归与真实 Chrome E2E 界面测试，先按锁文件安装对应子目录依赖：
+如需运行 Pi SDK 回归、源码态第三方模型接入或真实 Chrome E2E 界面测试，按锁文件安装对应子目录依赖（详见 [runtime/pi/README.md](runtime/pi/README.md)）：
 
 ```sh
 npm ci --prefix runtime/pi --ignore-scripts --no-audit --no-fund
 npm ci --prefix tools --ignore-scripts --no-audit --no-fund
 ```
 
-从工作区导出干净的公开源码归档（自动执行白名单过滤、敏感凭据扫描与依赖锁核验，需要 Python 3.10+ 与 Git）：
+导出干净的公开源码归档（自动执行白名单过滤、敏感凭据扫描与依赖锁核验，需 Python 3.10+ 与 Git）：
 
 ```sh
 python tools/export-source.py --check
@@ -182,7 +177,9 @@ python tools/test-export-source.py
 npm run release:source
 ```
 
-产物输出至 `dist/Huixin-0.5.1-source-<hash>.zip`。完整测试矩阵与发布复核清单详见 [PROJECT.md](PROJECT.md)。提交 Issue 时请使用合成项目复现，切勿附带真实密钥、账号信息或私有业务源码。
+### 贡献者本地调试核心服务
+
+仅用于源码开发与调试时，可运行 `npm start` 启动前台核心服务（默认监听本机回环端口 `127.0.0.1:8787`，调试数据独立存放于 `.artifacts/app-data/`，与正式桌面版数据目录完全隔离，按 `Ctrl+C` 停止）。完整测试矩阵与发布复核清单详见 [PROJECT.md](PROJECT.md)；提交 Issue 时请使用合成项目复现，切勿附带真实密钥、账号信息或私有业务源码。
 
 ---
 
