@@ -1,0 +1,36 @@
+/* 彗心 v05 · Bot 档案（团队方案 C 第一期，团队页区块 + 编辑弹窗）
+   后端没有 bots 能力时只显示说明卡（.bot-need），没有编辑入口。状态用符号块，不用单侧色条。 */
+.bot-sect .sect-head { flex-wrap: wrap; }
+.bot-sect .bot-new { margin-left: auto; }
+.bot-card {
+  display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px; border-radius: 14px; background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 .5px var(--line);
+}
+.bot-card.is-loading { align-items: center; gap: 10px; font-size: var(--fs-sm); color: var(--text-3); }
+.bot-card > .btn { flex-shrink: 0; align-self: center; }
+.bot-card > .btn .ic { width: 13px; height: 13px; }
+.bot-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.bot-card-main > b { font-size: var(--fs-sm); font-weight: 600; color: var(--text-1); }
+.bot-card-main > span { font-size: var(--fs-xs); line-height: 1.6; color: var(--text-2); }
+.bot-need-list { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 4px; }
+.bot-need-list > span { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-xs); color: var(--text-3); }
+.bot-need-list .ic { width: 12px; height: 12px; color: var(--text-4); stroke-width: 2.4; }
+.bot-list { list-style: none; margin: 0; padding: 4px; display: flex; flex-direction: column; gap: 2px; border-radius: 14px; background: var(--bg-raised); box-shadow: 0 0 0 .5px var(--line); }
+.bot-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 10px; border-radius: 10px; transition: background-color var(--dur-hover) var(--ease-out); }
+.bot-row:hover { background: var(--fill-hover); }
+.bot-row .btn .ic { width: 13px; height: 13px; }
+.bot-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bot-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bot-top b { font-size: var(--fs-sm); font-weight: 600; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bot-role { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font-size: var(--fs-xs); font-weight: 500; color: var(--text-2); background: var(--fill-selected); flex-shrink: 0; }
+.bot-sub { font-size: var(--fs-xs); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bot-form { display: flex; flex-direction: column; gap: 14px; }
+.bot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+.bot-perm { margin: 0; padding: 12px 14px 14px; border: 0; border-radius: 12px; background: var(--bg-sunken); box-shadow: inset 0 0 0 1px var(--line-faint); display: flex; flex-direction: column; gap: 12px; }
+.bot-perm legend { float: left; width: 100%; padding: 0; margin-bottom: 2px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); }
+.bot-later { margin-left: 8px; font-size: var(--fs-2xs); font-weight: 500; color: var(--text-4); }
+.bot-check { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text-1); cursor: pointer; }
+.bot-check input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.bot-assign { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.bot-err { font-size: var(--fs-xs); font-weight: 500; color: var(--err-text); }
+@media (max-width: 640px) { .bot-grid { grid-template-columns: minmax(0, 1fr); } }

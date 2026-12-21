@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="generator" content="彗心 Huixin · HX-5F9C-27AD-81E6">
+  <title>彗心 · Huixin</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='30' rx='8' fill='%231c1b1f'/%3E%3Cpath d='M20.5 10.6C13.6 11.4 9.2 15.8 6 24.4c4.7-5.6 9.8-8.8 14.9-11.2z' fill='%23f7f2eb'/%3E%3Cpath d='M21.2 11.6c-2.8 4.4-6.9 9.1-11.6 13.7 5.7-3.1 10.2-7.1 12.8-12.5z' fill='%23ea6e36'/%3E%3Cpath d='M21.2 6.2q.55 3.7 4.2 4.2-3.65.55-4.2 4.2-.55-3.65-4.2-4.2 3.65-.55 4.2-4.2z' fill='%23fffdf9'/%3E%3Ccircle cx='21.2' cy='10.4' r='1.35' fill='%23ec6e36'/%3E%3C/svg%3E">
+  <script>
+    /* 首帧前应用主题、暖橙色阶与侧栏状态，避免闪烁 */
+    (function () {
+      try {
+        var p = JSON.parse(localStorage.getItem('mh-v05-prefs') || '{}');
+        var t = p.theme || 'system';
+        if (t === 'system') t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        var d = document.documentElement;
+        d.dataset.theme = t;
+        d.dataset.surface = /^(cupertino|editorial|classic)$/.test(p.surface) ? p.surface : 'cupertino';
+        d.dataset.accent = /^(ember|copper|solar)$/.test(p.accent) ? p.accent : 'ember';
+        d.dataset.density = p.density || 'comfortable';
+        if (p.motion && p.motion !== 'system') d.dataset.motion = p.motion;
+        // 窄窗下侧栏是浮层，首屏总是收起
+        var narrow = window.matchMedia && window.matchMedia('(max-width: 960px)').matches;
+        // 模块页与设置页均为独立整页（收起对话侧栏，保留左侧导航模块栏）；与 shell.js 的 pageKind 一致
+        var route = (location.hash || '').replace(/^#\/?/, '').split('/')[0] || 'home';
+        var page = /^(home|task|spaces|demo)$/.test(route) ? 'chat' : 'full';
+        d.dataset.page = page;
+        d.dataset.sidebar = narrow || page === 'full' ? 'hidden' : p.sidebar === 'hidden' ? 'hidden' : 'open';
+      } catch (e) { document.documentElement.dataset.theme = 'dark'; document.documentElement.dataset.surface = 'cupertino'; document.documentElement.dataset.accent = 'ember'; }
+    })();
+  </script>
+  <link rel="preload" href="fonts/geist-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/geist-medium.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/motion.css">
+  <link rel="stylesheet" href="css/shell.css">
+  <link rel="stylesheet" href="css/content.css">
+  <link rel="stylesheet" href="css/inline-visuals.css">
+  <link rel="stylesheet" href="css/composer.css">
+  <link rel="stylesheet" href="css/cross-session-ref.css">
+  <link rel="stylesheet" href="css/onboarding.css">
+  <link rel="stylesheet" href="css/thread.css">
+  <link rel="stylesheet" href="css/panel.css">
+  <link rel="stylesheet" href="css/pages-work.css">
+  <link rel="stylesheet" href="css/workbench.css">
+  <link rel="stylesheet" href="css/pages-teams.css">
+  <link rel="stylesheet" href="css/pages-library.css">
+  <link rel="stylesheet" href="css/settings.css">
+  <link rel="stylesheet" href="css/usage.css">
+  <link rel="stylesheet" href="css/trash.css">
+  <link rel="stylesheet" href="css/model-sources.css">
+  <link rel="stylesheet" href="css/remote.css">
+  <link rel="stylesheet" href="css/team-run.css">
+  <link rel="stylesheet" href="css/bots.css">
+  <link rel="stylesheet" href="css/overview.css">
+  <link rel="stylesheet" href="css/space.css">
+  <link rel="stylesheet" href="css/team-mode.css">
+  <link rel="stylesheet" href="css/polish.css">
+  <link rel="stylesheet" href="css/ssh-workspace.css">
+  <link rel="stylesheet" href="css/memory-workspace.css">
+  <link rel="stylesheet" href="css/panel-workspace.css">
+  <link rel="stylesheet" href="css/swarm.css">
+  <link rel="stylesheet" href="css/plugins.css">
+  <link rel="stylesheet" href="css/image-annotator.css">
+  <link rel="stylesheet" href="css/voice-input.css">
+  <link rel="stylesheet" href="css/antigravity-accounts.css">
+  <link rel="stylesheet" href="css/extensions.css">
+</head>
+<body>
+  <div class="app" id="app" data-panel="closed">
+    <header class="chrome" id="chrome">
+      <div class="chrome-nav">
+        <button class="chrome-btn" type="button" data-action="toggle-sidebar" data-tip="收起侧栏" data-kbd="Ctrl B" aria-label="收起侧栏" aria-expanded="true" aria-controls="sidebar"></button>
+        <button class="chrome-btn" type="button" data-action="tab-back" data-tip="后退" data-kbd="Alt ←" aria-label="后退" disabled></button>
+        <button class="chrome-btn" type="button" data-action="tab-forward" data-tip="前进" data-kbd="Alt →" aria-label="前进" disabled></button>
+      </div>
+      <div class="chrome-tabs" id="tabs" hidden aria-hidden="true"></div>
+      <div class="chrome-right" id="chrome-right"></div>
+    </header>
+    <div class="body">
+      <nav class="rail" id="rail" aria-label="功能模块"></nav>
+      <aside class="sidebar" id="sidebar" aria-label="任务与项目"></aside>
+      <main class="stage" id="stage">
+        <div class="view" id="view" tabindex="-1">
+          <div class="boot" id="boot" role="status">
+            <div class="boot-mark"></div>
+            <div class="boot-text">正在连接本机服务…</div>
+          </div>
+        </div>
+      </main>
+      <button class="nav-backdrop" type="button" data-action="close-navigation" aria-label="关闭导航" hidden></button>
+      <div class="panel-slot" id="panel-slot" aria-hidden="true"></div>
+      <div class="ext-slot" id="ext-slot" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <script src="js/brand-marks.js" defer></script>
+  <script src="js/core.js" defer></script>
+  <script src="js/icons.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/model.js" defer></script>
+  <script src="js/swarm-ui.js" defer></script>
+  <script src="js/inline-visuals.js" defer></script>
+  <script src="js/markdown.js" defer></script>
+  <script src="js/diff.js" defer></script>
+  <script src="js/shell.js" defer></script>
+  <script src="js/context-meter.js" defer></script>
+  <script src="js/image-annotator.js" defer></script>
+  <script src="js/voice-input.js" defer></script>
+  <script src="js/cross-session-ref.js" defer></script>
+  <script src="js/composer.js" defer></script>
+  <script src="js/full-access.js" defer></script>
+  <script src="js/group-address.js" defer></script>
+  <script src="js/spaces.js" defer></script>
+  <script src="js/team-mode.js" defer></script>
+  <script src="js/view-spaces.js" defer></script>
+  <script src="js/agent-view.js" defer></script>
+  <script src="js/view-workbench.js" defer></script>
+  <script src="js/view-ssh.js" defer></script>
+  <script src="js/view-memory.js" defer></script>
+  <script src="js/view-home.js" defer></script>
+  <script src="js/view-thread.js" defer></script>
+  <script src="js/panel.js" defer></script>
+  <script src="js/panel-vt.js" defer></script>
+  <script src="js/panel-workspace.js" defer></script>
+  <script src="js/resize.js" defer></script>
+  <script src="js/quick-pop.js" defer></script>
+  <script src="js/usage-peek.js" defer></script>
+  <script src="js/antigravity-accounts-ui.js" defer></script>
+  <script src="js/view-teams.js" defer></script>
+  <script src="js/view-schedules.js" defer></script>
+  <script src="js/view-prompts.js" defer></script>
+  <script src="js/skill-folders.js" defer></script>
+  <script src="js/view-integrations.js" defer></script>
+  <script src="js/view-usage.js" defer></script>
+  <script src="js/view-trash.js" defer></script>
+  <script src="js/view-model-sources.js" defer></script>
+  <script src="js/view-remote.js" defer></script>
+  <script src="js/web-tools-ui.js" defer></script>
+  <script src="js/revert-recovery-ui.js" defer></script>
+  <script src="js/cache-policy-ui.js" defer></script>
+  <script src="js/voice-settings-ui.js" defer></script>
+  <script src="js/view-settings.js" defer></script>
+  <script src="js/overview.js" defer></script>
+  <script src="js/team-run.js" defer></script>
+  <script src="js/demo.js" defer></script>
+  <script src="js/split.js" defer></script>
+  <script src="js/extensions-ui.js" defer></script>
+  <script src="js/desktop.js" defer></script>
+  <script src="js/onboarding.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

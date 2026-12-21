@@ -1,0 +1,10 @@
+{
+  "name": "huixin-desktop",
+  "productName": "彗心",
+  "version": "0.5.1",
+  "private": true,
+  "author": "彗心（Huixin）项目组",
+  "license": "SEE LICENSE IN ../LICENSE",
+  "description": "彗心（Huixin）桌面应用，连接本机多智能体工作台",
+  "main": "main.cjs"
+}

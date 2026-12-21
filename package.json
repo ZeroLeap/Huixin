@@ -1,0 +1,28 @@
+{
+  "name": "huixin",
+  "version": "0.5.1",
+  "private": true,
+  "description": "彗心（Huixin）本地多智能体协作工作台",
+  "license": "SEE LICENSE IN LICENSE",
+  "sourceMark": "HX-5F9C-27AD-81E6",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node app/server.js",
+    "start:local": "node tools/huixin-local-app.cjs",
+    "check": "node tools/check-syntax.cjs",
+    "test:smoke": "node --test app/tests/http.test.js app/tests/workspace-file-revision.test.js app/tests/store-web-tools.test.js app/tests/context-transfer-performance.test.js app/tests/extensions-host.test.js probes/tests/events.test.js tools/event-stream-lifecycle.test.cjs tools/extension-shortcuts.test.cjs tools/remote-server-address.test.cjs remote/tests/pairing.test.cjs",
+    "release:source": "python tools/export-source.py",
+    "build:windows": "node tools/build-huixin-windows.cjs",
+    "build:installer": "node tools/build-installer.cjs",
+    "build:macos": "python3 tools/build-macos.py",
+    "test": "node --test \"app/tests/*.test.js\"",
+    "test:ui": "node --test \"tools/*.test.cjs\"",
+    "test:probes": "node --test \"probes/tests/*.test.js\"",
+    "test:remote": "node --test \"remote/tests/*.test.cjs\"",
+    "test:all": "npm run check && npm test && npm run test:probes && npm run test:remote && npm run test:ui",
+    "bench": "node tools/bench-hot-path.cjs",
+    "bench:legacy": "node tools/bench-hot-path.cjs --legacy"
+  }
+}

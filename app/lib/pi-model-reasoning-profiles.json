@@ -1,0 +1,4250 @@
+{
+  "version": 1,
+  "profiles": [
+    {
+      "id": "anthropic:anthropic-messages:claude-fable-5",
+      "vendor": "anthropic",
+      "modelId": "claude-fable-5",
+      "name": "Claude Fable 5",
+      "api": "anthropic-messages",
+      "levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {
+        "forceAdaptiveThinking": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.claude.com/docs/en/build-with-claude/effort"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "anthropic:anthropic-messages:claude-fable-5-1",
+      "vendor": "anthropic",
+      "modelId": "claude-fable-5-1",
+      "name": "Claude Fable 5.1",
+      "api": "anthropic-messages",
+      "levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {
+        "forceAdaptiveThinking": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.claude.com/docs/en/build-with-claude/effort"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "anthropic:anthropic-messages:claude-fable-5-2",
+      "vendor": "anthropic",
+      "modelId": "claude-fable-5-2",
+      "name": "Claude Fable 5.2",
+      "api": "anthropic-messages",
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "forceAdaptiveThinking": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.claude.com/docs/en/build-with-claude/effort",
+        "https://platform.claude.com/docs/en/models/overview"
+      ],
+      "checkedAt": "2026-11-16",
+      "evidence": "official-docs-2026-11-16",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "anthropic:anthropic-messages:claude-haiku-4-5",
+      "vendor": "anthropic",
+      "modelId": "claude-haiku-4-5",
+      "name": "Claude Haiku 4.5 (latest)",
+      "api": "anthropic-messages",
+      "levels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {},
+      "contextWindow": 200000,
+      "maxTokens": 64000,
+      "docs": [
+        "https://platform.claude.com/docs/en/build-with-claude/effort"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "anthropic:anthropic-messages:claude-haiku-4-5-20251001",
+      "vendor": "anthropic",
+      "modelId": "claude-haiku-4-5-20251001",
+      "name": "Claude Haiku 4.5",
+      "api": "anthropic-messages",
+      "levels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {},
+      "contextWindow": 200000,
+      "maxTokens": 64000,
+      "docs": [
+        "https://platform.claude.com/docs/en/build-with-claude/effort"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "anthropic:anthropic-messages:claude-haiku-5-5",
+      "vendor": "anthropic",
+      "modelId": "claude-haiku-5-5",
+      "name": "Claude Haiku 5.5",
+      "api": "anthropic-messages",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {
+        "forceAdaptiveThinking": true
+      },
+      "thinkingLevelMap": {
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.claude.com/docs/en/build-with-claude/effort"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "anthropic:anthropic-messages:claude-opus-4-5",
+      "vendor": "anthropic",
+      "modelId": "claude-opus-4-5",
+      "name": "Claude Opus 4.5 (latest)",
+      "api": "anthropic-messages",
+      "levels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {},
+      "contextWindow": 200000,
+      "maxTokens": 64000,
+      "docs": [
+        "https://platform.claude.com/docs/en/build-with-claude/effort"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "anthropic:anthropic-messages:claude-opus-4-5-20251101",
+      "vendor": "anthropic",
+      "modelId": "claude-opus-4-5-20251101",
+      "name": "Claude Opus 4.5",
+      "api": "anthropic-messages",
+      "levels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {},
+      "contextWindow": 200000,
+      "maxTokens": 64000,
+      "docs": [
+        "https://platform.claude.com/docs/en/build-with-claude/effort"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "anthropic:anthropic-messages:claude-opus-4-6",
+      "vendor": "anthropic",
+      "modelId": "claude-opus-4-6",
+      "name": "Claude Opus 4.6",
+      "api": "anthropic-messages",
+      "levels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {
+        "forceAdaptiveThinking": true
+      },
+      "thinkingLevelMap": {
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.claude.com/docs/en/build-with-claude/effort"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "anthropic:anthropic-messages:claude-opus-4-7",
+      "vendor": "anthropic",
+      "modelId": "claude-opus-4-7",
+      "name": "Claude Opus 4.7",
+      "api": "anthropic-messages",
+      "levels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {
+        "forceAdaptiveThinking": true
+      },
+      "thinkingLevelMap": {
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.claude.com/docs/en/build-with-claude/effort"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "anthropic:anthropic-messages:claude-opus-4-8",
+      "vendor": "anthropic",
+      "modelId": "claude-opus-4-8",
+      "name": "Claude Opus 4.8",
+      "api": "anthropic-messages",
+      "levels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {
+        "forceAdaptiveThinking": true
+      },
+      "thinkingLevelMap": {
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.claude.com/docs/en/build-with-claude/effort"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "anthropic:anthropic-messages:claude-opus-5",
+      "vendor": "anthropic",
+      "modelId": "claude-opus-5",
+      "name": "Claude Opus 5",
+      "api": "anthropic-messages",
+      "levels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {
+        "forceAdaptiveThinking": true
+      },
+      "thinkingLevelMap": {
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.claude.com/docs/en/build-with-claude/effort"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "anthropic:anthropic-messages:claude-opus-5-5",
+      "vendor": "anthropic",
+      "modelId": "claude-opus-5-5",
+      "name": "claude-opus-5-5",
+      "api": "anthropic-messages",
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {
+        "forceAdaptiveThinking": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.claude.com/docs/en/build-with-claude/effort",
+        "https://platform.claude.com/docs/en/models/opus-5-5/whats-new-opus-5-5"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "anthropic:anthropic-messages:claude-sonnet-4-5",
+      "vendor": "anthropic",
+      "modelId": "claude-sonnet-4-5",
+      "name": "Claude Sonnet 4.5 (latest)",
+      "api": "anthropic-messages",
+      "levels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {},
+      "contextWindow": 200000,
+      "maxTokens": 64000,
+      "docs": [
+        "https://platform.claude.com/docs/en/build-with-claude/effort"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "anthropic:anthropic-messages:claude-sonnet-4-5-20250929",
+      "vendor": "anthropic",
+      "modelId": "claude-sonnet-4-5-20250929",
+      "name": "Claude Sonnet 4.5",
+      "api": "anthropic-messages",
+      "levels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {},
+      "contextWindow": 200000,
+      "maxTokens": 64000,
+      "docs": [
+        "https://platform.claude.com/docs/en/build-with-claude/effort"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "anthropic:anthropic-messages:claude-sonnet-4-6",
+      "vendor": "anthropic",
+      "modelId": "claude-sonnet-4-6",
+      "name": "Claude Sonnet 4.6",
+      "api": "anthropic-messages",
+      "levels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {
+        "forceAdaptiveThinking": true
+      },
+      "thinkingLevelMap": {
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.claude.com/docs/en/build-with-claude/effort"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "anthropic:anthropic-messages:claude-sonnet-5",
+      "vendor": "anthropic",
+      "modelId": "claude-sonnet-5",
+      "name": "Claude Sonnet 5",
+      "api": "anthropic-messages",
+      "levels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {
+        "forceAdaptiveThinking": true
+      },
+      "thinkingLevelMap": {
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.claude.com/docs/en/build-with-claude/effort"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "anthropic:anthropic-messages:claude-sonnet-5-5",
+      "vendor": "anthropic",
+      "modelId": "claude-sonnet-5-5",
+      "name": "Claude Sonnet 5.5",
+      "api": "anthropic-messages",
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {
+        "forceAdaptiveThinking": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.claude.com/docs/en/build-with-claude/effort"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "deepseek:anthropic-messages:deepseek-flash",
+      "vendor": "deepseek",
+      "modelId": "deepseek-flash",
+      "name": "deepseek-flash",
+      "api": "anthropic-messages",
+      "levels": [
+        "off",
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "forceAdaptiveThinking": true
+      },
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 384000,
+      "docs": [
+        "https://api-docs.deepseek.com/guides/thinking_mode/"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "deepseek:anthropic-messages:deepseek-v4-pro",
+      "vendor": "deepseek",
+      "modelId": "deepseek-v4-pro",
+      "name": "deepseek-v4-pro",
+      "api": "anthropic-messages",
+      "levels": [
+        "off",
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "forceAdaptiveThinking": true
+      },
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 384000,
+      "docs": [
+        "https://api-docs.deepseek.com/guides/thinking_mode/"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "deepseek:openai-completions:deepseek-flash",
+      "vendor": "deepseek",
+      "modelId": "deepseek-flash",
+      "name": "deepseek-flash",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "deepseek",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 384000,
+      "docs": [
+        "https://api-docs.deepseek.com/guides/thinking_mode/"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "deepseek:openai-completions:deepseek-v4-pro",
+      "vendor": "deepseek",
+      "modelId": "deepseek-v4-pro",
+      "name": "deepseek-v4-pro",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "deepseek",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 384000,
+      "docs": [
+        "https://api-docs.deepseek.com/guides/thinking_mode/"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "deepseek:openai-responses:deepseek-flash",
+      "vendor": "deepseek",
+      "modelId": "deepseek-flash",
+      "name": "deepseek-flash",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "high",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 384000,
+      "docs": [
+        "https://api-docs.deepseek.com/guides/thinking_mode/"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "deepseek:openai-responses:deepseek-v4-pro",
+      "vendor": "deepseek",
+      "modelId": "deepseek-v4-pro",
+      "name": "deepseek-v4-pro",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "high",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 384000,
+      "docs": [
+        "https://api-docs.deepseek.com/guides/thinking_mode/"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:deep-research-max-preview-04-2026",
+      "vendor": "google",
+      "modelId": "deep-research-max-preview-04-2026",
+      "name": "Deep Research Max Preview (Apr-21-2026)",
+      "api": "google-generative-ai",
+      "levels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {},
+      "contextWindow": 131072,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:deep-research-preview-04-2026",
+      "vendor": "google",
+      "modelId": "deep-research-preview-04-2026",
+      "name": "Deep Research Preview (Apr-21-2026)",
+      "api": "google-generative-ai",
+      "levels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {},
+      "contextWindow": 131072,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-2.5-computer-use-preview-10-2025",
+      "vendor": "google",
+      "modelId": "gemini-2.5-computer-use-preview-10-2025",
+      "name": "Gemini 2.5 Computer Use Preview 10-2025",
+      "api": "google-generative-ai",
+      "levels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {},
+      "contextWindow": 128000,
+      "maxTokens": 64000,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-2.5-flash",
+      "vendor": "google",
+      "modelId": "gemini-2.5-flash",
+      "name": "Gemini 2.5 Flash",
+      "api": "google-generative-ai",
+      "levels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {},
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-2.5-flash-lite",
+      "vendor": "google",
+      "modelId": "gemini-2.5-flash-lite",
+      "name": "Gemini 2.5 Flash-Lite",
+      "api": "google-generative-ai",
+      "levels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {},
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-2.5-pro",
+      "vendor": "google",
+      "modelId": "gemini-2.5-pro",
+      "name": "Gemini 2.5 Pro",
+      "api": "google-generative-ai",
+      "levels": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {},
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-3-flash-preview",
+      "vendor": "google",
+      "modelId": "gemini-3-flash-preview",
+      "name": "Gemini 3 Flash Preview",
+      "api": "google-generative-ai",
+      "levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": "minimal",
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-3.1-flash-lite",
+      "vendor": "google",
+      "modelId": "gemini-3.1-flash-lite",
+      "name": "Gemini 3.1 Flash Lite",
+      "api": "google-generative-ai",
+      "levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": "minimal",
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-3.1-flash-lite-image",
+      "vendor": "google",
+      "modelId": "gemini-3.1-flash-lite-image",
+      "name": "Nano Banana 2 Lite",
+      "api": "google-generative-ai",
+      "levels": [
+        "minimal",
+        "high"
+      ],
+      "defaultEffort": "minimal",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": "minimal",
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 65536,
+      "maxTokens": 4096,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-3.1-flash-lite-preview",
+      "vendor": "google",
+      "modelId": "gemini-3.1-flash-lite-preview",
+      "name": "Gemini 3.1 Flash Lite Preview",
+      "api": "google-generative-ai",
+      "levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": "minimal",
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-3.1-flash-live-preview",
+      "vendor": "google",
+      "modelId": "gemini-3.1-flash-live-preview",
+      "name": "Gemini 3.1 Flash Live Preview",
+      "api": "google-generative-ai",
+      "levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": "minimal",
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 131072,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-3.1-pro-preview",
+      "vendor": "google",
+      "modelId": "gemini-3.1-pro-preview",
+      "name": "Gemini 3.1 Pro Preview",
+      "api": "google-generative-ai",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-3.1-pro-preview-customtools",
+      "vendor": "google",
+      "modelId": "gemini-3.1-pro-preview-customtools",
+      "name": "Gemini 3.1 Pro Preview Custom Tools",
+      "api": "google-generative-ai",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-3.5-flash",
+      "vendor": "google",
+      "modelId": "gemini-3.5-flash",
+      "name": "Gemini 3.5 Flash",
+      "api": "google-generative-ai",
+      "levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": "minimal",
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-3.5-flash-lite",
+      "vendor": "google",
+      "modelId": "gemini-3.5-flash-lite",
+      "name": "Gemini 3.5 Flash Lite",
+      "api": "google-generative-ai",
+      "levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": "minimal",
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-3.6-flash",
+      "vendor": "google",
+      "modelId": "gemini-3.6-flash",
+      "name": "Gemini 3.6 Flash",
+      "api": "google-generative-ai",
+      "levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": "minimal",
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-3.7-flash",
+      "vendor": "google",
+      "modelId": "gemini-3.7-flash",
+      "name": "Gemini 3.7 Flash",
+      "api": "google-generative-ai",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-3.8-flash",
+      "vendor": "google",
+      "modelId": "gemini-3.8-flash",
+      "name": "Gemini 3.8 Flash",
+      "api": "google-generative-ai",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-4-argon",
+      "vendor": "google",
+      "modelId": "gemini-4-argon",
+      "name": "Gemini 4 Argon",
+      "api": "google-generative-ai",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1048576,
+      "maxTokens": 32768,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-4-carbon",
+      "vendor": "google",
+      "modelId": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon",
+      "api": "google-generative-ai",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-11-16",
+      "evidence": "official-docs-2026-11-16",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-flash-latest",
+      "vendor": "google",
+      "modelId": "gemini-flash-latest",
+      "name": "Gemini Flash Latest",
+      "api": "google-generative-ai",
+      "levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": "minimal",
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-flash-lite-latest",
+      "vendor": "google",
+      "modelId": "gemini-flash-lite-latest",
+      "name": "Gemini Flash-Lite Latest",
+      "api": "google-generative-ai",
+      "levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": "minimal",
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemini-pro-latest",
+      "vendor": "google",
+      "modelId": "gemini-pro-latest",
+      "name": "Gemini Pro Latest",
+      "api": "google-generative-ai",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemma-4-26b-a4b-it",
+      "vendor": "google",
+      "modelId": "gemma-4-26b-a4b-it",
+      "name": "Gemma 4 26B A4B IT",
+      "api": "google-generative-ai",
+      "levels": [
+        "minimal",
+        "high"
+      ],
+      "defaultEffort": "minimal",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": "MINIMAL",
+        "low": null,
+        "medium": null,
+        "high": "HIGH"
+      },
+      "contextWindow": 262144,
+      "maxTokens": 32768,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "google:google-generative-ai:gemma-4-31b-it",
+      "vendor": "google",
+      "modelId": "gemma-4-31b-it",
+      "name": "Gemma 4 31B IT",
+      "api": "google-generative-ai",
+      "levels": [
+        "minimal",
+        "high"
+      ],
+      "defaultEffort": "minimal",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": "MINIMAL",
+        "low": null,
+        "medium": null,
+        "high": "HIGH"
+      },
+      "contextWindow": 262144,
+      "maxTokens": 32768,
+      "docs": [
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "levels"
+    },
+    {
+      "id": "kimi-coding:openai-completions:k3",
+      "vendor": "kimi-coding",
+      "modelId": "k3",
+      "name": "Kimi K3",
+      "api": "openai-completions",
+      "levels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "low",
+      "protocol": {
+        "thinkingFormat": "openai",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1048576,
+      "maxTokens": 131072,
+      "docs": [
+        "https://platform.moonshot.ai/docs/guide/kimi-k2-5-quickstart"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "kimi-coding:openai-completions:k3-256k",
+      "vendor": "kimi-coding",
+      "modelId": "k3-256k",
+      "name": "Kimi K3-256K",
+      "api": "openai-completions",
+      "levels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "low",
+      "protocol": {
+        "thinkingFormat": "openai",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 262144,
+      "maxTokens": 131072,
+      "docs": [
+        "https://platform.moonshot.ai/docs/guide/kimi-k2-5-quickstart"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "kimi-coding:openai-completions:kimi-for-coding",
+      "vendor": "kimi-coding",
+      "modelId": "kimi-for-coding",
+      "name": "kimi-for-coding",
+      "api": "openai-completions",
+      "levels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "low",
+      "protocol": {
+        "thinkingFormat": "openai",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1048576,
+      "maxTokens": 32768,
+      "docs": [
+        "https://platform.moonshot.ai/docs/guide/kimi-k2-5-quickstart"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "kimi-coding:openai-completions:kimi-for-coding-highspeed",
+      "vendor": "kimi-coding",
+      "modelId": "kimi-for-coding-highspeed",
+      "name": "Kimi For Coding HighSpeed",
+      "api": "openai-completions",
+      "levels": [
+        "high"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "deepseek",
+        "supportsReasoningEffort": false
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 262144,
+      "maxTokens": 32768,
+      "docs": [
+        "https://platform.moonshot.ai/docs/guide/kimi-k2-5-quickstart"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "toggle"
+    },
+    {
+      "id": "moonshotai:openai-completions:kimi-k2.6",
+      "vendor": "moonshotai",
+      "modelId": "kimi-k2.6",
+      "name": "Kimi K2.6",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "high"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "deepseek",
+        "supportsReasoningEffort": false
+      },
+      "thinkingLevelMap": {
+        "off": "off",
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 262144,
+      "maxTokens": 262144,
+      "docs": [
+        "https://platform.moonshot.ai/docs/guide/kimi-k2-5-quickstart"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "toggle"
+    },
+    {
+      "id": "moonshotai:openai-completions:kimi-k2.7-code",
+      "vendor": "moonshotai",
+      "modelId": "kimi-k2.7-code",
+      "name": "Kimi K2.7 Code",
+      "api": "openai-completions",
+      "levels": [],
+      "defaultEffort": null,
+      "protocol": {
+        "thinkingFormat": "deepseek",
+        "supportsReasoningEffort": false
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 262144,
+      "maxTokens": 262144,
+      "docs": [
+        "https://platform.kimi.ai/docs/guide/use-thinking-models"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "fixed"
+    },
+    {
+      "id": "moonshotai:openai-completions:kimi-k2.7-code-highspeed",
+      "vendor": "moonshotai",
+      "modelId": "kimi-k2.7-code-highspeed",
+      "name": "Kimi K2.7 Code HighSpeed",
+      "api": "openai-completions",
+      "levels": [],
+      "defaultEffort": null,
+      "protocol": {
+        "thinkingFormat": "deepseek",
+        "supportsReasoningEffort": false
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 262144,
+      "maxTokens": 262144,
+      "docs": [
+        "https://platform.kimi.ai/docs/guide/use-thinking-models"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": false,
+      "supportKind": "fixed"
+    },
+    {
+      "id": "moonshotai:openai-completions:kimi-k3",
+      "vendor": "moonshotai",
+      "modelId": "kimi-k3",
+      "name": "kimi-k3",
+      "api": "openai-completions",
+      "levels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "max",
+      "protocol": {
+        "thinkingFormat": "openai",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1048576,
+      "maxTokens": 1048576,
+      "docs": [
+        "https://platform.kimi.ai/docs/guide/use-reasoning-effort"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "moonshotai:openai-completions:kimi-k3.1-pro",
+      "vendor": "moonshotai",
+      "modelId": "kimi-k3.1-pro",
+      "name": "kimi-k3.1-pro",
+      "api": "openai-completions",
+      "levels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "max",
+      "protocol": {
+        "thinkingFormat": "openai",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 262144,
+      "maxTokens": 262144,
+      "docs": [
+        "https://platform.kimi.ai/docs/guide/use-reasoning-effort"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5",
+      "vendor": "openai",
+      "modelId": "gpt-5",
+      "name": "gpt-5",
+      "api": "openai-responses",
+      "levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": null,
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": "minimal",
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 400000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://developers.openai.com/api/docs/models/gpt-5"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5-2025-08-07",
+      "vendor": "openai",
+      "modelId": "gpt-5-2025-08-07",
+      "name": "gpt-5-2025-08-07",
+      "api": "openai-responses",
+      "levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": null,
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": "minimal",
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 400000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://developers.openai.com/api/docs/models/gpt-5"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5-mini",
+      "vendor": "openai",
+      "modelId": "gpt-5-mini",
+      "name": "GPT-5 Mini",
+      "api": "openai-responses",
+      "levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": "minimal",
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 400000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5-nano",
+      "vendor": "openai",
+      "modelId": "gpt-5-nano",
+      "name": "GPT-5 Nano",
+      "api": "openai-responses",
+      "levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": "minimal",
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 400000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5-pro",
+      "vendor": "openai",
+      "modelId": "gpt-5-pro",
+      "name": "GPT-5 Pro",
+      "api": "openai-responses",
+      "levels": [
+        "high"
+      ],
+      "defaultEffort": "high",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 400000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5.1",
+      "vendor": "openai",
+      "modelId": "gpt-5.1",
+      "name": "gpt-5.1",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "off",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 400000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://developers.openai.com/api/docs/models/gpt-5.1"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5.1-2025-11-13",
+      "vendor": "openai",
+      "modelId": "gpt-5.1-2025-11-13",
+      "name": "gpt-5.1-2025-11-13",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "off",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 400000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://developers.openai.com/api/docs/models/gpt-5.1"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5.2",
+      "vendor": "openai",
+      "modelId": "gpt-5.2",
+      "name": "gpt-5.2",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultEffort": "off",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 400000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://developers.openai.com/api/docs/models/gpt-5.2"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5.2-2025-12-11",
+      "vendor": "openai",
+      "modelId": "gpt-5.2-2025-12-11",
+      "name": "gpt-5.2-2025-12-11",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultEffort": "off",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 400000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://developers.openai.com/api/docs/models/gpt-5.2"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5.2-pro",
+      "vendor": "openai",
+      "modelId": "gpt-5.2-pro",
+      "name": "GPT-5.2 Pro",
+      "api": "openai-responses",
+      "levels": [
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": null,
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 400000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5.3-codex",
+      "vendor": "openai",
+      "modelId": "gpt-5.3-codex",
+      "name": "gpt-5.3-codex",
+      "api": "openai-responses",
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultEffort": null,
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 400000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://developers.openai.com/api/docs/models/gpt-5.3-codex"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5.3-codex-spark",
+      "vendor": "openai",
+      "modelId": "gpt-5.3-codex-spark",
+      "name": "GPT-5.3 Codex Spark",
+      "api": "openai-responses",
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 128000,
+      "maxTokens": 32000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5.4",
+      "vendor": "openai",
+      "modelId": "gpt-5.4",
+      "name": "gpt-5.4",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultEffort": "off",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 272000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://developers.openai.com/api/docs/models/gpt-5.4"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5.4-2026-03-05",
+      "vendor": "openai",
+      "modelId": "gpt-5.4-2026-03-05",
+      "name": "gpt-5.4-2026-03-05",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultEffort": "off",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 400000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://developers.openai.com/api/docs/models/gpt-5.4"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5.4-mini",
+      "vendor": "openai",
+      "modelId": "gpt-5.4-mini",
+      "name": "GPT-5.4 mini",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 400000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5.4-nano",
+      "vendor": "openai",
+      "modelId": "gpt-5.4-nano",
+      "name": "GPT-5.4 nano",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 400000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5.4-pro",
+      "vendor": "openai",
+      "modelId": "gpt-5.4-pro",
+      "name": "GPT-5.4 Pro",
+      "api": "openai-responses",
+      "levels": [
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": null,
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 1050000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5.5",
+      "vendor": "openai",
+      "modelId": "gpt-5.5",
+      "name": "gpt-5.5",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 272000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://developers.openai.com/api/docs/models/gpt-5.5"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5.5-pro",
+      "vendor": "openai",
+      "modelId": "gpt-5.5-pro",
+      "name": "GPT-5.5 Pro",
+      "api": "openai-responses",
+      "levels": [
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": null,
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 1050000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5.6-luna",
+      "vendor": "openai",
+      "modelId": "gpt-5.6-luna",
+      "name": "GPT-5.6 Luna",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 272000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5.6-sol",
+      "vendor": "openai",
+      "modelId": "gpt-5.6-sol",
+      "name": "GPT-5.6 Sol",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 272000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-5.6-terra",
+      "vendor": "openai",
+      "modelId": "gpt-5.6-terra",
+      "name": "GPT-5.6 Terra",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 272000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-6-astra",
+      "vendor": "openai",
+      "modelId": "gpt-6-astra",
+      "name": "gpt-6-astra",
+      "api": "openai-responses",
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": null,
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 272000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://developers.openai.com/api/docs/models/gpt-6-astra"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-6-luna",
+      "vendor": "openai",
+      "modelId": "gpt-6-luna",
+      "name": "gpt-6-luna",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 272000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://developers.openai.com/api/docs/models/gpt-6-luna"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-6-sol",
+      "vendor": "openai",
+      "modelId": "gpt-6-sol",
+      "name": "GPT-6 Sol",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 272000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-6.1-sol",
+      "vendor": "openai",
+      "modelId": "gpt-6.1-sol",
+      "name": "gpt-6.1-sol",
+      "api": "openai-responses",
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 272000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://developers.openai.com/api/docs/models/gpt-6.1-sol"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-6.1-terra",
+      "vendor": "openai",
+      "modelId": "gpt-6.1-terra",
+      "name": "gpt-6.1-terra",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 400000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://developers.openai.com/api/docs/models/gpt-6.1-terra"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-daybreak-blue-latest",
+      "vendor": "openai",
+      "modelId": "gpt-daybreak-blue-latest",
+      "name": "Daybreak Blue",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 1050000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-daybreak-red-latest",
+      "vendor": "openai",
+      "modelId": "gpt-daybreak-red-latest",
+      "name": "Daybreak Red",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "contextWindow": 400000,
+      "maxTokens": 128000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:gpt-realtime-2.1",
+      "vendor": "openai",
+      "modelId": "gpt-realtime-2.1",
+      "name": "GPT-Realtime-2.1",
+      "api": "openai-responses",
+      "levels": [
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": "minimal",
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 128000,
+      "maxTokens": 32000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:o1",
+      "vendor": "openai",
+      "modelId": "o1",
+      "name": "o1",
+      "api": "openai-responses",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 200000,
+      "maxTokens": 100000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:o1-pro",
+      "vendor": "openai",
+      "modelId": "o1-pro",
+      "name": "o1-pro",
+      "api": "openai-responses",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 200000,
+      "maxTokens": 100000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:o3",
+      "vendor": "openai",
+      "modelId": "o3",
+      "name": "o3",
+      "api": "openai-responses",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 200000,
+      "maxTokens": 100000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:o3-mini",
+      "vendor": "openai",
+      "modelId": "o3-mini",
+      "name": "o3-mini",
+      "api": "openai-responses",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 200000,
+      "maxTokens": 100000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:o3-pro",
+      "vendor": "openai",
+      "modelId": "o3-pro",
+      "name": "o3-pro",
+      "api": "openai-responses",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 200000,
+      "maxTokens": 100000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "openai:openai-responses:o4-mini",
+      "vendor": "openai",
+      "modelId": "o4-mini",
+      "name": "o4-mini",
+      "api": "openai-responses",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "medium",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 200000,
+      "maxTokens": 100000,
+      "docs": [
+        "https://platform.openai.com/docs/guides/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:MiniMax-M2.5",
+      "vendor": "qwen-token-plan",
+      "modelId": "MiniMax-M2.5",
+      "name": "MiniMax-M2.5",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "high"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": false
+      },
+      "thinkingLevelMap": {
+        "off": "off",
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 196608,
+      "maxTokens": 32768,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/deep-thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "toggle"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:deepseek-v3.2",
+      "vendor": "qwen-token-plan",
+      "modelId": "deepseek-v3.2",
+      "name": "DeepSeek V3.2",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "high"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": false
+      },
+      "thinkingLevelMap": {
+        "off": "off",
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 131072,
+      "maxTokens": 65536,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/deep-thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "toggle"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:deepseek-v4-flash",
+      "vendor": "qwen-token-plan",
+      "modelId": "deepseek-v4-flash",
+      "name": "DeepSeek V4 Flash",
+      "api": "openai-completions",
+      "levels": [
+        "high",
+        "max"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 384000,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/deep-thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:deepseek-v4-flash-0731",
+      "vendor": "qwen-token-plan",
+      "modelId": "deepseek-v4-flash-0731",
+      "name": "DeepSeek V4 Flash 0731",
+      "api": "openai-completions",
+      "levels": [
+        "high",
+        "max"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 384000,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/deep-thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:deepseek-v4-pro",
+      "vendor": "qwen-token-plan",
+      "modelId": "deepseek-v4-pro",
+      "name": "DeepSeek V4 Pro",
+      "api": "openai-completions",
+      "levels": [
+        "high",
+        "max"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 384000,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/deep-thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:deepseek-v4-pro-0813",
+      "vendor": "qwen-token-plan",
+      "modelId": "deepseek-v4-pro-0813",
+      "name": "DeepSeek V4 Pro 0813",
+      "api": "openai-completions",
+      "levels": [
+        "high",
+        "max"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 384000,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/deep-thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:deepseek-v4.1-flash",
+      "vendor": "qwen-token-plan",
+      "modelId": "deepseek-v4.1-flash",
+      "name": "DeepSeek V4.1 Flash",
+      "api": "openai-completions",
+      "levels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "low",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 384000,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/deep-thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:deepseek-v4.1-flash-1017",
+      "vendor": "qwen-token-plan",
+      "modelId": "deepseek-v4.1-flash-1017",
+      "name": "DeepSeek V4.1 Flash 1017",
+      "api": "openai-completions",
+      "levels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "low",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 384000,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/deep-thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:glm-5",
+      "vendor": "qwen-token-plan",
+      "modelId": "glm-5",
+      "name": "GLM-5",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "off",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 202752,
+      "maxTokens": 16384,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/deep-thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:glm-5.1",
+      "vendor": "qwen-token-plan",
+      "modelId": "glm-5.1",
+      "name": "GLM-5.1",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "off",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 202752,
+      "maxTokens": 128000,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/deep-thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:glm-5.2",
+      "vendor": "qwen-token-plan",
+      "modelId": "glm-5.2",
+      "name": "GLM-5.2",
+      "api": "openai-completions",
+      "levels": [
+        "high",
+        "max"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 131072,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/deep-thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:glm-5.3",
+      "vendor": "qwen-token-plan",
+      "modelId": "glm-5.3",
+      "name": "GLM-5.3",
+      "api": "openai-completions",
+      "levels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "low",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 131072,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/deep-thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:kimi-k2.5",
+      "vendor": "qwen-token-plan",
+      "modelId": "kimi-k2.5",
+      "name": "Kimi K2.5",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "high"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": false
+      },
+      "thinkingLevelMap": {
+        "off": "off",
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 262144,
+      "maxTokens": 98304,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/deep-thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "toggle"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:kimi-k2.6",
+      "vendor": "qwen-token-plan",
+      "modelId": "kimi-k2.6",
+      "name": "Kimi K2.6",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "high"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": false
+      },
+      "thinkingLevelMap": {
+        "off": "off",
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 262144,
+      "maxTokens": 262144,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/deep-thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "toggle"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:kimi-k2.7-code",
+      "vendor": "qwen-token-plan",
+      "modelId": "kimi-k2.7-code",
+      "name": "Kimi K2.7 Code",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "high"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": false
+      },
+      "thinkingLevelMap": {
+        "off": "off",
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 262144,
+      "maxTokens": 262144,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/deep-thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "toggle"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:qwen3.6-flash",
+      "vendor": "qwen-token-plan",
+      "modelId": "qwen3.6-flash",
+      "name": "Qwen3.6 Flash",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "high"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": false
+      },
+      "thinkingLevelMap": {
+        "off": "off",
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 65536,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/deep-thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "toggle"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:qwen3.6-plus",
+      "vendor": "qwen-token-plan",
+      "modelId": "qwen3.6-plus",
+      "name": "Qwen3.6 Plus",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "high"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": false
+      },
+      "thinkingLevelMap": {
+        "off": "off",
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 65536,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/deep-thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "toggle"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:qwen3.7-max",
+      "vendor": "qwen-token-plan",
+      "modelId": "qwen3.7-max",
+      "name": "Qwen3.7 Max",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "high"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": false
+      },
+      "thinkingLevelMap": {
+        "off": "off",
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 131072,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/deep-thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "toggle"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:qwen3.7-plus",
+      "vendor": "qwen-token-plan",
+      "modelId": "qwen3.7-plus",
+      "name": "Qwen3.7 Plus",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "high"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": false
+      },
+      "thinkingLevelMap": {
+        "off": "off",
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 65536,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/deep-thinking"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "toggle"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:qwen3.8-2.4t-a95b",
+      "vendor": "qwen-token-plan",
+      "modelId": "qwen3.8-2.4t-a95b",
+      "name": "qwen3.8-2.4t-a95b",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "xhigh"
+      ],
+      "defaultEffort": "xhigh",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": null,
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 131072,
+      "maxTokens": 65536,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/qwen-api-via-openai-chat-completions"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:qwen3.8-27b",
+      "vendor": "qwen-token-plan",
+      "modelId": "qwen3.8-27b",
+      "name": "qwen3.8-27b",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "xhigh"
+      ],
+      "defaultEffort": "xhigh",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": null,
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 131072,
+      "maxTokens": 65536,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/qwen-api-via-openai-chat-completions"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:qwen3.8-flash",
+      "vendor": "qwen-token-plan",
+      "modelId": "qwen3.8-flash",
+      "name": "qwen3.8-flash",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "xhigh"
+      ],
+      "defaultEffort": "xhigh",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": null,
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 131072,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/qwen-api-via-openai-chat-completions"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:qwen3.8-max",
+      "vendor": "qwen-token-plan",
+      "modelId": "qwen3.8-max",
+      "name": "qwen3.8-max",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "xhigh"
+      ],
+      "defaultEffort": "xhigh",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": null,
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 131072,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/qwen-api-via-openai-chat-completions"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "qwen-token-plan:openai-completions:qwen3.8-max-0902",
+      "vendor": "qwen-token-plan",
+      "modelId": "qwen3.8-max-0902",
+      "name": "qwen3.8-max-0902",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "xhigh"
+      ],
+      "defaultEffort": "xhigh",
+      "protocol": {
+        "thinkingFormat": "qwen",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": null,
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 131072,
+      "maxTokens": 65536,
+      "docs": [
+        "https://www.alibabacloud.com/help/en/model-studio/qwen-api-via-openai-chat-completions"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "xai:openai-responses:grok-4.3",
+      "vendor": "xai",
+      "modelId": "grok-4.3",
+      "name": "grok-4.3",
+      "api": "openai-responses",
+      "levels": [
+        "off",
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "low",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 30000,
+      "docs": [
+        "https://docs.x.ai/developers/model-capabilities/text/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "xai:openai-responses:grok-4.5",
+      "vendor": "xai",
+      "modelId": "grok-4.5",
+      "name": "grok-4.5",
+      "api": "openai-responses",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "high",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 500000,
+      "maxTokens": 500000,
+      "docs": [
+        "https://docs.x.ai/developers/model-capabilities/text/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "xai:openai-responses:grok-4.6",
+      "vendor": "xai",
+      "modelId": "grok-4.6",
+      "name": "grok-4.6",
+      "api": "openai-responses",
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultEffort": "high",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 500000,
+      "maxTokens": 500000,
+      "docs": [
+        "https://docs.x.ai/developers/model-capabilities/text/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "xai:openai-responses:grok-4.7",
+      "vendor": "xai",
+      "modelId": "grok-4.7",
+      "name": "grok-4.7",
+      "api": "openai-responses",
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultEffort": "high",
+      "protocol": {},
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": null
+      },
+      "contextWindow": 500000,
+      "maxTokens": 500000,
+      "docs": [
+        "https://docs.x.ai/developers/model-capabilities/text/reasoning"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "zai:openai-completions:glm-4.7",
+      "vendor": "zai",
+      "modelId": "glm-4.7",
+      "name": "GLM-4.7",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "high"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "zai",
+        "supportsReasoningEffort": false
+      },
+      "thinkingLevelMap": {
+        "off": "off",
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 204800,
+      "maxTokens": 131072,
+      "docs": [
+        "https://docs.z.ai/guides/capabilities/thinking-mode"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "toggle"
+    },
+    {
+      "id": "zai:openai-completions:glm-5-turbo",
+      "vendor": "zai",
+      "modelId": "glm-5-turbo",
+      "name": "GLM-5-Turbo",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "high"
+      ],
+      "defaultEffort": "high",
+      "protocol": {
+        "thinkingFormat": "zai",
+        "supportsReasoningEffort": false
+      },
+      "thinkingLevelMap": {
+        "off": "off",
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "contextWindow": 200000,
+      "maxTokens": 131072,
+      "docs": [
+        "https://docs.z.ai/guides/capabilities/thinking-mode"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "toggle"
+    },
+    {
+      "id": "zai:openai-completions:glm-5.2",
+      "vendor": "zai",
+      "modelId": "glm-5.2",
+      "name": "GLM-5.2",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "off",
+      "protocol": {
+        "thinkingFormat": "zai",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 131072,
+      "docs": [
+        "https://docs.z.ai/guides/capabilities/thinking-mode"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "zai:openai-completions:glm-5.2-highspeed",
+      "vendor": "zai",
+      "modelId": "glm-5.2-highspeed",
+      "name": "GLM-5.2 Highspeed",
+      "api": "openai-completions",
+      "levels": [
+        "off",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "off",
+      "protocol": {
+        "thinkingFormat": "zai",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 131072,
+      "docs": [
+        "https://docs.z.ai/guides/capabilities/thinking-mode"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "zai:openai-completions:glm-5.3",
+      "vendor": "zai",
+      "modelId": "glm-5.3",
+      "name": "glm-5.3",
+      "api": "openai-completions",
+      "levels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "max",
+      "protocol": {
+        "thinkingFormat": "zai",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 131072,
+      "docs": [
+        "https://docs.z.ai/guides/llm/glm-5.3"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "official-docs-2026-10-30+bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "zai:openai-completions:glm-5.3-flash",
+      "vendor": "zai",
+      "modelId": "glm-5.3-flash",
+      "name": "GLM-5.3-Flash",
+      "api": "openai-completions",
+      "levels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "low",
+      "protocol": {
+        "thinkingFormat": "zai",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 131072,
+      "docs": [
+        "https://docs.z.ai/guides/capabilities/thinking-mode"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    },
+    {
+      "id": "zai:openai-completions:glm-5.3-highspeed",
+      "vendor": "zai",
+      "modelId": "glm-5.3-highspeed",
+      "name": "GLM-5.3 Highspeed",
+      "api": "openai-completions",
+      "levels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "low",
+      "protocol": {
+        "thinkingFormat": "zai",
+        "supportsReasoningEffort": true
+      },
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 131072,
+      "docs": [
+        "https://docs.z.ai/guides/capabilities/thinking-mode"
+      ],
+      "checkedAt": "2026-10-30",
+      "evidence": "bundled-pi-sdk-1.4.0",
+      "adapterSupported": true,
+      "supportKind": "levels"
+    }
+  ]
+}

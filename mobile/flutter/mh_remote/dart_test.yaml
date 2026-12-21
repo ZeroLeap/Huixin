@@ -1,0 +1,4 @@
+tags:
+  live:
+    timeout: 2x
+  golden:

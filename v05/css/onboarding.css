@@ -1,0 +1,1526 @@
+/* 彗心 v05 · 首次使用引导向导（4 步渐进式动效）
+   严格对齐 v05/css/tokens.css：曜石暖灰 × 暮陶暖铜（深色）/ 晨瓷暖白 × 素窑暖铜（浅色）
+   零 emoji、零霓虹边框、零廉价 AI 发光、零蓝紫渐变，全面遵守 prefers-reduced-motion。 */
+
+.ob-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--bg-overlay);
+  backdrop-filter: var(--backdrop-blur, blur(8px));
+  -webkit-backdrop-filter: var(--backdrop-blur, blur(8px));
+  animation: ob-fade-in 220ms var(--ease-out) both;
+}
+
+.ob-backdrop.is-closing {
+  animation: ob-fade-out 180ms var(--ease-in) both;
+  pointer-events: none;
+}
+
+.ob-dialog {
+  position: relative;
+  width: min(880px, calc(100vw - 36px));
+  max-height: min(760px, calc(100vh - 32px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--r-2xl, 22px);
+  background: var(--bg-card);
+  color: var(--text-1);
+  box-shadow: var(--shadow-modal);
+  animation: ob-sheet-in 340ms var(--spring-smooth) both;
+}
+
+.ob-backdrop.is-closing .ob-dialog {
+  animation: ob-sheet-out 180ms var(--ease-in) both;
+}
+
+/* ---------- 顶部栏与四步进度条 ---------- */
+.ob-head {
+  flex-shrink: 0;
+  padding: 14px 24px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-raised);
+  box-shadow: var(--rim);
+}
+
+.ob-head-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 11px;
+}
+
+.ob-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ob-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--bg-card);
+  color: var(--text-1);
+  box-shadow: var(--rim), 0 0 0 1px var(--line-strong);
+  flex-shrink: 0;
+}
+
+.ob-brand-text {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ob-brand-name {
+  font-size: var(--fs-md, 14px);
+  font-weight: var(--fw-strong, 600);
+  letter-spacing: -0.01em;
+  color: var(--text-1);
+}
+
+.ob-step-counter {
+  font-size: var(--fs-xs, 12.5px);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+
+.ob-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ob-skip-btn {
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-sm, 7px);
+  background: transparent;
+  color: var(--text-3);
+  font-family: inherit;
+  font-size: var(--fs-xs, 12.5px);
+  font-weight: var(--fw-medium, 500);
+  cursor: pointer;
+  transition: background-color var(--dur-hover, 140ms) var(--ease-out), color var(--dur-hover, 140ms) var(--ease-out);
+}
+
+.ob-skip-btn:hover {
+  background: var(--fill-hover);
+  color: var(--text-1);
+}
+
+.ob-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--r-sm, 7px);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: background-color var(--dur-hover, 140ms) var(--ease-out), color var(--dur-hover, 140ms) var(--ease-out), transform var(--dur-press, 90ms) var(--spring-press);
+}
+
+.ob-close-btn:hover {
+  background: var(--fill-hover);
+  color: var(--text-1);
+}
+
+.ob-close-btn:active {
+  transform: scale(0.93);
+}
+
+.ob-stepper {
+  position: relative;
+}
+
+.ob-progress-track {
+  height: 3px;
+  width: 100%;
+  border-radius: var(--r-full, 999px);
+  background: var(--line);
+  overflow: hidden;
+  margin-bottom: 9px;
+}
+
+.ob-progress-fill {
+  height: 100%;
+  border-radius: var(--r-full, 999px);
+  background: var(--accent);
+  transition: width 420ms var(--spring-smooth);
+}
+
+.ob-steps-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ob-step-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--r-sm, 7px);
+  background: transparent;
+  color: var(--text-3);
+  font-family: inherit;
+  font-size: var(--fs-xs, 12.5px);
+  font-weight: var(--fw-medium, 500);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-hover, 140ms) var(--ease-out), color var(--dur-hover, 140ms) var(--ease-out);
+}
+
+.ob-step-tab:hover {
+  background: var(--fill-hover);
+  color: var(--text-2);
+}
+
+.ob-step-tab.is-active {
+  color: var(--text-1);
+  background: var(--accent-soft);
+}
+
+.ob-step-tab.is-done {
+  color: var(--text-2);
+}
+
+.ob-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: var(--fw-strong, 600);
+  font-variant-numeric: tabular-nums;
+  background: var(--bg-sunken);
+  color: var(--text-3);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  flex-shrink: 0;
+  transition: background-color 220ms var(--ease-out), color 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+}
+
+.ob-step-tab.is-active .ob-step-num {
+  background: var(--accent);
+  color: var(--on-primary, #fff);
+  box-shadow: none;
+}
+
+.ob-step-tab.is-done .ob-step-num {
+  background: var(--ok-soft);
+  color: var(--ok-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok) 32%, transparent);
+}
+
+.ob-step-num .ic {
+  width: 11.5px;
+  height: 11.5px;
+}
+
+.ob-step-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- 舞台主体与步骤切换动效 ---------- */
+.ob-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 18px 26px 16px;
+}
+
+.ob-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.ob-pane.is-dir-next {
+  animation: ob-pane-next 320ms var(--spring-smooth) both;
+}
+
+.ob-pane.is-dir-prev {
+  animation: ob-pane-prev 320ms var(--spring-smooth) both;
+}
+
+.ob-pane.is-dir-none {
+  animation: ob-fade-in 240ms var(--ease-out) both;
+}
+
+.ob-stagger {
+  animation: ob-rise-in 340ms var(--spring-smooth) both;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+/* ---------- 步骤标题与排版 ---------- */
+.ob-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ob-title {
+  margin: 0;
+  font-size: var(--fs-2xl, 20px);
+  font-weight: var(--fw-strong, 600);
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-1);
+}
+
+.ob-sub {
+  margin: 4px 0 0;
+  font-size: var(--fs-sm, 13.5px);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+/* ---------- Step 1：欢迎 Hero 与隐私安心卡 ---------- */
+.ob-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px 20px;
+  border-radius: var(--r-xl, 18px);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-card);
+}
+
+.ob-hero-plinth {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--bg-card);
+  color: var(--text-1);
+  box-shadow: var(--rim), 0 0 0 1px var(--line-strong), var(--shadow-1);
+  flex-shrink: 0;
+}
+
+.ob-hero-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.ob-hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  margin-bottom: 8px;
+  border-radius: var(--r-full, 999px);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--fs-2xs, 11.5px);
+  font-weight: var(--fw-medium, 500);
+}
+
+.ob-hero-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: var(--fw-strong, 600);
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  color: var(--text-1);
+}
+
+.ob-hero-desc {
+  margin: 8px 0 0;
+  font-size: var(--fs-md, 14px);
+  line-height: 1.65;
+  color: var(--text-2);
+}
+
+.ob-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ob-pillar {
+  padding: 12px 14px;
+  border-radius: var(--r-lg, 14px);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: transform var(--dur-hover, 140ms) var(--ease-out), box-shadow var(--dur-hover, 140ms) var(--ease-out);
+}
+
+.ob-pillar:hover {
+  transform: translateY(-1px);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.ob-pillar-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-sm, 7px);
+  background: var(--bg-card);
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 1px var(--line);
+  margin-bottom: 10px;
+}
+
+.ob-pillar-ic .ic {
+  width: 15px;
+  height: 15px;
+}
+
+.ob-pillar-title {
+  font-size: var(--fs-sm, 13.5px);
+  font-weight: var(--fw-strong, 600);
+  color: var(--text-1);
+  margin-bottom: 4px;
+}
+
+.ob-pillar-desc {
+  font-size: var(--fs-xs, 12.5px);
+  line-height: 1.55;
+  color: var(--text-3);
+}
+
+.ob-privacy-card {
+  padding: 14px 18px;
+  border-radius: var(--r-lg, 14px);
+  background: color-mix(in srgb, var(--ok) 5%, var(--bg-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok) 24%, var(--line));
+}
+
+:root[data-theme="dark"] .ob-privacy-card {
+  background: color-mix(in srgb, var(--ok) 7%, var(--bg-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok) 26%, var(--line));
+}
+
+.ob-privacy-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 9px;
+}
+
+.ob-privacy-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm, 7px);
+  background: var(--ok-soft);
+  color: var(--ok-text);
+  flex-shrink: 0;
+}
+
+.ob-privacy-badge .ic {
+  width: 15px;
+  height: 15px;
+}
+
+.ob-privacy-title {
+  font-size: var(--fs-md, 14px);
+  font-weight: var(--fw-strong, 600);
+  color: var(--text-1);
+}
+
+.ob-privacy-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ob-privacy-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: var(--fs-xs, 12.5px);
+  line-height: 1.58;
+  color: var(--text-2);
+}
+
+.ob-privacy-item .ic {
+  width: 14px;
+  height: 14px;
+  color: var(--ok-text);
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.ob-privacy-item strong {
+  color: var(--text-1);
+  font-weight: var(--fw-strong, 600);
+}
+
+/* ---------- Step 2：本机 AI 凭证扫描与卡片网格 ---------- */
+.ob-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ob-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: var(--r-full, 999px);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: var(--fs-xs, 12.5px);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+.ob-summary-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ok);
+}
+
+.ob-summary-dot.is-scanning {
+  background: var(--accent);
+  animation: ob-pulse-soft 1100ms ease-in-out infinite;
+}
+
+.ob-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ob-text-btn {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--r-xs, 5px);
+  background: transparent;
+  color: var(--text-3);
+  font-family: inherit;
+  font-size: var(--fs-xs, 12.5px);
+  font-weight: var(--fw-medium, 500);
+  cursor: pointer;
+  transition: background-color var(--dur-hover, 140ms) var(--ease-out), color var(--dur-hover, 140ms) var(--ease-out);
+}
+
+.ob-text-btn:hover {
+  background: var(--fill-hover);
+  color: var(--text-1);
+}
+
+.ob-scan-bar {
+  height: 2px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+}
+
+.ob-scan-bar.is-active {
+  opacity: 1;
+}
+
+.ob-scan-bar-sweep {
+  width: 38%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  animation: ob-sweep 1.25s var(--ease-in-out) infinite;
+}
+
+.ob-engine-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ob-engine-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 14px;
+  border-radius: var(--r-lg, 14px);
+  background: var(--bg-raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--dur-hover, 140ms) var(--ease-out),
+    box-shadow var(--dur-hover, 140ms) var(--ease-out),
+    transform var(--dur-press, 90ms) var(--spring-press),
+    opacity 180ms var(--ease-out);
+}
+
+.ob-engine-card:hover {
+  box-shadow: inset 0 0 0 1px var(--line-hover);
+}
+
+.ob-engine-card.is-checked {
+  background: color-mix(in srgb, var(--accent) 5.5%, var(--bg-raised));
+  box-shadow: inset 0 0 0 1.5px var(--accent-line);
+}
+
+:root[data-theme="dark"] .ob-engine-card.is-checked {
+  background: color-mix(in srgb, var(--accent) 9%, var(--bg-raised));
+  box-shadow: inset 0 0 0 1.5px var(--accent-line);
+}
+
+.ob-engine-card.is-ignored {
+  opacity: 0.56;
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line-faint);
+}
+
+.ob-engine-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ob-engine-identity {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ob-engine-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  box-shadow: var(--rim), inset 0 0 0 1px var(--line);
+  flex-shrink: 0;
+}
+
+.ob-engine-icon .tile {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  width: 22px;
+  height: 22px;
+}
+
+.ob-engine-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ob-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  color: transparent;
+  flex-shrink: 0;
+  align-self: center;
+  transition: background-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out), color 180ms var(--ease-out), transform 180ms var(--spring-snappy);
+}
+
+.ob-engine-card.is-checked .ob-check {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-primary, #fff);
+  transform: scale(1.03);
+}
+
+.ob-check .ic {
+  width: 12.5px;
+  height: 12.5px;
+}
+
+.ob-engine-name {
+  font-size: var(--fs-sm, 13.5px);
+  font-weight: var(--fw-strong, 600);
+  line-height: 1.25;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ob-engine-sub {
+  font-size: var(--fs-2xs, 11.5px);
+  line-height: 1.25;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ob-engine-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-faint);
+}
+
+.ob-engine-meta-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ob-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--r-full, 999px);
+  font-size: 11px;
+  font-weight: var(--fw-medium, 500);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ob-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.ob-badge.is-ready {
+  background: var(--ok-soft);
+  color: var(--ok-text);
+}
+
+.ob-badge.is-ready .ob-badge-dot {
+  background: var(--ok);
+}
+
+.ob-badge.is-login {
+  background: var(--wait-soft);
+  color: var(--wait-text);
+}
+
+.ob-badge.is-login .ob-badge-dot {
+  background: var(--wait);
+}
+
+.ob-badge.is-missing,
+.ob-badge.is-ignored {
+  background: var(--fill-hover);
+  color: var(--text-3);
+}
+
+.ob-badge.is-missing .ob-badge-dot,
+.ob-badge.is-ignored .ob-badge-dot {
+  background: var(--text-4);
+}
+
+.ob-ignore-btn {
+  padding: 2px 7px;
+  border: 0;
+  border-radius: var(--r-xs, 5px);
+  background: transparent;
+  color: var(--text-3);
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--dur-hover, 140ms) var(--ease-out), color var(--dur-hover, 140ms) var(--ease-out);
+}
+
+.ob-ignore-btn:hover {
+  background: var(--fill-hover);
+  color: var(--text-1);
+}
+
+.ob-cred-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* 第三方 API 折叠展开抽屉（grid-template-rows 丝滑展开） */
+.ob-accordion {
+  border-radius: var(--r-lg, 14px);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+  transition: box-shadow var(--dur-hover, 140ms) var(--ease-out);
+}
+
+.ob-accordion.is-open {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.ob-acc-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text-1);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-hover, 140ms) var(--ease-out);
+}
+
+.ob-acc-trigger:hover {
+  background: var(--fill-hover);
+}
+
+.ob-acc-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ob-acc-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm, 7px);
+  background: var(--bg-card);
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 1px var(--line);
+  flex-shrink: 0;
+}
+
+.ob-acc-ic .ic {
+  width: 15px;
+  height: 15px;
+}
+
+.ob-acc-title {
+  font-size: var(--fs-sm, 13.5px);
+  font-weight: var(--fw-strong, 600);
+  color: var(--text-1);
+}
+
+.ob-acc-sub {
+  font-size: var(--fs-2xs, 11.5px);
+  color: var(--text-3);
+  margin-top: 2px;
+}
+
+.ob-acc-chev {
+  color: var(--text-3);
+  transition: transform 240ms var(--spring-smooth);
+  flex-shrink: 0;
+}
+
+.ob-accordion.is-open .ob-acc-chev {
+  transform: rotate(180deg);
+}
+
+.ob-acc-body-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 280ms var(--spring-smooth);
+}
+
+.ob-accordion.is-open .ob-acc-body-wrap {
+  grid-template-rows: 1fr;
+}
+
+.ob-acc-body-inner {
+  overflow: hidden;
+}
+
+.ob-acc-content {
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--line-faint);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ob-acc-desc {
+  font-size: var(--fs-xs, 12.5px);
+  line-height: 1.58;
+  color: var(--text-2);
+}
+
+.ob-provider-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ob-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--r-xs, 5px);
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+
+/* ---------- Step 3：历史对话同步流水线与扫描结果 ---------- */
+.ob-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr) 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 0;
+  padding: 12px 14px;
+  border-radius: var(--r-lg, 14px);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-card);
+}
+
+.ob-flow-node {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: var(--r-md, 10px);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.ob-flow-node-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--fs-xs, 12.5px);
+  font-weight: var(--fw-strong, 600);
+  color: var(--text-1);
+}
+
+.ob-flow-node-head .ic {
+  width: 14px;
+  height: 14px;
+  color: var(--accent-text);
+  flex-shrink: 0;
+}
+
+.ob-flow-node-desc {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-3);
+}
+
+.ob-flow-link {
+  position: relative;
+  height: 2px;
+  margin: 0 4px;
+  background: var(--connector);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.ob-flow-pulse {
+  position: absolute;
+  top: 0;
+  left: -35%;
+  width: 45%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  animation: ob-flow-glide 2.2s var(--ease-in-out) infinite;
+}
+
+.ob-history-panel {
+  padding: 13px 16px;
+  border-radius: var(--r-lg, 14px);
+  background: var(--bg-raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ob-history-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ob-history-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-sm, 13.5px);
+  font-weight: var(--fw-medium, 500);
+  color: var(--text-1);
+}
+
+.ob-history-stats .ic {
+  width: 15px;
+  height: 15px;
+  color: var(--accent-text);
+}
+
+.ob-source-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ob-source-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: var(--r-sm, 7px);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: var(--fs-xs, 12.5px);
+  color: var(--text-2);
+}
+
+.ob-source-pill.has-items {
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--text-1);
+}
+
+.ob-source-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: var(--r-full, 999px);
+  background: var(--fill-hover);
+  color: var(--text-2);
+}
+
+.ob-source-pill.has-items .ob-source-count {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.ob-history-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ob-history-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: var(--r-sm, 7px);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line-faint);
+}
+
+.ob-history-row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.ob-history-row-title {
+  font-size: var(--fs-xs, 12.5px);
+  font-weight: var(--fw-medium, 500);
+  color: var(--text-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ob-history-row-meta {
+  font-size: 11.5px;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ob-history-empty {
+  padding: 12px 14px;
+  border-radius: var(--r-sm, 7px);
+  background: var(--bg-sunken);
+  font-size: var(--fs-xs, 12.5px);
+  line-height: 1.55;
+  color: var(--text-3);
+}
+
+.ob-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 14px;
+  border-radius: var(--r-md, 10px);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.ob-toggle-title {
+  font-size: var(--fs-sm, 13.5px);
+  font-weight: var(--fw-medium, 500);
+  color: var(--text-1);
+}
+
+.ob-toggle-desc {
+  margin-top: 2px;
+  font-size: var(--fs-2xs, 11.5px);
+  color: var(--text-3);
+}
+
+.ob-switch {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill-strong);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+}
+
+.ob-switch[aria-checked="true"] {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.ob-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .24);
+  transition: transform 220ms var(--spring-snappy);
+}
+
+.ob-switch[aria-checked="true"] .ob-switch-knob {
+  transform: translateX(16px);
+}
+
+/* ---------- Step 4：首个项目与 30 秒上手要点 ---------- */
+.ob-project-box {
+  padding: 16px 18px;
+  border-radius: var(--r-lg, 14px);
+  background: var(--bg-raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ob-project-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ob-project-head-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-sm, 13.5px);
+  font-weight: var(--fw-strong, 600);
+  color: var(--text-1);
+}
+
+.ob-project-head-title .ic {
+  width: 15px;
+  height: 15px;
+  color: var(--accent-text);
+}
+
+.ob-project-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.ob-project-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--r-md, 10px);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-1);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-hover, 140ms) var(--ease-out), box-shadow var(--dur-hover, 140ms) var(--ease-out);
+}
+
+.ob-project-item:hover {
+  box-shadow: inset 0 0 0 1px var(--line-hover);
+}
+
+.ob-project-item.is-selected {
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-raised));
+  box-shadow: inset 0 0 0 1.5px var(--accent-line);
+}
+
+.ob-project-item-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm, 7px);
+  background: var(--bg-card);
+  color: var(--text-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  flex-shrink: 0;
+}
+
+.ob-project-item.is-selected .ob-project-item-ic {
+  color: var(--accent-text);
+}
+
+.ob-project-item-ic .ic {
+  width: 14px;
+  height: 14px;
+}
+
+.ob-project-item-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.ob-project-item-name {
+  font-size: var(--fs-xs, 12.5px);
+  font-weight: var(--fw-strong, 600);
+  color: var(--text-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ob-project-item-path {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ob-project-check {
+  color: var(--accent-text);
+  flex-shrink: 0;
+}
+
+.ob-project-check .ic {
+  width: 14px;
+  height: 14px;
+}
+
+.ob-tips-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.ob-tip-card {
+  padding: 14px 15px;
+  border-radius: var(--r-lg, 14px);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.ob-tip-num {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: var(--fw-strong, 600);
+  color: var(--accent-text);
+  margin-bottom: 8px;
+}
+
+.ob-tip-num .ic {
+  width: 13.5px;
+  height: 13.5px;
+}
+
+.ob-tip-title {
+  font-size: var(--fs-sm, 13.5px);
+  font-weight: var(--fw-strong, 600);
+  color: var(--text-1);
+  margin-bottom: 5px;
+}
+
+.ob-tip-desc {
+  font-size: var(--fs-xs, 12.5px);
+  line-height: 1.55;
+  color: var(--text-3);
+}
+
+.ob-tip-desc code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-card);
+  color: var(--text-1);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* ---------- 底部操作栏 ---------- */
+.ob-foot {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 24px;
+  border-top: 1px solid var(--line);
+  background: var(--bg-raised);
+}
+
+.ob-foot-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ob-foot-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ob-local-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs, 12.5px);
+  color: var(--text-3);
+}
+
+.ob-local-note .ic {
+  width: 14px;
+  height: 14px;
+  color: var(--ok-text);
+}
+
+.ob-btn-busy .ic {
+  animation: ob-spin 900ms linear infinite;
+}
+
+/* ---------- 焦点与响应式 ---------- */
+.ob-dialog button:focus-visible,
+.ob-engine-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .ob-pillars,
+  .ob-engine-grid,
+  .ob-project-list,
+  .ob-tips-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ob-flow {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .ob-flow-link {
+    display: none;
+  }
+
+  .ob-steps-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- 关键帧动效 ---------- */
+@keyframes ob-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ob-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes ob-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ob-sheet-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
+@keyframes ob-pane-next {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes ob-pane-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes ob-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ob-sweep {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(290%); }
+}
+
+@keyframes ob-flow-glide {
+  0% { left: -45%; opacity: 0.25; }
+  50% { opacity: 1; }
+  100% { left: 105%; opacity: 0.25; }
+}
+
+@keyframes ob-pulse-soft {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.82); }
+}
+
+@keyframes ob-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- 减少动态效果尊重 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ob-backdrop,
+  .ob-dialog,
+  .ob-pane,
+  .ob-stagger,
+  .ob-progress-fill,
+  .ob-acc-chev,
+  .ob-acc-body-wrap,
+  .ob-switch,
+  .ob-switch-knob,
+  .ob-scan-bar-sweep,
+  .ob-flow-pulse,
+  .ob-summary-dot,
+  .ob-btn-busy .ic,
+  .ob-engine-card,
+  .ob-pillar,
+  .ob-check {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+:root[data-motion="reduced"] .ob-backdrop,
+:root[data-motion="reduced"] .ob-dialog,
+:root[data-motion="reduced"] .ob-pane,
+:root[data-motion="reduced"] .ob-stagger,
+:root[data-motion="reduced"] .ob-progress-fill,
+:root[data-motion="reduced"] .ob-acc-chev,
+:root[data-motion="reduced"] .ob-acc-body-wrap,
+:root[data-motion="reduced"] .ob-switch,
+:root[data-motion="reduced"] .ob-switch-knob,
+:root[data-motion="reduced"] .ob-scan-bar-sweep,
+:root[data-motion="reduced"] .ob-flow-pulse,
+:root[data-motion="reduced"] .ob-summary-dot,
+:root[data-motion="reduced"] .ob-btn-busy .ic,
+:root[data-motion="reduced"] .ob-engine-card,
+:root[data-motion="reduced"] .ob-pillar,
+:root[data-motion="reduced"] .ob-check {
+  animation: none !important;
+  transition: none !important;
+}

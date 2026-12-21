@@ -1,0 +1,194 @@
+/* 彗心 v05 · 基础：重置、排版、焦点、滚动条、通用动画 */
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; padding: 0; }
+
+html, body { height: 100%; }
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--fs-md);
+  line-height: var(--lh-ui);
+  color: var(--text-1);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "ss01" off, "cv11" on;
+  overflow: hidden;
+}
+
+button, input, textarea, select { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; text-align: inherit; }
+button:disabled { cursor: default; }
+a { color: var(--accent-text); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 2px; }
+img, svg { display: block; flex-shrink: 0; }
+ul, ol { list-style: none; }
+table { border-collapse: collapse; }
+code, kbd, pre, samp { font-family: var(--font-mono); }
+::selection { background: var(--accent-soft); color: inherit; }
+[hidden] { display: none !important; }
+
+/* 统一焦点：键盘可见，鼠标不打扰 */
+:focus { outline: none; }
+:focus-visible {
+  outline: 1.5px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+/* 细滚动条：静止时退后，悬停区域时出现 */
+* { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+*:hover { scrollbar-color: var(--fill-strong) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: transparent; border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+*:hover::-webkit-scrollbar-thumb { background-color: var(--fill-strong); }
+::-webkit-scrollbar-thumb:hover { background-color: var(--line-strong) !important; }
+
+/* 文字工具 */
+.mono { font-family: var(--font-mono); font-size: .92em; }
+.t-1 { color: var(--text-1); }
+.t-2 { color: var(--text-2); }
+.t-3 { color: var(--text-3); }
+.t-4 { color: var(--text-4); }
+.fs-12 { font-size: var(--fs-xs); }
+.fs-13 { font-size: var(--fs-sm); }
+.w-500 { font-weight: 500; }
+.w-600 { font-weight: 600; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tnum { font-variant-numeric: tabular-nums; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.grow { flex: 1 1 auto; min-width: 0; }
+.row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.stack { display: flex; flex-direction: column; min-width: 0; }
+.dot-sep::before { content: "·"; margin: 0 6px; color: var(--text-4); }
+
+/* 图标 */
+.ic { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ic-sm { width: 14px; height: 14px; }
+.ic-xs { width: 12px; height: 12px; }
+.ic-lg { width: 18px; height: 18px; }
+.ic-fill { fill: currentColor; stroke: none; }
+
+/* 通用动画 */
+@keyframes mh-spin { to { transform: rotate(360deg); } }
+@keyframes mh-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mh-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+/* 弹出：严格沿触发方向（--origin / --pop-x / --pop-y）从按钮处顺滑展开与收回到按钮内 */
+@keyframes mh-pop {
+  from { opacity: 0; transform: translate3d(calc(var(--pop-x, 0px) * var(--pop-amp, 1)), calc(var(--pop-y, -12px) * var(--pop-amp, 1)), 0) scale(var(--pop-scale, .90)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes mh-pop-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(calc(var(--pop-x, 0px) * var(--pop-amp, 1)), calc(var(--pop-y, -12px) * var(--pop-amp, 1)), 0) scale(.92); }
+}
+/* 柔和呼吸：仅走 GPU 合成层 opacity，避免 background-position 触发每帧软件重绘 */
+@keyframes mh-sheen {
+  0%, 100% { opacity: .55; }
+  50% { opacity: 1; }
+}
+/* 运行光环的角度（注册成角度类型才能平滑过渡） */
+@property --mh-halo-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes mh-halo-turn { to { --mh-halo-a: 360deg; } }
+@keyframes mh-shimmer {
+  0%, 100% { opacity: .55; }
+  50% { opacity: 1; }
+}
+@keyframes mh-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .35; }
+}
+/* 实时运行态呼吸环（纯 GPU 合成层 transform + opacity） */
+@keyframes mh-live-ring {
+  0% { transform: scale(1); opacity: .68; }
+  75%, 100% { transform: scale(2.4); opacity: 0; }
+}
+@keyframes mh-live-breathe {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(.86); opacity: .58; }
+}
+@keyframes mh-blur-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 运行中转圈（2026-10-27 重做）：彗星弧。一圈从透明渐到实色的圆锥渐变，用环形遮罩切成细线，
+   头部加一个圆点做出圆角端点；颜色跟随 currentColor。改粗细用 --spin-w，改大小只改宽高。
+   旧代码写的 border-width / border-right-color 不再生效，也不会画出多余边框。 */
+.spinner {
+  --spin-w: 1.6px;
+  display: inline-block; position: relative; vertical-align: middle;
+  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+  border: 0 !important;
+  background: conic-gradient(from 0deg, transparent 0deg, transparent 24deg, color-mix(in srgb, currentColor 22%, transparent) 120deg, currentColor 352deg, currentColor 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--spin-w) - .6px), #000 calc(100% - var(--spin-w)));
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--spin-w) - .6px), #000 calc(100% - var(--spin-w)));
+  animation: mh-spin var(--dur-spin, 900ms) linear infinite;
+}
+/* 圆头：落在 0 度（正上方），正好接住渐变的最亮端 */
+.spinner::after {
+  content: ""; position: absolute; top: 0; left: 50%;
+  width: var(--spin-w); height: var(--spin-w); margin-left: calc(var(--spin-w) / -2);
+  border-radius: 50%; background: currentColor;
+}
+.spinner-sm { --spin-w: 1.4px; width: 10px; height: 10px; }
+.spinner-lg { --spin-w: 2px; width: 20px; height: 20px; }
+/* 苹果式辐条：8 根，亮度依次递减，按步进转动。16 像素以上用 */
+.spinner.is-spokes {
+  --spin-w: 0px;
+  background: conic-gradient(from -22.5deg, color-mix(in srgb, currentColor 14%, transparent) 0 45deg, color-mix(in srgb, currentColor 24%, transparent) 0 90deg,
+    color-mix(in srgb, currentColor 34%, transparent) 0 135deg, color-mix(in srgb, currentColor 45%, transparent) 0 180deg,
+    color-mix(in srgb, currentColor 56%, transparent) 0 225deg, color-mix(in srgb, currentColor 68%, transparent) 0 270deg,
+    color-mix(in srgb, currentColor 82%, transparent) 0 315deg, currentColor 0 360deg);
+  -webkit-mask: repeating-conic-gradient(from -9deg, #000 0 18deg, transparent 0 45deg), radial-gradient(farthest-side, transparent 44%, #000 46%);
+  -webkit-mask-composite: source-in;
+  mask: repeating-conic-gradient(from -9deg, #000 0 18deg, transparent 0 45deg) intersect, radial-gradient(farthest-side, transparent 44%, #000 46%);
+  animation: mh-spin 800ms steps(8) infinite;
+}
+.spinner.is-spokes::after { display: none; }
+@media (forced-colors: active) { .spinner { background: CanvasText; } }
+
+/* 呼吸文字：用于"正在…"一行。纯 GPU 透明度合成，不触发主线程每帧重绘 */
+.shimmer {
+  color: var(--text-2);
+  animation: mh-sheen var(--dur-sheen, 2400ms) ease-in-out infinite;
+}
+
+/* 减少动态效果：保留透明度变化，去掉位移、缩放和循环 */
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) *,
+  :root:not([data-motion="full"]) *::before,
+  :root:not([data-motion="full"]) *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+:root[data-motion="reduced"] .spinner { animation: mh-spin 1.6s linear infinite !important; animation-duration: 1.6s !important; animation-iteration-count: infinite !important; }
+:root[data-motion="reduced"] .shimmer { animation: none !important; color: var(--text-2); background: none; }
+/* 系统层面的减少动效：转圈同样降速继续转，不消失；流光变静态字 */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .spinner { animation: mh-spin 1.8s linear infinite !important; animation-duration: 1.8s !important; animation-iteration-count: infinite !important; }
+  :root:not([data-motion="full"]) .spinner.is-spokes { animation-timing-function: steps(8) !important; }
+  :root:not([data-motion="full"]) .shimmer { animation: none !important; color: var(--text-2); background: none; }
+}
+:root[data-motion="reduced"] .spinner.is-spokes { animation-timing-function: steps(8) !important; }

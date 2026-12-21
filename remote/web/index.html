@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f5f2">
+  <meta name="referrer" content="no-referrer">
+  <title>彗心 · 随行</title>
+  <link rel="stylesheet" href="/mobile/style.css">
+  <script src="/mobile/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar"><div class="brand"><span class="mark">彗</span><div><strong>彗心随行</strong><small>你的任务，随时接续</small></div></div><button id="refresh" class="icon" aria-label="刷新连接">↻</button></header>
+  <main>
+    <section id="login-view" class="login" hidden>
+      <p class="eyebrow">连接你的工作台</p><h1>离开电脑，<br>工作仍在继续。</h1>
+      <p class="muted">查看已共享的任务、发送指令，在需要你时完成确认。执行仍由电脑上的原生 Agent 负责。</p>
+      <form id="login-form" autocomplete="off">
+        <div id="pairing-fields"><label for="pair-code">电脑上的配对码</label><input id="pair-code" class="pair-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required minlength="10" maxlength="10" pattern="[A-HJ-NP-Za-hj-np-z2-9]{10}" placeholder="输入 10 位配对码" aria-describedby="pairing-hint"><p id="pairing-hint" class="hint">在电脑彗心的远控设置中生成配对码。5 分钟内有效，只能使用一次。</p></div>
+        <div id="token-fields" hidden><label for="token">手机访问令牌</label><input id="token" type="password" autocomplete="off" maxlength="512" placeholder="输入管理员提供的令牌"></div>
+        <button class="primary" type="submit">配对并连接</button>
+      </form>
+      <button id="login-mode" class="text-button login-mode" type="button">改用访问令牌登录</button>
+      <p class="hint">配对码和访问令牌不会保存到浏览器存储。</p>
+    </section>
+    <section id="workspace" hidden>
+      <section class="device"><span id="device-dot" class="dot"></span><div><strong id="device-status">连接中</strong><small id="updated">正在读取工作台状态</small></div><button id="logout" class="text-button">退出</button></section>
+      <div id="stale" class="notice" hidden>工作台状态尚未更新。以下是上次收到的内容，恢复同步后再操作。</div>
+      <section class="tasks"><div class="section-heading"><h2>共享任务</h2><span id="task-count" class="muted"></span></div><div id="session-list" class="session-list"></div></section>
+      <section id="conversation" hidden><div class="thread-heading"><h2 id="thread-title"></h2><span id="thread-status" class="tag"></span></div><div id="messages" aria-live="polite" aria-relevant="additions text"></div><form id="composer"><label class="sr-only" for="message">发送任务指令</label><textarea id="message" placeholder="接着告诉 Agent 要做什么…" rows="3" maxlength="16000" required></textarea><div class="composer-bottom"><span class="hint">在已选任务中继续</span><button id="stop" type="button">停止</button><button id="send" class="primary" type="submit">发送</button></div></form></section>
+      <section id="receipts" hidden><h2>最近操作</h2><div id="receipt-list"></div><p class="hint">“已送达”表示电脑接受了操作，任务是否完成请查看上方消息。</p></section>
+    </section>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

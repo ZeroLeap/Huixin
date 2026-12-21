@@ -1,0 +1,135 @@
+/* 设置 › 手机远控：连接状态、共享范围、配对手机。与其余设置分区同一套外观：
+   白底卡片 + 1px 发丝描边，控件高 30，状态用小图块 + 文字，不用色条。
+   局部变量（--st-fill / --st-card-line / --st-chip 等）由 settings.css 在 .st-page 上定义。 */
+.remote-status {
+  display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 16px; border-radius: 12px;
+  background: var(--st-fill, var(--bg)); box-shadow: inset 0 0 0 1px var(--st-card-line, var(--line));
+}
+.remote-status > div { flex: 1; min-width: 0; }
+.remote-status strong { font-size: 14px; font-weight: 500; color: var(--text-1); }
+.remote-status p { margin: 1px 0 0; color: var(--text-3); font-size: 12.5px; line-height: 1.45; }
+.remote-copy { color: var(--text-3); font-size: 12.5px; line-height: 1.5; margin: 0; }
+.remote-status .btn svg { width: 14px; height: 14px; margin-right: 2px; }
+.remote-status-tile {
+  width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0; display: grid; place-items: center;
+  background: var(--st-chip, var(--fill-selected)); color: var(--text-3);
+  transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out), transform 420ms var(--spring-bouncy);
+}
+.remote-status-tile svg { width: 16px; height: 16px; }
+.remote-status-tile.is-ok { background: var(--ok-soft); color: var(--ok-text); transform: scale(1.04); }
+.remote-status-tile.is-err { background: var(--err-soft); color: var(--err-text); }
+.remote-status-tile.is-busy { background: var(--run-soft); color: var(--run-text); }
+.remote-status-tile.is-busy svg { animation: remote-pulse 1.4s ease-in-out infinite; }
+@keyframes remote-pulse { 50% { opacity: .45; } }
+
+.remote-error { margin-top: 12px; padding: 9px 12px; border-radius: 10px; background: var(--err-soft); color: var(--err-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--err) 24%, transparent); font-size: 13px; line-height: 1.5; }
+.remote-card {
+  padding: 14px 16px 16px; border-radius: 12px; background: var(--st-fill, var(--bg)); box-shadow: inset 0 0 0 1px var(--st-card-line, var(--line));
+  display: flex; flex-direction: column; gap: 14px;
+}
+.remote-card .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.remote-card .field + .field { position: relative; padding-top: 14px; }
+.remote-card .field + .field::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--line); }
+.remote-card .field-label { font-size: 13px; font-weight: 500; color: var(--text-1); }
+.remote-card .st-foot { margin: 0; }
+.remote-card > button { align-self: flex-start; }
+.remote-settings .remote-card input.input { height: 30px; border-radius: 8px; font-size: 13px; background: var(--st-input, var(--bg)); }
+
+/* 共享范围 */
+.remote-mode { align-self: flex-start; background: var(--st-chip, var(--fill-selected)); border-radius: 8px; }
+.remote-mode > button { height: 26px; padding: 0 12px; font-size: 12.5px; border-radius: 6px; }
+.remote-mode > button[aria-checked="true"], .remote-mode > button[aria-pressed="true"] {
+  background: var(--st-seg-on, var(--bg)); color: var(--text-1); box-shadow: 0 0 0 .5px var(--line-strong), 0 1px 2px color-mix(in srgb, var(--text-1) 8%, transparent);
+}
+.remote-mode.has-mh-glide::before { display: none !important; }
+.remote-mode.has-mh-glide > button[aria-checked="true"],
+.remote-mode.has-mh-glide > button[aria-pressed="true"] {
+  background: transparent;
+  box-shadow: none;
+}
+.remote-mode.has-mh-glide > .mh-glide-indicator.is-pill {
+  background: var(--st-seg-on, var(--bg));
+  box-shadow: 0 0 0 .5px var(--line-strong), 0 1px 2px color-mix(in srgb, var(--text-1) 8%, transparent);
+}
+.remote-mode > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.remote-picker { display: flex; flex-direction: column; gap: 8px; }
+.remote-picker-bar { display: flex; align-items: center; gap: 6px; }
+.remote-search { position: relative; flex: 1; min-width: 0; }
+.remote-search svg { position: absolute; left: 9px; top: 50%; width: 14px; height: 14px; transform: translateY(-50%); color: var(--text-4); pointer-events: none; }
+.remote-settings .remote-search .input { width: 100%; padding-left: 30px; background: var(--st-chip, var(--fill-selected)); box-shadow: none; }
+.remote-settings .remote-search .input:focus { background: var(--st-input, var(--bg)); box-shadow: var(--focus-ring); }
+.remote-session-list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; margin: 0; padding: 0; }
+.remote-session-group-head { display: flex; align-items: center; gap: 6px; padding: 4px 8px; font-size: 12px; font-weight: 600; color: var(--text-3); position: sticky; top: 0; background: var(--st-fill, var(--bg)); z-index: 1; }
+.remote-session-group-head svg { width: 13px; height: 13px; }
+.remote-group-check { display: inline-flex; align-items: center; gap: 8px; min-width: 0; cursor: pointer; border-radius: 6px; }
+.remote-group-check > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.remote-group-check input { width: 15px; height: 15px; margin: 0 2px 0 1px; accent-color: var(--accent); flex-shrink: 0; }
+.remote-group-check:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.remote-session-group-n { font-weight: 500; color: var(--text-3); margin-left: auto; font-variant-numeric: tabular-nums; }
+.remote-session { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 8px; border-radius: 8px; cursor: pointer; transition: background-color var(--dur-2) var(--ease-out); }
+.remote-session:hover { background: var(--fill-hover); }
+.remote-session:has(input:checked) { background: var(--accent-soft); }
+.remote-session:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+.remote-session input { width: 16px; height: 16px; accent-color: var(--accent); flex-shrink: 0; margin: 0; }
+.remote-session .tile-24 { --s: 22px; }
+.remote-session-text { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 1px; }
+.remote-session strong { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.remote-session small { font-size: 12px; color: var(--text-3); }
+.remote-session-time { font-size: 12px; color: var(--text-3); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.remote-empty { padding: 10px 8px; }
+
+.remote-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+
+/* 配对 */
+.remote-steps { margin: 0; padding: 0; list-style: none; counter-reset: rs; display: flex; flex-direction: column; gap: 6px; color: var(--text-2); font-size: 13px; line-height: 1.55; }
+.remote-steps li { counter-increment: rs; display: flex; align-items: baseline; gap: 9px; }
+.remote-steps li::before { content: counter(rs); flex-shrink: 0; width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 600; background: var(--st-chip, var(--fill-selected)); color: var(--text-2); transform: translateY(-1px); font-variant-numeric: tabular-nums; }
+.remote-steps b { font-weight: 600; color: var(--text-1); }
+.remote-steps code { font-family: var(--font-mono); font-size: 12px; padding: 1px 6px; border-radius: 5px; background: var(--st-chip, var(--fill-selected)); color: var(--text-1); overflow-wrap: anywhere; }
+.remote-pair {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 12px 14px; border-radius: 10px;
+  background: var(--st-chip, var(--fill-selected)); animation: remote-pop 420ms var(--spring-bouncy);
+}
+.remote-pair-code { font-family: var(--font-mono); font-size: 24px; font-weight: 600; letter-spacing: .12em; color: var(--text-1); white-space: pre; font-variant-numeric: tabular-nums; }
+.remote-pair-code.is-expired { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--text-3); }
+.remote-pair-expiry { flex: 1; min-width: 120px; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.remote-pair .btn svg { width: 14px; height: 14px; margin-right: 2px; }
+.remote-pair-web { flex-basis: 100%; }
+.remote-pair-web span { font-family: var(--font-mono); color: var(--text-2); overflow-wrap: anywhere; user-select: all; }
+.remote-pair-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+@keyframes remote-pop { from { opacity: 0; transform: scale(.96); } }
+
+/* 已配对的手机：卡片内一行一台，分隔线从文字处开始 */
+.remote-card.remote-apps { gap: 0; padding: 0 16px; }
+.remote-apps > .st-foot { padding: 14px 0; }
+.remote-app { position: relative; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; }
+.remote-app + .remote-app::before { content: ""; position: absolute; top: 0; left: 40px; right: 0; height: 1px; background: var(--line); }
+.remote-app-tile { width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0; display: grid; place-items: center; background: var(--st-chip, var(--fill-selected)); color: var(--text-2); }
+.remote-app-tile svg { width: 15px; height: 15px; }
+.remote-app-text { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 1px; }
+.remote-app-text strong { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.remote-app-text small { font-size: 12.5px; color: var(--text-3); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) :is(.remote-status-tile, .remote-session) { transition: none; }
+  :root:not([data-motion="full"]) .remote-status-tile.is-ok { transform: none; }
+  :root:not([data-motion="full"]) :is(.remote-status-tile.is-busy svg, .remote-pair) { animation: none; }
+}
+:root[data-motion="reduced"] :is(.remote-status-tile, .remote-session) { transition: none; }
+:root[data-motion="reduced"] .remote-status-tile.is-ok { transform: none; }
+:root[data-motion="reduced"] :is(.remote-status-tile.is-busy svg, .remote-pair) { animation: none; }
+@media (max-width: 600px) {
+  .remote-status { gap: 10px; padding: 12px 14px; flex-wrap: wrap; }
+  .remote-status > div { flex-basis: calc(100% - 40px); }
+  .remote-status .btn { min-height: 36px; padding: 0 12px; margin-left: 38px; }
+  .remote-picker-bar { flex-wrap: wrap; }
+  .remote-search { flex-basis: 100%; }
+  .remote-card { padding: 14px; }
+  .remote-card.remote-apps { padding: 0 14px; }
+  .remote-settings .btn { min-height: 44px; height: auto; }
+  .remote-settings .input, .remote-settings .remote-card input.input { height: 44px; font-size: 16px; }
+  .remote-mode { align-self: stretch; }
+  .remote-mode > button { flex: 1; height: 36px; justify-content: center; }
+  .remote-pair-code { font-size: 22px; letter-spacing: .08em; }
+  .remote-session-time { display: none; }
+}

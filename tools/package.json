@@ -1,0 +1,18 @@
+{
+  "name": "huixin-verification",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Local verification tools for Huixin",
+  "scripts": {
+    "test:harness": "node --test --test-isolation=none harness-regression.test.cjs user-input-ui.test.cjs team-user-input.test.cjs",
+    "test:harness:backend": "node verify-harness-backend.cjs",
+    "test": "node --test \"*.test.cjs\"",
+    "test:pi": "node verify-pi-hotfix.cjs",
+    "bench": "node bench-hot-path.cjs"
+  },
+  "license": "SEE LICENSE IN ../LICENSE",
+  "type": "commonjs",
+  "devDependencies": {
+    "playwright-core": "^1.63.0"
+  }
+}

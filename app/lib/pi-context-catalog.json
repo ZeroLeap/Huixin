@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "checkedAt": "2026-10-31",
+  "models": [
+    {
+      "modelId": "gpt-6.1-sol",
+      "vendor": "openai",
+      "contextWindow": 1050000,
+      "contextWindowKind": "context-window",
+      "maxTokens": 128000,
+      "outputBudgetKind": "vendor-limit",
+      "referenceAliases": [],
+      "docs": ["https://developers.openai.com/api/docs/models/gpt-6.1-sol"],
+      "checkedAt": "2026-10-31",
+      "evidence": "official-api-model-docs-2026-10-31",
+      "note": "API window reference; 272000 is a long-context pricing threshold, while Codex and ChatGPT Work use a separate default. Third-party service capacity is unverified."
+    },
+    {
+      "modelId": "grok-4.6",
+      "vendor": "xai",
+      "contextWindow": 500000,
+      "contextWindowKind": "context-window",
+      "maxTokens": 500000,
+      "outputBudgetKind": "sdk-budget",
+      "referenceAliases": [],
+      "docs": ["https://docs.x.ai/developers/models/grok-4.6"],
+      "checkedAt": "2026-10-31",
+      "evidence": "official-context-docs-2026-10-31+bundled-pi-sdk-1.4.0-output-budget",
+      "note": "The output value is the installed SDK budget, not a separately verified vendor output limit. Third-party service capacity is unverified."
+    },
+    {
+      "modelId": "grok-4.7",
+      "vendor": "xai",
+      "contextWindow": 500000,
+      "contextWindowKind": "context-window",
+      "maxTokens": 500000,
+      "outputBudgetKind": "sdk-budget",
+      "referenceAliases": ["grok-4.7-build-fast"],
+      "docs": ["https://docs.x.ai/developers/grok-4-7", "https://docs.x.ai/developers/models/grok-4.7"],
+      "checkedAt": "2026-10-31",
+      "evidence": "official-context-docs-2026-10-31+bundled-pi-sdk-1.4.0-output-budget",
+      "note": "Official documentation has no hard text output limit. maxTokens is the SDK budget. The build-fast identifier is a reference alias only; its CPA mapping, API availability and subscription entitlement are unverified."
+    },
+    {
+      "modelId": "gemini-3.8-flash",
+      "vendor": "google",
+      "contextWindow": 1048576,
+      "contextWindowKind": "input-limit",
+      "maxTokens": 65536,
+      "outputBudgetKind": "vendor-limit",
+      "referenceAliases": ["gemini-3.8-flash-high"],
+      "docs": ["https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash"],
+      "checkedAt": "2026-10-31",
+      "evidence": "official-gemini-api-model-docs-2026-10-31+bundled-pi-sdk-1.4.0",
+      "note": "The documented value is an input token limit, not an explicitly combined input/output window. The high identifier is a reference alias only, not proof of the third-party service mapping or protocol."
+    },
+    {
+      "modelId": "claude-opus-5-5",
+      "vendor": "anthropic",
+      "contextWindow": 1000000,
+      "contextWindowKind": "context-window",
+      "maxTokens": 128000,
+      "outputBudgetKind": "vendor-limit",
+      "referenceAliases": [],
+      "docs": ["https://platform.claude.com/docs/en/models/opus-5-5/overview", "https://platform.claude.com/docs/en/build-with-claude/context-windows"],
+      "checkedAt": "2026-10-31",
+      "evidence": "official-claude-model-docs-2026-10-31+bundled-pi-sdk-1.4.0",
+      "note": "Normal Messages API reference. Batch-only beta output limits are not applied. Third-party service capacity is unverified."
+    },
+    {
+      "modelId": "claude-sonnet-5-5",
+      "vendor": "anthropic",
+      "contextWindow": 1000000,
+      "contextWindowKind": "context-window",
+      "maxTokens": 128000,
+      "outputBudgetKind": "vendor-limit",
+      "referenceAliases": [],
+      "docs": ["https://platform.claude.com/docs/en/models/sonnet-5-5/overview", "https://platform.claude.com/docs/en/build-with-claude/context-windows"],
+      "checkedAt": "2026-10-31",
+      "evidence": "official-claude-model-docs-2026-10-31+bundled-pi-sdk-1.4.0",
+      "note": "Normal Messages API reference. Third-party service capacity is unverified."
+    },
+    {
+      "modelId": "claude-fable-5-2",
+      "vendor": "anthropic",
+      "contextWindow": 1000000,
+      "contextWindowKind": "context-window",
+      "maxTokens": 128000,
+      "outputBudgetKind": "vendor-limit",
+      "referenceAliases": [],
+      "docs": ["https://platform.claude.com/docs/en/models/overview", "https://platform.claude.com/docs/en/build-with-claude/context-windows"],
+      "checkedAt": "2026-11-16",
+      "evidence": "official-claude-model-docs-2026-11-16",
+      "note": "Normal Messages API reference. Third-party service capacity is unverified."
+    },
+    {
+      "modelId": "gemini-4-carbon",
+      "vendor": "google",
+      "contextWindow": 1048576,
+      "contextWindowKind": "context-window",
+      "maxTokens": 65536,
+      "outputBudgetKind": "vendor-limit",
+      "referenceAliases": ["gemini-4-carbon-high"],
+      "docs": ["https://ai.google.dev/gemini-api/docs/models"],
+      "checkedAt": "2026-11-16",
+      "evidence": "official-gemini-api-model-docs-2026-11-16",
+      "note": "Unified 1M context window and default synchronous max output reference. The high identifier is a reference alias only, not proof of third-party service mapping."
+    }
+  ]
+}

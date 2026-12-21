@@ -1,0 +1,396 @@
+/* 任务标题栏右侧图标按钮 + 概览小面板 + 右侧面板的浏览器 / 计划 / 项目文件 */
+.th-actions .icon-btn.is-on { background: var(--fill-selected); color: var(--text-1); }
+.th-dock-btn { position: relative; }
+.th-dock-dot { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent, var(--text-1)); box-shadow: 0 0 0 2px var(--bg); }
+
+.ov-card { position: absolute; right: 14px; width: 264px; z-index: 5; overflow: auto; padding: 10px 8px; border-radius: 14px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line), 0 8px 24px -16px rgba(0, 0, 0, .18); display: none; animation: ov-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* 2026-11-08：概览改成标题栏按钮弹出的卡片（不再长期占 280px 对话宽度）；窄窗口也能打开 */
+.thread.has-ov .ov-card.is-pop { display: block; }
+.ov-sec + .ov-sec { margin-top: 10px; }
+.ov-h { display: flex; align-items: center; justify-content: space-between; margin: 0 0 2px; padding: 2px 8px; font-size: var(--fs-2xs); font-weight: 600; color: var(--text-2); }
+.ov-count { font-variant-numeric: tabular-nums; color: var(--text-4); font-weight: 400; }
+.ov-list, .ov-plan { list-style: none; margin: 0; padding: 0; }
+.ov-row { width: 100%; display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border-radius: 7px; font-size: var(--fs-xs); color: var(--text-1); text-align: left; min-width: 0; }
+.ov-row.has-thumb { height: 32px; }
+button.ov-row:hover { background: var(--fill-hover); }
+.ov-row.is-static { color: var(--text-2); }
+.ov-row > .ic { width: 14px; height: 14px; flex-shrink: 0; color: var(--text-3); }
+.ov-thumb { width: 20px; height: 20px; border-radius: 5px; object-fit: cover; flex-shrink: 0; background: var(--fill-hover); }
+.ov-thumb.is-img { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; background: var(--bg-sunken); box-shadow: inset 0 0 0 1px var(--line), 0 1px 2px rgba(15, 23, 42, .06); }
+.ov-thumb.is-ft { width: 18px; height: 18px; display: grid; place-items: center; background: transparent; box-shadow: none; }
+.ov-thumb.is-ft .ft-badge { width: 16px; height: 16px; }
+.ov-thumb.is-ic { display: grid; place-items: center; color: var(--text-3); }
+.ov-thumb.is-ic .ic { width: 12px; height: 12px; }
+.ov-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-more { margin: 2px 6px 0; height: 24px; font-size: 12px; color: var(--text-3); }
+.ov-more:hover { color: var(--text-1); }
+.ov-plan li { display: flex; align-items: center; gap: 8px; min-height: 26px; padding: 0 8px; font-size: var(--fs-xs); color: var(--text-2); }
+.ov-plan li.is-done .ov-txt { color: var(--text-3); }
+.ov-plan li.is-run .ov-txt { color: var(--text-1); font-weight: 500; }
+.ov-st { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--text-4); flex-shrink: 0; box-sizing: border-box; }
+.ov-st.is-done { background: var(--ok, #2f9e5b); border-color: var(--ok, #2f9e5b); }
+.ov-st.is-run { border-color: var(--text-1); border-right-color: transparent; animation: tr-spin 900ms linear infinite; }
+.ov-st.is-fail { border-color: var(--err-text); }
+.ov-subs { display: flex; align-items: center; gap: 8px; padding: 2px 8px 4px; font-size: var(--fs-xs); color: var(--text-2); }
+.ov-tiles { display: inline-flex; } .ov-tiles > * + * { margin-left: -4px; box-shadow: 0 0 0 2px var(--bg-raised); }
+.ov-tasks { list-style: none; margin: 0; padding: 0; }
+.ov-task { display: flex; align-items: flex-start; gap: 8px; padding: 5px 8px; border-radius: 7px; font-size: var(--fs-xs); color: var(--text-1); }
+.ov-task > .ov-st, .ov-task > .ov-spin { margin-top: 3px; flex: none; }
+.ov-task.is-run { background: var(--run-soft); }
+.ov-task.is-done .ov-txt { color: var(--text-2); }
+.ov-task-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ov-task-sub { font-size: 11px; color: var(--text-4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-task-sub.is-err { color: var(--err-text); }
+.ov-task-x { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 5px; color: var(--text-3); opacity: 0; }
+.ov-task:hover .ov-task-x, .ov-task-x:focus-visible { opacity: 1; }
+.ov-task-x:hover { background: var(--fill-hover); color: var(--text-1); }
+.ov-task-x .ic { width: 12px; height: 12px; }
+.ov-empty { padding: 10px 8px; font-size: 12px; color: var(--text-3); line-height: 1.5; }
+@keyframes ov-in { from { opacity: 0; transform: translate3d(6px, -6px, 0) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes ov-pop-in { from { opacity: 0; transform: translate3d(5px, -8px, 0) scale(.945); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ov-card { animation: none; } .ov-st.is-run { animation-duration: 3s; } }
+[data-motion=reduced] .ov-card { animation: none; }
+
+/* 右侧面板的页签样式见 panel.css 末尾「对象页签」 */
+.ov-plan.is-big li { min-height: 34px; font-size: 13px; }
+.pl-dock { padding: 12px 14px; }
+.pl-dock-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 6px 8px; font-size: 13px; color: var(--text-1); }
+.pl-dock-head span { font-size: 12px; color: var(--text-3); }
+.pl-group + .pl-group, .pl-idle + .pl-group { margin-top: 14px; }
+.pl-idle { margin: 4px 6px 0; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 8px; font-size: 12px; color: var(--text-3); }
+.pl-tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.pl-task { display: flex; align-items: flex-start; gap: 8px; padding: 7px 8px; border-radius: 7px; }
+.pl-task > .ov-st, .pl-task > .ov-spin { margin-top: 5px; flex: none; }
+.pl-task.is-run { background: var(--run-soft); }
+.pl-task-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pl-task-text { font-size: 13px; color: var(--text-1); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.pl-task.is-done .pl-task-text { color: var(--text-2); }
+.pl-task-meta { font-size: 11px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-task-note { font-size: 11px; color: var(--text-3); line-height: 1.5; }
+.pl-task-note.is-err { color: var(--err-text); overflow-wrap: anywhere; }
+.pl-task-btn { flex: none; align-self: center; }
+.pl-n { width: 16px; font-size: 12px; color: var(--text-4); text-align: right; font-variant-numeric: tabular-nums; }
+.pf-bar { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--text-2); }
+.pf-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pn-body.is-browser { display: flex; flex-direction: column; }
+.br { display: flex; flex-direction: column; flex: 1; min-height: 0; height: 100%; }
+.br-bar { display: flex; align-items: center; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.br-url { flex: 1; min-width: 0; height: 28px; font-size: 12.5px; font-family: var(--font-mono, monospace); }
+.br-bar .is-disabled { opacity: .35; pointer-events: none; }
+.br-frame { flex: 1; min-height: 240px; width: 100%; border: 0; background: #fff; }
+.br-note { padding: 6px 12px; font-size: 11.5px; color: var(--text-3); border-top: 1px solid var(--line); }
+
+/* 演示页：概览卡片 + 右侧面板 */
+.demo-page { position: relative; }
+.demo-body { flex: 1; min-height: 0; display: flex; }
+.demo-main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+.demo-main.has-ov:not(.ov-narrow) .demo-scroll, .demo-main.has-ov:not(.ov-narrow) .demo-composer-wrap { padding-right: 280px; }
+.demo-main .ov-card { top: 8px; max-height: calc(100% - 150px); }
+.demo-main.has-ov:not(.ov-narrow) .ov-card { display: block; }
+.demo-composer-wrap { flex-shrink: 0; }
+.demo-dock { width: 0; overflow: hidden; flex-shrink: 0; transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1); border-left: 1px solid var(--line); display: flex; flex-direction: column; background: var(--bg); }
+.demo-dock.is-open { width: var(--dock-w, 420px); }
+.demo-dock-in { width: var(--dock-w, 420px); display: flex; flex-direction: column; height: 100%; }
+.demo-dock .pn-bar { display: flex; align-items: center; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.demo-dock .pn-body { flex: 1; min-height: 0; overflow: auto; }
+.demo-dock-handle { position: relative; width: 1px; margin-right: -1px; flex-shrink: 0; z-index: 4; }
+.demo-dock-handle::before { content: ""; position: absolute; top: 0; bottom: 0; left: -4px; width: 8px; cursor: col-resize; }
+.demo-body:not(:has(.demo-dock.is-open)) .demo-dock-handle { display: none; }
+.demo-body.is-dragging .demo-dock { transition: none; }
+.demo-tools { display: flex; gap: 2px; margin-left: 8px; }
+@media (prefers-reduced-motion: reduce) { .demo-dock { transition: none; } }.pr-file-link { cursor: pointer; text-decoration: underline; text-decoration-color: var(--line-strong, var(--line)); text-underline-offset: 3px; }
+.pr-file-link:hover { color: var(--text-1); text-decoration-color: currentColor; }
+
+/* 演示页里的真实输入框 */
+.demo-composer { position: relative; }
+.demo-note { margin: 6px 4px 0; font-size: 12px; color: var(--text-3); }
+.demo-composer .cmp-send.is-press { transform: scale(.92); }
+
+/* =====================================================================
+   2026-10-27 高级感（外框代理）：对话右上角的概览卡（计划 / 子智能体 / 输出内容）
+   浮起的磨砂卡：发丝边 + 柔影 + 轻微背景模糊；分区标题小号大写灰字；行悬停亮起、按下回落；
+   计划状态点：完成是实心绿带白勾的感觉，运行中用基础层的彗星转圈色，失败是红圈。
+   ===================================================================== */
+.ov-card {
+  border-radius: 16px; padding: 10px 8px 8px;
+  transform-origin: var(--origin, top right);
+  background: var(--bg-raised);
+  box-shadow: inset 0 0 0 1px var(--line), 0 1px 2px rgba(20, 20, 15, .04), 0 14px 32px -18px rgba(20, 20, 15, .22);
+  animation: ov-in var(--dur-enter, 260ms) var(--ease-spring-soft, var(--spring-smooth)) both;
+}
+:root[data-theme="dark"] .ov-card { box-shadow: inset 0 0 0 1px var(--line-strong), 0 16px 36px -18px rgba(0, 0, 0, .7); }
+.ov-h { font-size: 11px; font-weight: 600; color: var(--text-3); letter-spacing: .02em; }
+.ov-sec + .ov-sec { margin-top: 8px; padding-top: 8px; box-shadow: inset 0 var(--hair, 1px) 0 var(--line-faint, var(--line)); }
+.ov-row { transition: background-color var(--dur-hover, 140ms) var(--ease-out), transform var(--dur-release, 300ms) var(--spring-press, var(--spring-snappy)); }
+button.ov-row:active { background: var(--fill-press); transform: scale(.985); transition-duration: var(--dur-press, 90ms); }
+button.ov-row > .ic { transition: color var(--dur-hover, 140ms) var(--ease-out); }
+button.ov-row:hover > .ic { color: var(--text-1); }
+.ov-thumb:not(.is-ft) { box-shadow: inset 0 0 0 .5px var(--line); }
+/* 计划清单：只有完成项有一个细对勾（灰色，不着色），其余留同宽空位对齐；完成项文字变淡 */
+.ov-check { width: 14px; height: 14px; flex-shrink: 0; display: inline-grid; place-items: center; color: var(--text-3); }
+.ov-check .ic { width: 13px; height: 13px; stroke-width: 2; }
+.ov-plan li.is-done .ov-txt { color: var(--text-3); }
+.ov-plan li.is-fail .ov-txt { color: var(--err-text); }
+/* 任务列表：不带图标，状态写在副标题里；进行中文字流光，失败副标题红色，停止 / 完成的标题退一档 */
+.ov-task, .pl-task { padding-left: 10px; }
+.ov-task.is-stop .ov-txt, .pl-task.is-stop .pl-task-text, .pl-task.is-done .pl-task-text { color: var(--text-2); }
+.ov-task.is-run, .pl-task.is-run { background: none; }
+.ov-spin { width: 12px; height: 12px; color: var(--run); flex-shrink: 0; }
+.ov-plan li { border-radius: 7px; }
+.ov-plan li.is-run { background: var(--run-soft); }
+.ov-more { border-radius: 7px; transition: color var(--dur-hover, 140ms) var(--ease-out), background-color var(--dur-hover, 140ms) var(--ease-out); }
+.ov-more:hover { background: var(--fill-hover); }
+.th-dock-dot { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+
+/* =====================================================================
+   2026-11-08 概览弹出卡（参考 ChatGPT 右上角概览）：挂在清单按钮下方，所有行都可以点，点了在右栏打开
+   ===================================================================== */
+.ov-card.is-pop {
+  width: 300px; padding: 6px 6px 8px; z-index: 30; overscroll-behavior: contain;
+  transform-origin: var(--origin, top right);
+  animation: ov-pop 235ms var(--ease-spring-soft, var(--spring-smooth, cubic-bezier(.22,1,.36,1))) both;
+}
+@keyframes ov-pop {
+  from { opacity: 0; transform: translate3d(var(--pop-x, 4px), var(--pop-y, -12px), 0) scale(0.90); }
+  to { opacity: 1; transform: none; }
+}
+.thread .ov-card.is-leaving {
+  pointer-events: none;
+  transform-origin: var(--origin, top right);
+  animation: ov-pop-leave 170ms var(--ease-in, cubic-bezier(0.32, 0, 0.67, 0)) forwards;
+}
+@keyframes ov-pop-leave {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(var(--pop-x, 4px), var(--pop-y, -12px), 0) scale(0.91); }
+}
+.ov-top { display: flex; align-items: center; gap: 6px; padding: 4px 4px 6px 10px; }
+.ov-title { flex: 1; min-width: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-lead { margin: 0 0 2px; }
+.ov-card .ov-row { height: 32px; padding: 0 8px; gap: 9px; }
+.ov-card .ov-row .ov-count { margin-left: auto; flex-shrink: 0; }
+.ov-ic { width: 18px; height: 18px; display: grid; place-items: center; flex-shrink: 0; color: var(--text-3); }
+.ov-ic .ic { width: 14px; height: 14px; }
+.ov-go { width: 13px; height: 13px; flex-shrink: 0; color: var(--text-4); transition: transform var(--dur-snappy, 200ms) var(--spring-snappy, ease-out), color 140ms; }
+button:hover > .ov-go { color: var(--text-2); transform: translateX(2px); }
+.ov-card .ov-h { padding: 2px 10px; margin-bottom: 2px; }
+.ov-card .ov-sec + .ov-sec, .ov-card .ov-lead + .ov-sec { margin-top: 6px; padding-top: 6px; box-shadow: inset 0 var(--hair, 1px) 0 var(--line-faint, var(--line)); }
+/* 子智能体：叠在一起的头像 + 「N 完成」，整行可点 */
+.ov-card .ov-subs { width: 100%; height: 34px; padding: 0 8px; border-radius: 7px; gap: 10px; text-align: left; color: var(--text-1); }
+.ov-card .ov-subs:hover { background: var(--fill-hover); }
+.ov-card .ov-tiles .tile { --s: 18px; }
+.ov-card .ov-tiles > * + * { margin-left: -5px; box-shadow: 0 0 0 2px var(--bg-raised); border-radius: 6px; }
+/* 计划：整块是一个按钮 */
+.ov-plan-btn { display: block; width: 100%; padding: 2px 0; border-radius: 8px; text-align: left; }
+.ov-plan-btn:hover { background: var(--fill-hover); }
+.ov-more-note { display: block; padding: 2px 10px 4px 30px; font-size: 11px; color: var(--text-4); }
+.ov-card .ov-more { display: inline-flex; align-items: center; gap: 6px; margin: 2px 2px 0; padding: 0 8px; height: 28px; border-radius: 7px; }
+.ov-card .ov-more .ic { width: 13px; height: 13px; }
+/* 任务：状态点 + 两行文字，整行可点（在对话中定位） */
+.ov-card .ov-task { padding: 0; gap: 2px; align-items: center; background: none; }
+.ov-card .ov-task-main { flex-direction: row; align-items: flex-start; gap: 9px; padding: 6px 8px; border-radius: 7px; text-align: left; }
+.ov-card .ov-task-main:hover { background: var(--fill-hover); }
+.ov-task-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ov-st-dot { width: 8px; height: 8px; margin: 5px 5px 0; border-radius: 50%; flex-shrink: 0; background: var(--text-4); }
+.ov-st-dot.is-run { background: var(--run, var(--accent)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--run, var(--accent)) 22%, transparent); }
+.ov-st-dot.is-done { background: var(--ok, #2f9e5b); }
+.ov-st-dot.is-fail { background: var(--err-text); }
+.ov-st-dot.is-wait, .ov-st-dot.is-queue { background: var(--wait, #d97706); }
+.ov-st-dot.is-stop, .ov-st-dot.is-todo { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text-4); }
+.ov-card .ov-task.is-run .ov-task-main { background: none; }
+@media (prefers-reduced-motion: reduce) { .ov-card, .ov-card.is-pop, .thread .ov-card.is-leaving { animation: none !important; } }
+[data-motion=reduced] .ov-card, [data-motion=reduced] .ov-card.is-pop, [data-motion=reduced] .thread .ov-card.is-leaving { animation: none !important; }
+
+/* 2026-11-08 二改：常驻概览（参考 ChatGPT 任务栏常驻）。右栏关着且有任务/子智能体等内容时自动显示在右上角；右栏打开时让开 */
+.ov-card.is-pinned { display: block; width: 280px; padding: 8px 8px 10px; z-index: 6; overscroll-behavior: contain; animation: ov-in var(--dur-enter, 220ms) var(--spring-smooth, cubic-bezier(.22,1,.36,1)) both; }
+/* 中等宽度：对话栏整体让出右侧，不被卡片盖住，也避开右侧滚动条；很宽时卡片落在阅读栏右侧空白里，不用让 */
+.thread.ov-dock .th-scroll, .thread.ov-dock .th-foot { padding-right: 308px; }
+.thread.ov-dock .th-latest { margin-left: -154px; }
+.ov-pin.is-on { color: var(--accent-text, var(--text-1)); background: var(--accent-soft, var(--fill-selected)); }
+.ov-pin .ic { width: 13px; height: 13px; }
+@media (prefers-reduced-motion: reduce) { .ov-card.is-pinned, .ov-chev { animation: none; transition: none !important; } }
+[data-motion=reduced] .ov-card.is-pinned { animation: none; }
+
+/* 2026-11-16：概览卡升级为建筑级精工审阅器——项目标题、等宽增删行、智能折叠已结束蜂群 */
+[data-motion=reduced] .ov-chev { transition: none !important; }
+.ov-diff {
+  margin-left: auto; display: inline-flex; align-items: baseline; gap: 5px; flex-shrink: 0;
+  font-family: var(--font-mono); font-size: 11.5px; font-weight: 560; font-variant-numeric: tabular-nums;
+}
+.ov-diff .is-add { color: var(--ok-text, var(--ok)); }
+.ov-diff .is-del { color: var(--err-text); }
+.ov-card .ov-subs .ov-txt.is-strong { font-weight: 500; color: var(--text-1); }
+.ov-card .ov-subs .ov-count { margin-left: auto; flex-shrink: 0; }
+.ov-card .ov-subs .ov-count + .ov-go { margin-left: 2px; }
+.ov-card .ov-top .ov-title { font-size: 13px; font-weight: 620; letter-spacing: -.01em; }
+.ov-count.is-live,
+.ov-count.is-done,
+.ov-count.is-idle {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 19px; padding: 0 7px; border-radius: 99px;
+  font-size: 10.5px; font-weight: 600; line-height: 1;
+  white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums;
+}
+.ov-count.is-live {
+  color: var(--run-text, var(--accent-text));
+  background: color-mix(in srgb, var(--run, var(--accent)) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--run, var(--accent)) 28%, transparent);
+}
+.ov-count.is-done {
+  color: var(--ok-text, var(--ok));
+  background: color-mix(in srgb, var(--ok, #1b8a4e) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok, #1b8a4e) 26%, transparent);
+}
+.ov-count.is-idle {
+  font-weight: 500;
+  color: var(--text-3);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--line-faint, var(--line));
+}
+
+/* 概览卡：已结束蜂群单行折叠摘要 + 克制「看板 · N」轻胶囊；活跃态单行标题 + 纤细进度条 */
+.ov-swarm-compact {
+  display: flex; align-items: center; gap: 6px; padding: 1px 2px;
+}
+.ov-swarm-summary-btn {
+  flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 5px 7px; border-radius: 9px; text-align: left; color: var(--text-1);
+  transition: background-color 140ms var(--ease-out);
+}
+.ov-swarm-summary-btn:hover { background: var(--fill-hover); }
+.ov-swarm-summary-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.ov-swarm-summary-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ov-swarm-name-row,
+.ov-swarm-title-row { display: flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: nowrap; }
+.ov-swarm-name { font-size: 12px; font-weight: 600; color: var(--text-1); line-height: 1.3; white-space: nowrap; }
+.ov-swarm-title-row .ov-count,
+.ov-swarm-name-row .ov-count { height: 17px; padding: 0 5.5px; font-size: 10px; }
+.ov-swarm-meta {
+  font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; line-height: 1.3;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ov-swarm-meta-bar {
+  display: flex; align-items: center; gap: 8px; padding: 2px 8px 4px;
+  font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums;
+}
+.ov-swarm-progress {
+  flex: 1; height: 3px; border-radius: 99px; overflow: hidden;
+  background: var(--fill-hover, rgba(128, 128, 128, .12));
+}
+.ov-swarm-progress.is-compact {
+  flex: none; height: 3px; margin: 3px 8px 2px;
+}
+.ov-swarm-progress-fill {
+  height: 100%; border-radius: 99px; background: var(--ok, #1b8a4e);
+  transition: width 320ms cubic-bezier(.22, 1, .36, 1);
+}
+.ov-swarm-progress-fill.is-live { background: var(--run, var(--accent)); }
+.ov-swarm-progress-fill.is-done { background: var(--ok, #1b8a4e); }
+.ov-swarm-progress-fill.is-idle { background: var(--text-4); }
+.ov-swarm-ratio,
+.ov-swarm-progress-label { flex-shrink: 0; white-space: nowrap; font-size: 10.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.ov-chev {
+  width: 12px; height: 12px; flex-shrink: 0; color: var(--text-4);
+  transition: transform 180ms var(--ease-out), color 140ms var(--ease-out);
+}
+.ov-swarm-summary-btn:hover .ov-chev,
+.ov-subs-rest:hover .ov-chev { color: var(--text-2); }
+[aria-expanded="true"] > .ov-chev,
+[aria-expanded="true"] .ov-chev { transform: rotate(180deg); }
+.ov-sec.ov-sec-swarm.is-settled.is-expanded .ov-sa-list {
+  margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--line-faint, var(--line));
+}
+.ov-subs-rest {
+  display: inline-flex; align-items: center; gap: 5px;
+  width: 100%; height: 26px; margin-top: 3px; padding: 0 9px; border-radius: 7px;
+  font-size: 11.5px; font-weight: 500; color: var(--text-3); text-align: left;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+.ov-subs-rest:hover { background: var(--fill-hover); color: var(--text-1); }
+.ov-subs-rest .ov-chev { margin-left: auto; }
+
+/* 2026-11-17：概览卡片里的「输出 + 子智能体」与右侧「计划与队列」精致卡片化升级 */
+.ov-sub-out { padding: 4px 10px 2px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 1.45; color: var(--text-2); }
+.ov-sub-out.is-empty { color: var(--text-4); }
+.ov-sub-out-line { display: flex; flex-direction: column; gap: 1px; padding: 5px 8px; border-radius: 8px; background: var(--bg-sunken); }
+.ov-sub-out-line b { font-size: 11.5px; font-weight: 600; color: var(--text-1); }
+.ov-sub-out-line span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ov-sa-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.ov-card .ov-subs.ov-h {
+  display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 6px;
+  width: 100%; min-width: 0; height: auto; min-height: 28px; padding: 3px 8px; margin-bottom: 2px;
+  border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--text-1); cursor: pointer;
+}
+.ov-subs.ov-h > :first-child { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-card .ov-subs.ov-h > .ov-count {
+  flex-shrink: 0; white-space: nowrap; text-align: right;
+}
+.ov-card .ov-subs.ov-h > .ov-count.is-live,
+.ov-card .ov-subs.ov-h > .ov-count.is-done,
+.ov-card .ov-subs.ov-h > .ov-count.is-idle { border-radius: 99px; }
+.ov-card .ov-subs.ov-h:hover { background: var(--fill-hover); }
+.ov-sa-row {
+  width: 100%; display: flex; align-items: center; gap: 9px; min-height: 30px; padding: 3px 10px;
+  border-radius: 8px; text-align: left; color: var(--text-1); transition: background-color 120ms var(--ease-out);
+}
+.ov-sa-row:hover { background: var(--fill-hover); }
+.ov-sa-glyph, .ov-sa-row .sa-glyph { width: 14px; height: 14px; flex-shrink: 0; }
+.ov-sa-title { flex: 1; min-width: 0; font-size: 12.5px; color: var(--text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-sa-st { flex-shrink: 0; font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.ov-sa-st.is-running, .ov-sa-st.is-run, .ov-sa-st.is-working {
+  color: var(--run-text, var(--accent-text)); font-weight: 600;
+  padding: 0 6px; border-radius: 99px;
+  background: color-mix(in srgb, var(--run, var(--accent)) 12%, transparent);
+}
+.ov-sa-row.is-running,
+.ov-sa-row:has(.ov-sa-st:is(.is-running, .is-run, .is-working)) {
+  background: rgba(217, 119, 6, .04);
+  box-shadow: none;
+}
+:root[data-theme="dark"] .ov-sa-row.is-running,
+:root[data-theme="dark"] .ov-sa-row:has(.ov-sa-st:is(.is-running, .is-run, .is-working)) {
+  background: rgba(234, 130, 82, .06);
+  box-shadow: none;
+}
+.ov-sa-st.is-failed { color: var(--err-text); }
+.ov-sa-st.is-queued { color: var(--wait-text); }
+.ov-sec-plan .ov-plan-btn { width: 100%; min-width: 0; overflow: hidden; display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 5px 6px; border-radius: 8px; text-align: left; color: var(--text-1); transition: background-color 120ms var(--ease-out); }
+.ov-sec-plan .ov-plan-btn:hover { background: var(--fill-hover); }
+.ov-plan-top { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 24px; padding: 0 4px; }
+.ov-task-ic { width: 14px; height: 14px; flex-shrink: 0; color: var(--text-3); }
+.ov-plan-title { font-size: 13px; font-weight: 500; color: var(--text-1); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-plan-top .ov-count { margin-left: auto; flex-shrink: 0; font-size: 11.5px; color: var(--text-3); }
+.ov-sec-plan .ov-plan { width: 100%; min-width: 0; padding: 0; margin-top: 1px; display: flex; flex-direction: column; gap: 1px; }
+.ov-sec-plan .ov-plan li { width: 100%; min-width: 0; padding: 0 4px; gap: 8px; border-radius: 6px; }
+.ov-sec-plan .ov-plan li.is-run .ov-check::before { content: ""; width: 5.5px; height: 5.5px; border-radius: 50%; background: var(--run, var(--accent)); }
+.ov-sec-plan .ov-plan li.is-todo .ov-check::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--line-strong); }
+.ov-sec-plan .ov-plan li.is-fail .ov-check::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--err-text); }
+.ov-sec-plan .ov-more-note { padding: 2px 4px 2px 26px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 右侧面板「计划与队列」分组卡片化，消除平铺裸白底简陋感 */
+.pl-dock { padding: 14px 16px 36px; display: flex; flex-direction: column; gap: 14px; max-width: 720px; }
+.pl-dock > .pl-dock-head { padding: 2px 4px 0; font-size: 14px; }
+.pl-dock > .pl-dock-head b { font-weight: 600; letter-spacing: -.01em; }
+.pl-group {
+  margin: 0 !important; padding: 12px; border-radius: 14px;
+  background: var(--bg-raised); box-shadow: inset 0 0 0 1px var(--line), 0 2px 6px -3px rgba(20, 20, 15, .04);
+}
+.pl-group > .pl-dock-head { padding: 0 4px 8px; margin-bottom: 4px; border-bottom: 1px solid var(--line-faint, var(--line)); font-size: 12.5px; }
+.pl-idle {
+  margin: 0; padding: 12px 14px; border: 0; border-radius: 12px;
+  background: var(--bg-sunken); color: var(--text-3); font-size: 12.5px;
+}
+.pl-tasks { gap: 6px; padding-top: 4px; }
+.pl-task {
+  padding: 9px 11px; border-radius: 10px; background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 .5px var(--line-faint, var(--line));
+  transition: background-color 120ms var(--ease-out);
+}
+.pl-task.is-run {
+  background: color-mix(in srgb, var(--accent-soft, rgba(59, 130, 246, .1)), var(--bg-sunken) 60%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent), transparent 72%);
+}
+.pl-task-text { font-weight: 500; line-height: 1.45; }
+.pl-task-meta { margin-top: 2px; font-size: 11.5px; color: var(--text-3); }
+.ov-plan.is-big { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; }
+.ov-plan.is-big li { min-height: 34px; padding: 5px 8px; border-radius: 8px; font-size: 13px; }
+.ov-plan.is-big li.is-run { background: color-mix(in srgb, var(--accent-soft), transparent 30%); }

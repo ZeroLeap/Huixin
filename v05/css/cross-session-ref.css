@@ -1,0 +1,234 @@
+/* 彗心 v05 · 跨会话 / 跨团队引用胶囊与消息内联芯片样式
+   严格对齐 v05/css/tokens.css（晨瓷暖白 × 素窑暖铜 / 曜石暖灰 × 暮陶暖铜）
+   克制精工、1px 发丝边、无廉价光晕与霓虹渐变。 */
+
+/* ---------- 输入框胶囊 ---------- */
+.cmp-file.is-cross-ref {
+  height: 28px;
+  max-width: 340px;
+  gap: 6px;
+  padding: 0 5px 0 9px;
+  border-radius: var(--r-sm, 7px);
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-raised));
+  color: var(--text-1);
+  box-shadow: var(--rim), inset 0 0 0 1px color-mix(in srgb, var(--accent) 24%, var(--line));
+  animation: mh-xref-in var(--dur-2, 160ms) var(--ease-out) both;
+  transition:
+    background-color var(--dur-hover, 140ms) var(--ease-out),
+    box-shadow var(--dur-hover, 140ms) var(--ease-out),
+    transform var(--dur-press, 90ms) var(--spring-press, var(--ease-out));
+}
+
+:root[data-theme="dark"] .cmp-file.is-cross-ref {
+  background: color-mix(in srgb, var(--accent) 11%, var(--bg-raised));
+  box-shadow: var(--rim), inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, var(--line));
+}
+
+.cmp-file.is-cross-ref:hover {
+  background: color-mix(in srgb, var(--accent) 11%, var(--bg-raised));
+  box-shadow: var(--rim), inset 0 0 0 1px color-mix(in srgb, var(--accent) 38%, var(--line-strong));
+}
+
+:root[data-theme="dark"] .cmp-file.is-cross-ref:hover {
+  background: color-mix(in srgb, var(--accent) 15%, var(--bg-raised));
+  box-shadow: var(--rim), inset 0 0 0 1px color-mix(in srgb, var(--accent) 42%, var(--line-strong));
+}
+
+.cmp-file.is-cross-ref.is-kind-team {
+  background: color-mix(in srgb, var(--text-2) 6%, var(--bg-raised));
+  box-shadow: var(--rim), inset 0 0 0 1px var(--line-strong);
+}
+
+:root[data-theme="dark"] .cmp-file.is-cross-ref.is-kind-team {
+  background: color-mix(in srgb, var(--text-1) 7%, var(--bg-raised));
+  box-shadow: var(--rim), inset 0 0 0 1px var(--line-strong);
+}
+
+.cmp-file.is-cross-ref.is-kind-team:hover {
+  background: color-mix(in srgb, var(--text-2) 10%, var(--bg-raised));
+  box-shadow: var(--rim), inset 0 0 0 1px var(--line-hover);
+}
+
+.cmp-xref-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-text);
+  flex-shrink: 0;
+}
+
+.cmp-file.is-cross-ref.is-kind-team .cmp-xref-ic {
+  color: var(--text-2);
+}
+
+.cmp-xref-ic .ic {
+  width: 13px;
+  height: 13px;
+  color: currentColor;
+}
+
+.cmp-xref-tag {
+  font-size: 10.5px;
+  font-weight: var(--fw-medium, 500);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  opacity: 1;
+}
+
+.cmp-file.is-cross-ref.is-kind-team .cmp-xref-tag {
+  color: var(--text-2);
+  background: var(--fill-selected);
+}
+
+.cmp-xref-title {
+  color: var(--text-1);
+  font-size: 12px;
+  font-weight: var(--fw-medium, 500);
+}
+
+.cmp-xref-id {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--fill-hover);
+}
+
+.cmp-xref-x {
+  transition:
+    background-color var(--dur-hover, 140ms) var(--ease-out),
+    color var(--dur-hover, 140ms) var(--ease-out),
+    transform var(--dur-press, 90ms) var(--spring-press, var(--ease-out));
+}
+
+.cmp-xref-x:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.cmp-xref-x:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ---------- 已发送用户气泡上方的跨会话内联引用芯片 ---------- */
+.um-xref-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-bottom: 6px;
+  max-width: min(86%, 620px);
+}
+
+.um-xref-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: var(--r-sm, 7px);
+  background: var(--bg-raised);
+  color: var(--text-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.um-xref-chip.is-kind-session {
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, var(--line));
+}
+
+:root[data-theme="dark"] .um-xref-chip.is-kind-session {
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, var(--line));
+}
+
+.um-xref-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-text);
+  flex-shrink: 0;
+}
+
+.um-xref-chip.is-kind-team .um-xref-ic {
+  color: var(--text-3);
+}
+
+.um-xref-ic .ic {
+  width: 12px;
+  height: 12px;
+}
+
+.um-xref-tag {
+  font-size: 10.5px;
+  font-weight: var(--fw-medium, 500);
+  color: var(--accent-text);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  flex-shrink: 0;
+}
+
+.um-xref-chip.is-kind-team .um-xref-tag {
+  color: var(--text-2);
+  background: var(--fill-selected);
+}
+
+.um-xref-title {
+  color: var(--text-1);
+  font-weight: var(--fw-medium, 500);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.um-xref-id {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--fill-hover);
+}
+
+/* ---------- @ref: 弹出菜单细节 ---------- */
+.menu.cmp-menu-xref {
+  z-index: 420;
+}
+
+@keyframes mh-xref-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmp-file.is-cross-ref,
+  .cmp-xref-x {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+:root[data-motion="reduced"] .cmp-file.is-cross-ref,
+:root[data-motion="reduced"] .cmp-xref-x {
+  animation: none !important;
+  transition: none !important;
+}

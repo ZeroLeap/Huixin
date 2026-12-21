@@ -1,0 +1,31 @@
+# Text is stored with LF in the repository on every machine, whatever the
+# local core.autocrlf setting is. (All tracked text already is LF, so adding
+# this file changed no file.)
+* text=auto
+
+# Scripts that Windows itself runs keep CRLF in the working tree.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+
+# Keep local operations, private extensions and work logs out of source archives.
+/PROJECT_MEMORY.md export-ignore
+/docs/internal export-ignore
+/extensions export-ignore
+/remote/data export-ignore
+/remote/deploy export-ignore
+/.mh-local-app export-ignore
+/.artifacts export-ignore
+/deliverables export-ignore
+/previews export-ignore
+/dist export-ignore

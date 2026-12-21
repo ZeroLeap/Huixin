@@ -1,0 +1,196 @@
+# 彗心 · Huixin
+
+**本机运行的多智能体协同工作台 —— 在一个窗口里让多个 AI 编程助手冷静并排协作、跨会话互通上下文、无缝接续已有历史对话，并与你本机的代码、Diff 审阅、主动记忆、定时任务、SSH 终端、内置浏览器及手机远控审批完整打通。**
+
+[![Version](https://img.shields.io/badge/Version-0.5.1-c9784e?style=flat-square)](package.json)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%7C%20macOS%20arm64%20%26%20x64-2b2c31?style=flat-square)](#桌面版下载与安装v051)
+[![Architecture](https://img.shields.io/badge/Architecture-Local--First%20%C2%B7%20Zero%20Upload-3a6b54?style=flat-square)](PRIVACY.md)
+[![License](https://img.shields.io/badge/License-%E4%B8%AA%E4%BA%BA%E5%85%8D%E8%B4%B9%20%2F%20%E5%95%86%E7%94%A8%E6%8E%88%E6%9D%83-4a5568?style=flat-square)](COMMERCIAL_LICENSE.md)
+
+**源码公开，个人非商业使用免费；商业或单位使用须事先取得书面授权（当前版本无内置付费墙或功能锁定）。**  
+详见 [个人许可协议](LICENSE) · [商业授权说明](COMMERCIAL_LICENSE.md) · [隐私声明](PRIVACY.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
+
+[核心能力全景](#为什么选彗心--核心能力全景) · [图文展示](#核心特性图文展示) · [桌面版安装](#桌面版下载与安装v051) · [安全边界](#本机架构与安全边界) · [快速启动](#从源码快速启动) · [功能指南](#功能指南) · [商业授权](#商业授权与联系)
+
+---
+
+![彗心旗舰三栏工作台：项目侧栏、多轮代码对话与实时差异对比面板](docs/images/hero-workbench.png)
+
+*彗心旗舰三栏工作台（深色曜石主题）：左侧管理项目与多引擎会话，中间执行带权限与审批边界的代码协作，右侧实时查看文件改动与统一 Diff。*
+
+---
+
+## 为什么选彗心 · 核心能力全景
+
+| 能力维度 | 彗心如何解决真实开发痛点 |
+| --- | --- |
+| **多 Agent 冷静并排协同（不眼花）** | 同屏 2–3 个智能体并排分栏对照推进，随时切换专注单栏；支持团队群聊、角色分工与 `@成员` 接力交接，信息层次克制清晰、长任务久看不眼花。 |
+| **跨会话 / 跨团队 ID 协同** | 每个会话与团队均可一键复制规范 ID（`s_...` / `sp_...`）；在输入框粘贴 ID 或键入 `@ref:` 生成优雅引用胶囊，发送后气泡自动呈献为精致内联引用标签；Codex、Claude、Antigravity 与 Pi 全引擎均可通过内置工具按预算脱敏读取 peer 上下文并防提示注入。 |
+| **已有历史对话无缝同步** | 自动在用户本机只读索引 Codex、Claude Code、Antigravity、Cursor 与 Gemini CLI 的已有对话记录，无需重头交代背景，直接续聊、分叉或跨会话引用。 |
+| **右栏全能工作区** | 集实时代码预览、统一 Diff 审阅、高危操作审批防误删、**一键撤销与快照恢复**、内置浏览器可视化核对与内置交互终端于一体，改动与验收闭环完成。 |
+| **跨引擎主动记忆 & 定时任务** | `L0 → L1 → L2 → L3` 主动记忆分层沉淀长期偏好与项目约定，经 L1 审核后跨全部 AI 引擎自动生效；定时任务支持每日/工作日/每周/间隔自动巡检，关闭窗口仍可在后台按时执行。 |
+| **SSH 远程开发 · 语音 · 生态管理** | 内置 SSH 远程工作台直连开发机、支持离线与云端语音输入，并在同一入口统一管理自定义插件、Skills 技能库、系统提示词与 MCP 服务。 |
+| **手机端远控审批 & 自建云中继** | 离开工位也能通过手机查看多智能体进度、审阅操作并批准执行或追加指令；支持完全私有化自建 `remote/` 中继，掌握全部数据链路。 |
+| **本机优先安全 & 4 步零门槛引导** | 零中转上传、Windows DPAPI / macOS 钥匙串加密存储凭据、打包版默认开启本机服务随机鉴权与插件沙箱隔离；首次启动提供 4 步引导自动识别本机 AI 凭证与渐进式第三方模型接入。 |
+
+---
+
+## 核心特性图文展示
+
+### 1. 多 Agent 冷静并排协同（不眼花）
+
+同一个项目下，不必在多个命令行窗口间来回切换。你可以把 **Antigravity、Codex、Claude Code、Grok、Kimi、Gemini CLI** 以及任意第三方 API（经由内置 **Pi SDK**）编排为同一团队中的不同角色 —— 一位统筹前端、一位审查后端、一位复核架构。彗心的并排双栏/多成员视图以低噪对比度、克制留白与清晰顶部成员栏控制视觉负荷，既可并排对照推进与 `@成员` 接力交接，又能随时切换单栏专注阅读，长时间协同也不眼花。
+
+![多 Agent 冷静并排协同与团队双栏工作流](docs/images/team-collaboration.png)
+
+*团队并排模式：清晰的多选成员栏、冷静高可读性的双栏分屏对话、角色职责徽章与结构化 `@成员` 接力交接。*
+
+---
+
+### 2. 跨会话 ID / `@ref:` 优雅协同，打破对话孤岛
+
+在任意会话或团队菜单中一键复制 ID，粘贴到另一条对话输入框，或直接输入 `@ref:` 搜索选取其他会话与团队。附加的引用以精致胶囊展示在输入栏上方，`@ref:` 浮层自动避让不遮挡已选胶囊；消息发出后自动渲染为紧凑的**内联引用标签**（告别冗长原始标记），所有引擎（含 Pi SDK）均可调用 `huixin_session_list` / `huixin_session_read` 在密钥自动脱敏与不可信数据围栏保护下读取目标上下文。
+
+![跨会话 ID 与 @ref 优雅引用胶囊及内联消息标签](docs/images/cross-session-collab.png)
+
+*发送气泡中的优雅内联引用标签、AI 基于跨会话读取生成的对照汇总，以及无遮挡的引用胶囊与 `@ref:` 搜索浮层。*
+
+---
+
+### 3. 跨引擎主动记忆、定时任务、SSH、语音与完整工作台生态
+
+彗心不只是聊天套壳，而是面向长周期工程的完整本机工作台：
+- **跨引擎主动记忆**：自动提炼个人偏好与项目规范进入 L1 待审核队列，审核通过后跨 Codex、Claude、Antigravity、Pi 等全部引擎统一注入，不再反复叮嘱同一规则；
+- **定时任务**：配置每日/周期巡检与汇报任务，配合独立后台守护进程与系统级调度，关闭窗口同样按时执行；
+- **全能工作台生态**：左侧导航直达 **SSH 远程开发工作台**、**插件 / Skills / MCP 编排**、**语音输入**、**内置浏览器**、**一键撤销与快照恢复**，以及 **手机端远控审批**。
+
+![跨引擎主动记忆、定时任务、SSH、插件与手机远控生态工作台](docs/images/workspace-tools.png)
+
+*跨引擎主动记忆（`L0 → L1 → L2 → L3` 审核流）与完整生态侧栏：工作台、定时任务、SSH 终端、主动记忆、插件与 MCP、手机远控一屏直达。*
+
+---
+
+### 4. 原生历史对话自动同步，无缝衔接不重头开始
+
+已经在 Codex、Claude Code、Antigravity、Cursor 或 Gemini CLI 里推进到一半的项目，无需在彗心里从零复述上下文。彗心可在你的本机只读扫描并索引各原生客户端的历史会话，按项目文件夹归类呈现，支持直接继续对话、分叉探索或作为跨会话引用来源。
+
+![原生历史对话自动同步流程](docs/images/history-sync.png)
+
+*全流程仅在本机只读扫描与索引，支持一键重新扫描与侧栏历史同步开关。*
+
+---
+
+### 5. 4 步零门槛新手引导 & 本机 AI 凭证一键识别
+
+首次启动彗心时，4 步引导向导会自动检测本机已登录的 AI CLI 凭证（Antigravity / Gemini、Codex / GPT、Claude Code、Grok、Kimi、Gemini CLI），明确标注「仅本地读取」，支持按需勾选启用、取消勾选或忽略任意引擎，也可在同页展开直达第三方 API 接入。所有检测和凭据存储均严格停留在用户本机，绝不上传至任何中转服务器。
+
+![4 步首次启动引导与本机 AI 凭证一键识别](docs/images/onboarding-credentials.png)
+
+*清晰对齐的本机引擎识别卡片、透明的仅本地读取声明，以及可展开的第三方 API 快捷入口（随时可在设置中重开引导）。*
+
+---
+
+### 6. 渐进式第三方模型接入（DeepSeek / Kimi / GLM / OpenAI / Anthropic）
+
+没有订阅海外 CLI 会员同样可以完整使用彗心。模型来源设置采用三段式渐进展开设计：第一步选服务商预设自动填充协议与地址并折叠为摘要，第二步填写 API Key（附本地钥匙串/DPAPI 加密说明），完成后自动展开第三步模型目录发现与可选高级参数；已保存的来源以紧凑卡片呈现并支持原地平滑展开。
+
+![浅色瓷白主题下的渐进式第三方模型来源配置](docs/images/model-sources-progressive.png)
+
+*浅色瓷白主题展示：三段式收起/展开流程告别冗长表单，API Key 仅通过操作系统受保护存储加密持久化。*
+
+---
+
+## 桌面版下载与安装（v0.5.1）
+
+桌面发行版内置完整前端界面、独立本机守护服务、Node.js 运行时与锁定版本的 Pi SDK。关闭主窗口不会中断正在执行的后台任务。安装包不预置任何账号、模型额度、第三方插件或示例团队。
+
+| 平台 | 发行产物 | 安装、升级与平台特性 |
+| --- | --- | --- |
+| **Windows（64 位）** | `Huixin-0.5.1-Setup-x64.exe` | 双击向导安装至当前用户目录；已安装旧版本时**支持直接覆盖升级**并完整保留 `%LOCALAPPDATA%\Huixin\standalone` 个人数据与凭据；卸载时自动清理 `\Huixin-Schedules` 定时任务残留。 |
+| **macOS 13+（Apple 芯片）** | `Huixin-0.5.1-mac-arm64.dmg` 或 `Huixin-0.5.1-mac-arm64.zip` | 打开 DMG（或解压 ZIP）将 `Huixin.app` 拖入「应用程序」。支持 **macOS Keychain + AES-256-GCM** 凭据持久化、`scutil` 系统代理自动继承、Finder 启动常见 CLI PATH（Homebrew / nvm / volta / fnm / bun / pnpm）自动发现与全尺寸 Retina 图标。 |
+| **macOS 13+（Intel 处理器）** | `Huixin-0.5.1-mac-x64.dmg` 或 `Huixin-0.5.1-mac-x64.zip` | 安装方式与平台能力同上。 |
+
+> **关于代码签名与公证**：发布脚本已内置可选的 Windows Authenticode 签名、macOS Developer ID `codesign`（含 Hardened Runtime `entitlements.plist`）、Apple `notarytool` 公证装订与 `.dmg` 封装能力。社区或本地自构建在未配置证书时默认为未签名包，系统可能提示安全警告；请仅运行来源可信且 SHA-256 校验值一致的产物。详见 [桌面发行说明](docs/Huixin-桌面发行.md)。
+
+---
+
+## 本机架构与安全边界
+
+- **Local-First 零上传**：对话记录、项目配置、主动记忆、定时任务与密钥全部保存在用户本机数据目录，不经过任何彗心云端服务器（详见 [PRIVACY.md](PRIVACY.md)）。
+- **操作系统级凭据保护**：Windows 使用 CurrentUser DPAPI 与 Windows 凭据管理器；macOS 使用 Keychain Services 托管主密钥并结合 AES-256-GCM 认证加密持久化，重启不丢失。
+- **默认开启本机服务鉴权**：打包桌面版仅监听 `127.0.0.1` 随机端口，默认启用每启动 256-bit 随机鉴权令牌（`X-Huixin-Token` 与一次性引导签发的 `HttpOnly; SameSite=Strict` Cookie）、严格 Host 端口校验、响应 CSP 安全头与第三方插件 `<iframe>` 沙箱隔离。
+- **实验性功能默认关闭**：高风险的 Antigravity Google OAuth / Refresh Token 批量管理在公开发行版中默认关闭且不内置第三方 OAuth 密钥，优先使用官方 `agy login` 本机 CLI 绑定。
+
+---
+
+## 从源码快速启动
+
+从源码运行需要 **Node.js 24+**。前端使用原生 JavaScript 与 CSS，无需构建步骤或根目录 `npm install`。
+
+```sh
+node --version
+npm start
+```
+
+启动后在浏览器访问 [http://127.0.0.1:8787](http://127.0.0.1:8787)，跟随 4 步引导完成本机引擎检测或第三方模型配置即可开始使用。按 `Ctrl+C` 停止前台服务。
+
+| 运行入口 | 访问地址 | 本机数据目录 |
+| --- | --- | --- |
+| `npm start` | `http://127.0.0.1:8787` | `.artifacts/app-data/` |
+| Windows 双击 `打开彗心.cmd` 或 `npm run start:local` | `http://127.0.0.1:8809` | `.mh-local-app/data/` |
+| Windows 正式桌面版 | 独立随机回环端口 | `%LOCALAPPDATA%\Huixin\standalone\data\` |
+| macOS 正式桌面版 | 独立随机回环端口 | `~/Library/Application Support/Huixin/standalone/data/` |
+
+> **提示**：各入口使用相互独立的数据目录，互不覆盖。如需使用内置 Pi SDK 接入第三方模型，请按 [runtime/pi/README.md](runtime/pi/README.md) 安装锁定依赖。
+
+---
+
+## 功能指南
+
+| 使用场景 | 文档 |
+| --- | --- |
+| 桌面发行包构建、签名、数据路径与本机验证 | [桌面发行说明](docs/Huixin-桌面发行.md) |
+| 管理项目、找回重命名或移动后的对话 | [项目管理与重新关联](docs/Huixin-项目管理.md) |
+| 编排多智能体团队、共享技能与任务交接 | [共享资源与团队能力](docs/Huixin-共享资源与团队能力交接.md) |
+| 安装本机插件与配置 MCP 工具 | [插件管理与授权](docs/Huixin-插件管理与授权.md) |
+| 语音输入、SSH 远端工作台与跨引擎主动记忆 | [语音输入](docs/Huixin-语音输入.md) · [SSH 工作台](docs/Huixin-SSH与记忆工作台.md) · [跨引擎主动记忆](docs/Huixin-跨引擎主动记忆.md) |
+| 手机端远程查看进度与处理审批 | [自建远控中继](remote/README.md) · [Flutter 客户端](mobile/flutter/mh_remote/README.md) · [Android 网页壳](mobile/android/README.md) |
+
+---
+
+## 开发、测试与源码发布
+
+所有基础检查均在临时目录中使用合成数据运行，无需真实模型密钥、外部网络或用户数据：
+
+```sh
+npm run check
+npm run test:smoke
+```
+
+如需运行 Pi SDK 回归与真实 Chrome E2E 界面测试，先按锁文件安装对应子目录依赖：
+
+```sh
+npm ci --prefix runtime/pi --ignore-scripts --no-audit --no-fund
+npm ci --prefix tools --ignore-scripts --no-audit --no-fund
+```
+
+从工作区导出干净的公开源码归档（自动执行白名单过滤、敏感凭据扫描与依赖锁核验，需要 Python 3.10+ 与 Git）：
+
+```sh
+python tools/export-source.py --check
+python tools/test-export-source.py
+npm run release:source
+```
+
+产物输出至 `dist/Huixin-0.5.1-source-<hash>.zip`。完整测试矩阵与发布复核清单详见 [PROJECT.md](PROJECT.md)。提交 Issue 时请使用合成项目复现，切勿附带真实密钥、账号信息或私有业务源码。
+
+---
+
+## 商业授权与联系
+
+版权归属 **彗心（Huixin）项目组**（Source mark: `HX-5F9C-27AD-81E6`）。
+
+- **个人非商业使用**：免费获取、运行、修改与按协议分享，详见 [LICENSE](LICENSE)。
+- **商业或单位使用**：公司、团队、机构内部使用、客户交付、商业产品集成或再分发须事先取得书面授权（当前版本不设内置付费墙），详见 [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md)。
+- **官方商业授权联系邮箱**：**[haywoodw04@gmail.com](mailto:haywoodw04@gmail.com)**（亦可联系原始 GitHub 仓库维护者）。
+- **本机隐私与安全说明**：详见 [PRIVACY.md](PRIVACY.md) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

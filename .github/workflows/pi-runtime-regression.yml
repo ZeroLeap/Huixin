@@ -1,0 +1,35 @@
+name: Pi runtime regression
+on:
+  push:
+    branches: [fix/pi-runtime-hotfix, fix/pi-turn-timeout]
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'probes/**'
+      - 'v05/**'
+      - 'tools/**'
+      - 'runtime/pi/**'
+      - '.github/workflows/pi-runtime-regression.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned SDK without lifecycle scripts
+        run: npm ci --prefix runtime/pi --ignore-scripts --no-audit --no-fund
+      - name: Verify actual tools, HTTP permissions and pinned serializers
+        env:
+          MH_REQUIRE_PI_SDK: '1'
+        run: node tools/verify-pi-hotfix.cjs

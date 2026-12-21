@@ -1,0 +1,579 @@
+/* 彗心（Huixin）· 语音输入与本地离线流式插件样式 */
+
+.cmp-voice-slot {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.cmp-voice-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-hover, 140ms) var(--ease-out),
+    color var(--dur-hover, 140ms) var(--ease-out),
+    box-shadow var(--dur-hover, 140ms) var(--ease-out),
+    transform var(--dur-release, 220ms) var(--spring-press, ease-out);
+}
+
+.cmp-voice-btn:hover:not(:disabled) {
+  background: var(--fill-hover);
+  color: var(--text-1);
+}
+
+.cmp-voice-btn:active:not(:disabled) {
+  transform: scale(.94);
+  transition-duration: var(--dur-press, 90ms);
+}
+
+.cmp-voice-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cmp-voice-btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.cmp-voice-btn .ic {
+  width: 16px;
+  height: 16px;
+}
+
+/* 语音听写内联激活胶囊：紧凑声波 + 简短状态文字，直接替代上方大横幅 */
+.cmp-voice-btn.is-active {
+  width: auto;
+  min-width: 72px;
+  height: 30px;
+  padding: 0 10px 0 9px;
+  gap: 6px;
+  border-radius: 999px;
+  animation: hx-voice-pill-in 170ms var(--ease-out) both;
+}
+
+@keyframes hx-voice-pill-in {
+  from { opacity: .78; transform: scale(.95); }
+  to { opacity: 1; transform: none; }
+}
+
+.cmp-voice-btn.is-connecting {
+  background: var(--fill-selected);
+  color: var(--text-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.cmp-voice-btn.is-connecting:hover:not(:disabled) {
+  background: var(--fill-strong, var(--fill-selected));
+  color: var(--text-1);
+}
+
+.cmp-voice-btn.is-transcribing {
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-raised));
+  color: var(--accent-text, var(--accent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.cmp-voice-btn.is-transcribing:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg-raised));
+  color: var(--accent-text, var(--accent));
+}
+
+.cmp-voice-btn.is-recording {
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-raised));
+  color: var(--accent-text, var(--accent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent);
+}
+
+.cmp-voice-btn.is-recording:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg-raised));
+  color: var(--accent-text, var(--accent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 48%, transparent);
+}
+
+.cmp-voice-btn.is-active.is-speaking {
+  background: color-mix(in srgb, var(--accent) 15%, var(--bg-raised));
+  color: var(--accent-text, var(--accent));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 52%, transparent),
+    0 0 0 2.5px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+:root[data-theme="dark"] .cmp-voice-btn.is-recording {
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+:root[data-theme="dark"] .cmp-voice-btn.is-active.is-speaking {
+  background: color-mix(in srgb, var(--accent) 23%, var(--bg-raised));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 56%, transparent),
+    0 0 0 2.5px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.cmp-voice-btn.is-error {
+  color: var(--err);
+  background: color-mix(in srgb, var(--err), transparent 88%);
+}
+
+/* 实时语音声波条（纯 GPU transform: scaleY，零回流） */
+.cmp-voice-wave {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 14px;
+  padding: 0 1px;
+  flex: 0 0 auto;
+}
+
+.cmp-voice-wave i {
+  display: block;
+  width: 2.25px;
+  height: 14px;
+  border-radius: 999px;
+  background: currentColor;
+  transform: scaleY(.26);
+  transform-origin: center;
+  will-change: transform;
+  transition: transform 55ms linear, opacity 120ms var(--ease-out);
+}
+
+.cmp-voice-btn.is-connecting:not(.is-speaking) .cmp-voice-wave i {
+  opacity: .72;
+}
+
+.cmp-voice-btn.is-active.is-speaking .cmp-voice-wave i {
+  opacity: 1;
+}
+
+.cmp-voice-status {
+  font-size: 12px;
+  font-weight: 560;
+  line-height: 1;
+  letter-spacing: -.01em;
+  color: currentColor;
+  flex: 0 0 auto;
+}
+
+@container cmp (max-width: 340px) {
+  .cmp-voice-btn.is-active {
+    min-width: 0;
+    height: 28px;
+    padding: 0 8px 0 7px;
+    gap: 4px;
+    max-width: 100%;
+  }
+  .cmp-voice-status {
+    font-size: 11px;
+  }
+  .cmp-voice-wave,
+  .cmp-voice-wave i {
+    height: 12px;
+  }
+}
+
+/* 仅用于异常错误 / 离线插件未安装提示槽（位于输入卡下方，正常听写期不显示） */
+.cmp-voice-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 4px 0;
+  padding: 7px 10px 7px 12px;
+  border-radius: 12px;
+  background: var(--bg-sunken, color-mix(in srgb, var(--fill-hover), transparent 35%));
+  box-shadow: inset 0 0 0 var(--hair, 1px) var(--line);
+  font-size: var(--fs-xs, 12.5px);
+  color: var(--text-2);
+  line-height: 1.45;
+  min-height: 36px;
+  flex-wrap: wrap;
+  animation: hx-voice-pill-in 180ms var(--ease-out) both;
+}
+
+.cmp-voice-bar[hidden] {
+  display: none !important;
+}
+
+.cmp-voice-bar.is-error {
+  background: var(--err-soft, color-mix(in srgb, var(--err), transparent 91%));
+  box-shadow: inset 0 0 0 var(--hair, 1px) color-mix(in srgb, var(--err), transparent 72%);
+  color: var(--err-text, var(--text-1));
+}
+
+.cmp-voice-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: 0 0 auto;
+}
+
+.cmp-voice-bar.is-error .cmp-voice-dot {
+  background: var(--err);
+}
+
+.cmp-voice-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--r-full, 999px);
+  background: color-mix(in srgb, var(--accent), transparent 84%);
+  color: var(--accent-text, var(--accent));
+  font-size: 11px;
+  font-weight: 500;
+  flex: 0 0 auto;
+}
+
+.cmp-voice-msg {
+  flex: 1 1 160px;
+  min-width: 0;
+  color: var(--text-2);
+  word-break: break-word;
+}
+
+.cmp-voice-bar.is-error .cmp-voice-msg {
+  color: var(--err-text, var(--text-1));
+}
+
+.cmp-voice-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+
+.cmp-voice-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--r-sm, 7px);
+  background: var(--fill-hover);
+  color: var(--text-1);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--dur-hover, 140ms) var(--ease-out), opacity var(--dur-hover, 140ms) var(--ease-out);
+}
+
+.cmp-voice-act:hover:not(:disabled) {
+  background: var(--fill-selected, var(--fill-strong));
+}
+
+.cmp-voice-act.is-primary {
+  background: var(--accent);
+  color: var(--on-primary, #fff);
+}
+
+.cmp-voice-act.is-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.cmp-voice-act:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.cmp-voice-progress {
+  flex: 1 1 100%;
+  height: 4px;
+  border-radius: var(--r-full, 999px);
+  background: var(--fill-hover);
+  overflow: hidden;
+}
+
+.cmp-voice-progress > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 220ms var(--ease-out);
+}
+
+/* 设置页：语音输入与离线插件卡片 */
+.vs-providers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+  padding: 12px 16px;
+}
+
+.vs-provider-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg, 14px);
+  background: var(--bg-raised);
+  color: var(--text-1);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-hover, 140ms) var(--ease-out),
+    background-color var(--dur-hover, 140ms) var(--ease-out),
+    box-shadow var(--dur-hover, 140ms) var(--ease-out);
+}
+
+.vs-provider-card:hover {
+  border-color: var(--line-strong);
+  background: var(--fill-hover);
+}
+
+.vs-provider-card.is-active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent), transparent 92%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent), transparent 60%);
+}
+
+.vs-provider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vs-provider-title {
+  font-size: var(--fs-sm, 13.5px);
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.vs-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--r-full, 999px);
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--fill-hover);
+  color: var(--text-2);
+}
+
+.vs-pill.is-ok {
+  background: color-mix(in srgb, var(--ok, #2e9e62), transparent 84%);
+  color: var(--ok, #2e9e62);
+}
+
+.vs-pill.is-accent {
+  background: color-mix(in srgb, var(--accent), transparent 84%);
+  color: var(--accent-text, var(--accent));
+}
+
+.vs-pill.is-warn {
+  background: color-mix(in srgb, var(--warn, #d9822b), transparent 84%);
+  color: var(--warn, #d9822b);
+}
+
+.vs-provider-desc {
+  font-size: var(--fs-xs, 12.5px);
+  color: var(--text-3);
+  line-height: 1.5;
+}
+
+.vs-plugin-box {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vs-plugin-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.vs-plugin-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.vs-plugin-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-md, 14px);
+  font-weight: 600;
+  color: var(--text-1);
+  flex-wrap: wrap;
+}
+
+.vs-plugin-sub {
+  font-size: var(--fs-xs, 12.5px);
+  color: var(--text-3);
+  line-height: 1.5;
+}
+
+.vs-plugin-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vs-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--r-md, 10px);
+  background: var(--bg-sunken, var(--fill-hover));
+  border: 1px solid var(--line);
+}
+
+.vs-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: var(--fs-xs, 12.5px);
+  color: var(--text-2);
+}
+
+.vs-progress-track {
+  height: 6px;
+  border-radius: var(--r-full, 999px);
+  background: var(--fill-hover);
+  overflow: hidden;
+}
+
+.vs-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 220ms var(--ease-out);
+}
+
+.vs-specs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.vs-spec {
+  padding: 8px 10px;
+  border-radius: var(--r-sm, 7px);
+  background: var(--bg-sunken, color-mix(in srgb, var(--fill-hover), transparent 40%));
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.vs-spec-k {
+  color: var(--text-3);
+  margin-bottom: 2px;
+}
+
+.vs-spec-v {
+  color: var(--text-1);
+  font-family: var(--font-mono);
+  word-break: break-all;
+}
+
+.vs-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.vs-preset-btn {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-full, 999px);
+  background: var(--bg-raised);
+  color: var(--text-2);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color var(--dur-hover, 140ms) var(--ease-out), color var(--dur-hover, 140ms) var(--ease-out), background-color var(--dur-hover, 140ms) var(--ease-out);
+}
+
+.vs-preset-btn:hover {
+  border-color: var(--line-strong);
+  color: var(--text-1);
+}
+
+.vs-preset-btn.is-active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent), transparent 88%);
+  color: var(--accent-text, var(--accent));
+  font-weight: 500;
+}
+
+.vs-test-box {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vs-test-output {
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+}
+
+.vs-test-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vs-inline-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.vs-alert {
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: var(--r-sm, 7px);
+  font-size: var(--fs-xs, 12.5px);
+  line-height: 1.5;
+  background: color-mix(in srgb, var(--err), transparent 90%);
+  color: var(--text-1);
+  border: 1px solid color-mix(in srgb, var(--err), transparent 65%);
+}
+
+.vs-alert.is-ok {
+  background: color-mix(in srgb, var(--ok, #2e9e62), transparent 90%);
+  border-color: color-mix(in srgb, var(--ok, #2e9e62), transparent 65%);
+}
+
+:root[data-motion="reduced"] :is(.cmp-voice-btn, .cmp-voice-bar, .cmp-voice-dot, .cmp-voice-wave i, .vs-progress-fill) {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) :is(.cmp-voice-btn, .cmp-voice-bar, .cmp-voice-dot, .cmp-voice-wave i, .vs-progress-fill) {
+    animation: none !important;
+    transition: none !important;
+  }
+}

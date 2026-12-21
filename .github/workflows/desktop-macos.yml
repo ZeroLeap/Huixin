@@ -1,0 +1,56 @@
+name: macOS desktop acceptance
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, arch: arm64 }
+          - { runner: macos-15-intel, arch: x64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.1
+      - name: Verify native host lifecycle, desktop menus and distribution
+        run: |
+          test "$(node -p process.arch)" = "$ARCH"
+          node --test "tools/desktop-{package,huixin,macos-*,distribution,win-metadata}.test.cjs"
+          python3 tools/test-build-macos.py
+      - name: Prepare clean dependencies and official runtimes
+        run: |
+          npm ci --prefix runtime/pi --ignore-scripts --omit=dev --no-bin-links --no-fund --no-audit
+          cd "$RUNNER_TEMP"
+          curl -fLsS --retry 3 -O "https://github.com/electron/electron/releases/download/v45.7.0/electron-v45.7.0-darwin-${ARCH}.zip"
+          curl -fLsS --retry 3 -O "https://nodejs.org/dist/v24.22.1/node-v24.22.1-darwin-${ARCH}.tar.gz"
+      - name: Verify pinned hashes, build, unpack and launch the application
+        run: |
+          python3 tools/build-macos.py --runtimes "$RUNNER_TEMP" --arch "$ARCH"
+          ditto -x -k dist/Huixin-*-mac-"$ARCH".zip "$RUNNER_TEMP/receipt"
+          app="$RUNNER_TEMP/receipt/Huixin.app"
+          plutil -lint "$app/Contents/Info.plist"
+          test -x "$app/Contents/Frameworks/Electron Framework.framework/Electron Framework"
+          node tools/smoke-desktop.cjs "$app/Contents/MacOS/Huixin"
+      - name: Create a local test disk image
+        run: |
+          mkdir "$RUNNER_TEMP/image"
+          ditto "$RUNNER_TEMP/receipt/Huixin.app" "$RUNNER_TEMP/image/Huixin.app"
+          ln -s /Applications "$RUNNER_TEMP/image/Applications"
+          hdiutil create -volname '彗心' -srcfolder "$RUNNER_TEMP/image" -format UDZO "dist/Huixin-test-${ARCH}.dmg"
+          hdiutil verify "dist/Huixin-test-${ARCH}.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Huixin-unsigned-${{ matrix.arch }}
+          path: dist/*.dmg
+          if-no-files-found: error
+          retention-days: 7

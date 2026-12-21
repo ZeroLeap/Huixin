@@ -1,0 +1,184 @@
+name: Tests
+# Every backend, adapter and remote test on main and on pull requests. The
+# workflow supplies no provider credentials or model-call authorization.
+# Core/deep gates use isolated data, random ports and synthetic engines.
+#
+# Windows only for now: that is where the suite is known to pass. The Pi
+# subset also runs on Linux in pi-runtime-regression.yml.
+# Browser workflows use the focused suites in the core-chain job.
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned Pi SDK without lifecycle scripts
+        run: npm ci --prefix runtime/pi --ignore-scripts --no-audit --no-fund
+      - name: Install locked browser verification tools without lifecycle scripts
+        run: npm ci --prefix tools --ignore-scripts --no-audit --no-fund
+      - name: Every source file parses
+        run: npm run check
+      - name: Verify public source package
+        run: |
+          python tools/test-export-source.py
+          python tools/export-source.py --check
+      - name: Backend tests
+        run: npm test
+      - name: Adapter tests
+        run: npm run test:probes
+      - name: Remote tests
+        run: npm run test:remote
+  core-chain:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned Pi SDK without lifecycle scripts
+        run: npm ci --prefix runtime/pi --ignore-scripts --no-audit --no-fund
+      - name: Install locked browser verification tools without lifecycle scripts
+        run: npm ci --prefix tools --ignore-scripts --no-audit --no-fund
+      - name: Every source file parses
+        run: npm run check
+      - name: Deep chain backend and persistence regressions
+        if: ${{ !cancelled() }}
+        run: >-
+          node --test --test-concurrency=1 --test-timeout=20000
+          app/tests/native-connection-binding.test.js app/tests/relay-persistence-admission.test.js
+          app/tests/scheduler-admission.test.js app/tests/context-evidence-runtime.test.js
+          app/tests/web-tool-runtime.test.js app/tests/deep-http-contracts.test.js
+          app/tests/web-cache-projection.test.js app/tests/revert-durability.test.js
+          app/tests/store-ownership.test.js app/tests/store-web-tools.test.js
+          app/tests/context-evidence.test.js app/tests/context-evidence-host.test.js
+          app/tests/acp-execute-diagnostics.test.js app/tests/usage-accounting.test.js
+      - name: Deep chain Pi tools and provider protocol regressions
+        if: ${{ !cancelled() }}
+        run: >-
+          node --test --test-concurrency=1 --test-timeout=60000
+          probes/tests/pi-tools-safety.test.js probes/tests/acp-write-identity.test.js
+          probes/tests/pi-tool-evidence.test.js probes/tests/pi-context-transform.test.js
+          probes/tests/pi-evidence-four-turn-wire.test.js probes/tests/pi-web-wire.test.js
+          probes/tests/pi-cache-observation.test.js probes/tests/pi-cache-adapter-wire.test.js
+      - name: Agent image input and owner-bound transfer regressions
+        if: ${{ !cancelled() }}
+        run: >-
+          node --test --test-concurrency=1 --test-timeout=25000
+          app/tests/acp-image-input.test.js app/tests/acp-image-http.test.js
+          app/tests/acp-image-safety.test.js app/tests/claude-image-input.test.js
+          app/tests/antigravity-native-acp.test.js app/tests/handoff-image-plan.test.js
+          app/tests/handoff-image-input.test.js app/tests/managed-agent-images.test.js
+          app/tests/workflow-image-input.test.js probes/tests/pi-managed-images-wire.test.js
+          tools/acp-image-ui.test.cjs tools/handoff-image-ui.test.cjs
+      - name: Existing image and workflow compatibility regressions
+        if: ${{ !cancelled() }}
+        run: >-
+          node --test --test-concurrency=1 --test-timeout=25000
+          app/tests/attachments.test.js app/tests/pi-images.test.js probes/tests/pi-images.test.js
+          app/tests/workflow-parallel.test.js app/tests/workflow-role-isolation.test.js
+          tools/pi-image-ui.test.cjs tools/composer-image-preview.test.cjs tools/handoff-model-source-ui.test.cjs
+      - name: Submission progress, receipts, and optional Pi metadata
+        if: ${{ !cancelled() }}
+        run: >-
+          node --test --test-concurrency=1 --test-timeout=25000
+          tools/submit-progress-ui.test.cjs tools/pi-submit-stall.test.cjs tools/submission-receipts.test.cjs
+          tools/submission-persistence.test.cjs tools/queue-delivery-model.test.cjs
+          tools/immediate-send-ui.test.cjs tools/send-queue-ui.test.cjs tools/queue-wait-status-ui.test.cjs
+          app/tests/attachment-upload-receipts.test.js app/tests/upload-receipt-safety.test.js
+          app/tests/submission-preparation-http.test.js app/tests/pi-configured-metadata.test.js
+          app/tests/pi-metadata-preflight-cancel.test.js app/tests/pi-metadata-intake.test.js
+          app/tests/pi-auto-metadata-integration.test.js
+      - name: Pi stable cache prefix, frozen policy, and truthful diagnostics
+        if: ${{ !cancelled() }}
+        run: >-
+          node --test --test-concurrency=1 --test-timeout=25000
+          probes/tests/pi-prefix-stability.test.js probes/tests/pi-context-transform.test.js
+          probes/tests/pi-tool-evidence.test.js probes/tests/pi-cache-prefix-wire.test.js
+          probes/tests/pi-cache-prefix-acceptance.test.js probes/tests/pi-cache-observation.test.js
+          probes/tests/pi-cache-adapter-wire.test.js probes/tests/pi-evidence-four-turn-wire.test.js
+          app/tests/pi-cache-policy.test.js app/tests/pi-cache-drift-projection.test.js
+          app/tests/pi-cache-metadata-freeze.test.js app/tests/usage-accounting.test.js
+          app/tests/web-cache-projection.test.js tools/pi-cache-policy-ui.test.cjs
+          tools/pi-cache-drift-ui.test.cjs tools/usage-cache-ratio.test.cjs tools/web-cache-ui.test.cjs
+      - name: Pi ordered activity, real tool progress, and bounded batch reads
+        if: ${{ !cancelled() }}
+        run: >-
+          node --test --test-concurrency=1 --test-timeout=25000
+          probes/tests/pi-progress-events.test.js probes/tests/pi-progress-wire.test.js
+          probes/tests/pi-tool-progress-batch.test.js app/tests/pi-activity-projection.test.js
+          app/tests/pi-activity-chronology.test.js tools/pi-activity-chronology-ui.test.cjs
+      - name: First response, delta coalescing, and timing semantics
+        if: ${{ !cancelled() }}
+        run: >-
+          node --test --test-concurrency=1 --test-timeout=25000
+          probes/tests/pi-first-response-latency.test.js app/tests/pi-delta-coalescing.test.js
+          app/tests/pi-hot-runtime-preparation.test.js app/tests/pi-request-latency-projection.test.js
+          tools/usage-turn-timing-ui.test.cjs tools/pi-request-latency-ui.test.cjs
+          app/tests/stream-persistence-throughput.test.js app/tests/pi-stream-model-confirmation.test.js
+          probes/tests/pi-no-content-guard.test.js probes/tests/pi-request-recovery.test.js app/tests/pi-no-content-admission.test.js
+      - name: Quiet immediate chat submission browser acceptance
+        if: ${{ !cancelled() }}
+        run: node --test --test-concurrency=1 --test-timeout=40000 tools/send-quiet-acceptance.test.cjs
+      - name: Automatic provider native search and controlled Agent bridge
+        if: ${{ !cancelled() }}
+        run: >-
+          node --test --test-concurrency=1 --test-timeout=40000
+          app/tests/web-native-source.test.js app/tests/web-native-settings.test.js
+          app/tests/web-native-executor.test.js app/tests/web-native-host.test.js
+          app/tests/web-native-protocol.test.js app/tests/web-native-runtime.test.js
+          app/tests/web-tools-mcp.test.js app/tests/native-web-agent.test.js
+          probes/tests/pi-web-native-tool.test.js tools/web-native-settings-ui.test.cjs
+      - name: Lazy session loading, queued draft recall, and cache coverage
+        if: ${{ !cancelled() }}
+        run: >-
+          node --test --test-concurrency=1 --test-timeout=25000
+          app/tests/session-loading-summary.test.js app/tests/task-recall-draft.test.js
+          tools/session-loading-lazy.test.cjs tools/queued-draft-restore.test.cjs
+          tools/usage-cache-coverage-ui.test.cjs
+      - name: Lazy history, queue attachments, and known-cache browser acceptance
+        if: ${{ !cancelled() }}
+        run: >-
+          node --test --test-concurrency=1 --test-timeout=40000
+          tools/report-two-integration-acceptance.test.cjs
+      - name: Source file shorthand resolution regressions
+        if: ${{ !cancelled() }}
+        run: >-
+          node --test --test-concurrency=1 --test-timeout=25000
+          app/tests/workspace-basename.test.js tools/file-reference-scope.test.cjs
+          tools/message-file-scope-ui.test.cjs
+      - name: Core chain frontend regressions (offline)
+        if: ${{ !cancelled() }}
+        run: node --test tools/error-diagnostics-ui.test.cjs tools/task-content-refresh.test.cjs tools/queue-delivery-model.test.cjs tools/file-targets-ui.test.cjs tools/files-panel-regressions.test.cjs tools/plan-native-agents-ui.test.cjs tools/managed-browser-ui.test.cjs
+      - name: Core chain real HTTP and Chrome acceptance
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $env:MH_CHROME_PATH = (Get-Item -LiteralPath 'C:\Program Files\Google\Chrome\Application\chrome.exe' -ErrorAction Stop).FullName
+          $env:MH_GIT_PATH = (Get-Command git.exe -ErrorAction Stop).Source
+          node --test --test-concurrency=1 tools/core-chain-acceptance.test.cjs tools/error-diagnostics-browser.test.cjs tools/core-files-acceptance.test.cjs tools/core-agents-acceptance.test.cjs tools/core-browser-acceptance.test.cjs tools/files-basename-acceptance.test.cjs
+      - name: Deep chain frontend regressions (offline)
+        if: ${{ !cancelled() }}
+        run: node --test tools/acp-execute-diagnostics-ui.test.cjs tools/deep-submit-team-ui.test.cjs tools/deep-team-status-ui.test.cjs tools/web-cache-ui.test.cjs tools/web-tools-settings-ui.test.cjs tools/revert-recovery-ui.test.cjs tools/usage-cache-ratio.test.cjs
+      - name: Deep chain real HTTP and Chrome acceptance
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $env:MH_CHROME_PATH = (Get-Item -LiteralPath 'C:\Program Files\Google\Chrome\Application\chrome.exe' -ErrorAction Stop).FullName
+          node --test --test-concurrency=1 tools/deep-delivery-acceptance.test.cjs tools/deep-workflow-acceptance.test.cjs tools/deep-intent-team-acceptance.test.cjs tools/deep-settings-acceptance.test.cjs tools/deep-web-cache-acceptance.test.cjs tools/deep-revert-recovery-acceptance.test.cjs

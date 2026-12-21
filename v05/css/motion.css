@@ -1,0 +1,583 @@
+/* 彗心 v05 · 全局旗舰动效与等待态系统（2026-12-02 升级）
+   核心原则：
+   1. 渐进增强物理弹簧曲线（cubic-bezier 回退 + @supports linear() 真弹簧物理）
+   2. 丝滑跨视图淡出/淡入（.view-leave-ghost 与 #view.view-enter）
+   3. 所有瞬态浮层（菜单/弹窗/通知/离线条/快捷浮层/概览浮层/提示）统一顺滑淡出，绝不生硬闪烁消失
+   4. 手风琴渐进展开（.mh-fold）、级联入场（.mh-stagger-1..4）、平滑消除（.is-fading-out）
+   5. 完整保留既有运行光环/连接线/活动点/状态替换行为，并 100% 尊重 reduced-motion 与 data-motion="reduced"。 */
+
+/* ================= 1. 渐进增强弹簧曲线与时长令牌 ================= */
+:root {
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-crossfade-out: 140ms;
+  --dur-crossfade-in: 155ms;
+  --dur-leave: 150ms;
+  --dur-fold: 260ms;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: linear(
+      0, 0.009, 0.036 2.1%, 0.145 4.4%, 0.728 12.9%, 0.942 16.7%,
+      1.019 19.3%, 1.038 21.8%, 1.026 25.5%, 1.005 33.2%,
+      0.998 42.0%, 1.001 59.0%, 1
+    );
+    --ease-spring-soft: linear(
+      0, 0.008, 0.032 2.2%, 0.128 4.6%, 0.652 13.8%, 0.896 19.6%,
+      0.988 25.2%, 1.012 31.4%, 1.006 41.0%, 0.999 58.0%, 1
+    );
+  }
+}
+
+/* ================= 2. 丝滑视图切换（淡出快照 + 无白闪重叠渐显） ================= */
+.view.view-leave-ghost,
+.view-leave-ghost {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg);
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+  contain: layout style paint;
+  transform-origin: center top;
+  will-change: opacity, transform;
+  animation: mh-view-ghost-out var(--dur-crossfade-out, 140ms) var(--ease-out) forwards;
+}
+.view-leave-ghost *,
+.view-leave-ghost *::before,
+.view-leave-ghost *::after {
+  pointer-events: none !important;
+}
+.stage.is-split > .view.view-leave-ghost,
+.stage.is-split > .view-leave-ghost {
+  box-shadow: none !important;
+}
+@keyframes mh-view-ghost-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+/* 更高特指度覆盖 shell.css 中的旧 .view-enter；交替双关键帧无需强制 reflow，且永不跌到 opacity: 0 触发白闪 */
+#view.view-enter {
+  position: relative;
+  z-index: 2;
+  animation: mh-view-cross-in-a var(--dur-crossfade-in, 155ms) var(--ease-out-expo) both;
+}
+#view.view-enter.view-enter-b {
+  animation-name: mh-view-cross-in-b;
+}
+#view.view-enter[data-switch-kind="thread"] {
+  animation-name: mh-view-thread-in-a;
+  animation-duration: 145ms;
+}
+#view.view-enter[data-switch-kind="thread"].view-enter-b {
+  animation-name: mh-view-thread-in-b;
+}
+@keyframes mh-view-cross-in-a {
+  from {
+    opacity: 0.48;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mh-view-cross-in-b {
+  from {
+    opacity: 0.48;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mh-view-thread-in-a {
+  from {
+    opacity: 0.65;
+    transform: translate3d(0, 3px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mh-view-thread-in-b {
+  from {
+    opacity: 0.65;
+    transform: translate3d(0, 3px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ================= 3. 瞬态 UI 统一方向性入场与顺滑回缩（轻盈弹簧展开 / 利落回缩入按钮） ================= */
+.menu.is-leaving {
+  transform-origin: var(--origin, top left);
+  animation: mh-menu-leave 145ms cubic-bezier(0.32, 0, 0.67, 0) forwards;
+  pointer-events: none;
+}
+@keyframes mh-menu-leave {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(calc(var(--pop-x, 0px) * var(--pop-amp, 1)), calc(var(--pop-y, -10px) * var(--pop-amp, 1)), 0) scale(0.95); }
+}
+
+.cm-card {
+  --pop-amp: 1.5;
+  transform-origin: var(--origin, bottom right);
+  animation: mh-pop 240ms var(--ease-spring-soft) both, mh-fade-in 150ms var(--ease-out) both;
+}
+.cm-card.is-leaving {
+  --pop-amp: 1.5;
+  transform-origin: var(--origin, bottom right);
+  animation: mh-pop-leave 170ms cubic-bezier(0.32, 0, 0.67, 0) forwards;
+  pointer-events: none;
+}
+
+.modal-back.is-leaving,
+.backdrop.is-leaving {
+  animation: mh-backdrop-leave 165ms var(--ease-out) forwards;
+  pointer-events: none;
+}
+@keyframes mh-backdrop-leave {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.modal.is-leaving {
+  animation: mh-modal-leave 160ms var(--ease-out) forwards;
+  pointer-events: none;
+}
+@keyframes mh-modal-leave {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(0, 4px, 0) scale(0.972); }
+}
+
+.toast.is-leaving {
+  animation: mh-toast-leave 165ms var(--ease-out) forwards;
+  pointer-events: none;
+}
+.toast-region.is-top .toast.is-leaving {
+  animation: mh-toast-leave-top 165ms var(--ease-out) forwards;
+  pointer-events: none;
+}
+@keyframes mh-toast-leave {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.96); }
+}
+@keyframes mh-toast-leave-top {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.96); }
+}
+
+.app .offline-bar.is-leaving,
+.offline-bar.is-leaving {
+  animation: mh-bar-leave 150ms var(--ease-out) forwards;
+  pointer-events: none;
+}
+@keyframes mh-bar-leave {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-4px); }
+}
+
+.qp-pop.is-leaving,
+body .qpop.is-leaving,
+body .qpop.is-out,
+.qpop.is-leaving,
+.qpop.is-out,
+.th-cred-pop.is-leaving {
+  transform-origin: var(--origin, top right);
+  animation: mh-pop-leave 170ms cubic-bezier(0.32, 0, 0.67, 0) forwards;
+  pointer-events: none;
+}
+
+.ov-pop.is-leaving,
+.thread .ov-card.is-leaving,
+.ov-card.is-pop.is-leaving,
+.ov-card.is-pinned.is-leaving,
+.ov-card.is-leaving {
+  transform-origin: var(--origin, top right);
+  animation: mh-ov-leave 170ms cubic-bezier(0.32, 0, 0.67, 0) forwards;
+  pointer-events: none;
+}
+@keyframes mh-ov-leave {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(var(--pop-x, 6px), var(--pop-y, -12px), 0) scale(0.92); }
+}
+
+.popover.is-leaving,
+.pop-out,
+.island-wrap .island-pop.is-leaving,
+.island-pop.is-leaving {
+  transform-origin: var(--origin, top center);
+  animation: mh-pop-leave 170ms cubic-bezier(0.32, 0, 0.67, 0) forwards;
+  pointer-events: none;
+}
+@keyframes mh-pop-leave {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(calc(var(--pop-x, 0px) * var(--pop-amp, 1)), calc(var(--pop-y, -12px) * var(--pop-amp, 1)), 0) scale(0.92); }
+}
+
+.tooltip.is-leaving {
+  transform-origin: var(--origin, bottom center);
+  animation: mh-tip-leave 130ms var(--ease-out) forwards;
+  pointer-events: none;
+}
+@keyframes mh-tip-leave {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(var(--pop-x, 0px), var(--pop-y, 4px), 0) scale(0.95); }
+}
+
+/* ================= 4. 渐进展开手风琴、级联入场与平滑退场 ================= */
+.mh-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--dur-fold, 260ms) var(--ease-spring-soft),
+    opacity 180ms var(--ease-out);
+}
+.mh-fold:not(.is-open):not([data-open="true"]):not([aria-hidden="false"]) {
+  pointer-events: none;
+}
+.mh-fold.is-open,
+.mh-fold[data-open="true"],
+.mh-fold[aria-hidden="false"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.mh-fold-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* 级联错峰入场工具类（用于首屏卡片、指标栅格、分区段落） */
+.mh-stagger-1,
+.mh-stagger-2,
+.mh-stagger-3,
+.mh-stagger-4,
+.mh-stagger-5,
+.mh-stagger-6 {
+  animation: mh-stagger-in 300ms var(--ease-spring-soft) both;
+}
+.mh-stagger-1 { animation-delay: 28ms; }
+.mh-stagger-2 { animation-delay: 64ms; }
+.mh-stagger-3 { animation-delay: 100ms; }
+.mh-stagger-4 { animation-delay: 136ms; }
+.mh-stagger-5 { animation-delay: 172ms; }
+.mh-stagger-6 { animation-delay: 208ms; }
+@keyframes mh-stagger-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 通用条目退场/收起淡出工具类 */
+.is-fading-out {
+  pointer-events: none !important;
+  animation: mh-fade-collapse 160ms var(--ease-out) forwards;
+}
+.mh-fold.is-fading-out {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  animation: none;
+}
+@keyframes mh-fade-collapse {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.98);
+  }
+}
+
+/* ================= 5. 通用运行光环（保留既有契约） =================
+   加到任意有圆角、position 不是 static 的元素上：外面一圈缓慢旋转的渐变弧。
+   --halo-r 光环圆角（默认 12px），--halo-gap 与元素的间距（默认 2.5px），--halo-w 环宽（默认 1.5px）。 */
+.run-halo { position: relative; }
+.run-halo::after {
+  content: ""; position: absolute; pointer-events: none; z-index: 1;
+  inset: calc((var(--halo-gap, 2.5px) + var(--halo-w, 1.5px)) * -1);
+  border-radius: calc(var(--halo-r, 12px) + var(--halo-gap, 2.5px) + var(--halo-w, 1.5px));
+  padding: var(--halo-w, 1.5px);
+  background: conic-gradient(from var(--mh-halo-a), transparent 0deg, color-mix(in srgb, var(--halo) 8%, transparent) 80deg, color-mix(in srgb, var(--halo) 50%, transparent) 240deg, var(--halo) 335deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: mh-halo-turn var(--dur-halo, 2800ms) linear infinite;
+}
+.run-halo.is-wait { --halo: var(--wait); }
+.run-halo.is-err { --halo: var(--err); }
+
+/* ================= 6. 连接线（保留既有契约） =================
+   替代随手画的彩色直线：默认一根中性发丝线，两端渐隐收口；运行时有一小段光点从起点流到终点。
+   水平：<i class="flow-line"></i>（宽度由父级给）；竖线加 .is-v（高度由父级给）。 */
+.flow-line {
+  --fl-c: var(--connector);
+  display: block; position: relative; flex: 1 1 auto; min-width: 12px; height: 1px; overflow: hidden;
+  background: linear-gradient(90deg, transparent, var(--fl-c) 10px, var(--fl-c) calc(100% - 10px), transparent);
+  transition: --fl-c var(--dur-3) var(--ease-out);
+}
+.flow-line.is-v { width: 1px; height: auto; min-width: 0; min-height: 12px; flex: 1 1 auto; background: linear-gradient(180deg, transparent, var(--fl-c) 8px, var(--fl-c) calc(100% - 8px), transparent); }
+.flow-line.is-ok { --fl-c: var(--connector-ok); }
+.flow-line.is-dim { --fl-c: var(--connector-dim); }
+.flow-line.is-dashed { background: repeating-linear-gradient(90deg, var(--fl-c) 0 3px, transparent 3px 7px); }
+.flow-line.is-run { --fl-c: color-mix(in srgb, var(--connector-run) 30%, transparent); }
+.flow-line.is-run::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 38%;
+  background: linear-gradient(90deg, transparent, var(--connector-run) 70%, transparent);
+  animation: mh-flow-x 1.8s cubic-bezier(.45, .05, .55, .95) infinite;
+}
+.flow-line.is-v.is-run::after { top: 0; left: 0; right: 0; bottom: auto; width: auto; height: 38%; background: linear-gradient(180deg, transparent, var(--connector-run) 70%, transparent); animation-name: mh-flow-y; }
+@keyframes mh-flow-x {
+  0% { transform: translateX(-108%); opacity: 0; }
+  10% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateX(275%); opacity: 0; }
+}
+@keyframes mh-flow-y {
+  0% { transform: translateY(-108%); opacity: 0; }
+  10% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateY(275%); opacity: 0; }
+}
+@property --fl-c { syntax: "<color>"; inherits: true; initial-value: transparent; }
+
+/* ================= 7. 活动点、打字等待与状态替换（保留既有契约） ================= */
+.dot.dot-live { position: relative; animation: none; }
+.dot.dot-live::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit;
+  animation: mh-ripple 2s cubic-bezier(.2, .6, .35, 1) infinite;
+}
+@keyframes mh-ripple { 0% { transform: scale(1); opacity: .55; } 80%, 100% { transform: scale(2.8); opacity: 0; } }
+
+@keyframes mh-dot-soft { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
+
+.swap-in { animation: mh-blur-in var(--dur-enter) var(--ease-out) both; }
+
+/* ================= 7.5 全局 FLIP 弹簧滑动指示器（pill / line / nav） ================= */
+.has-mh-glide {
+  position: relative;
+  isolation: isolate;
+}
+.has-mh-glide > :not(.mh-glide-indicator) {
+  position: relative;
+  z-index: 1;
+}
+.has-mh-glide.st-nav-list .st-nav-item {
+  position: relative;
+  z-index: 1;
+}
+.mh-glide-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 8px;
+  will-change: transform, width, height;
+}
+.mh-glide-indicator.is-pill {
+  background: var(--bg-raised);
+  box-shadow: 0 1px 2.5px rgba(15, 23, 42, .08), 0 0 0 .5px rgba(18, 20, 24, .09);
+}
+:root[data-theme="dark"] .mh-glide-indicator.is-pill {
+  background: var(--fill-strong, #272730);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .44), 0 0 0 .5px rgba(255, 255, 255, .12);
+}
+.mh-glide-indicator.is-line {
+  background: var(--accent);
+  border-radius: 99px;
+  box-shadow: none;
+}
+.mh-glide-indicator.is-nav {
+  background: var(--pl-sb-active-bg, rgba(18, 20, 24, .062));
+  box-shadow: none;
+}
+:root[data-theme="dark"] .mh-glide-indicator.is-nav {
+  background: var(--pl-sb-active-bg, rgba(255, 255, 255, .082));
+  box-shadow: none;
+}
+
+/* 接管态：静态背景 / 边框 / 下划线让位给全局滑动指示器，绝不出现双层边框或双滑块（motion.css 加载较早，用更高特指度确保亮暗双主题干净接管） */
+.segmented.has-mh-glide::before { display: none !important; }
+:root :is(
+  .ag-source-bar, .sw-filter-bar, .np-tabs, .us-tabs, .us-range, .us-dim,
+  .plg-tabs, .plg-mode-tabs, .mem-mode, .mem-layers, .th-mr-tabs,
+  .agy-mode-tabs, .agy-tier-filters, .br-members-pills, .cmp-slash-tabs,
+  .segmented, [data-glide="pill"]
+).has-mh-glide > :is([aria-selected="true"], [aria-current="page"], [aria-pressed="true"], [aria-checked="true"], .is-on, .selected, .is-active) {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+  transition-property: color !important;
+}
+:root :is(
+  .ag-source-bar, .sw-filter-bar, .np-tabs, .us-tabs, .us-range, .us-dim,
+  .plg-tabs, .plg-mode-tabs, .mem-mode, .mem-layers, .th-mr-tabs,
+  .agy-mode-tabs, .agy-tier-filters, .br-members-pills, .cmp-slash-tabs,
+  .segmented, [data-glide="pill"]
+).has-mh-glide > :is([aria-selected="true"], [aria-current="page"], [aria-pressed="true"], [aria-checked="true"], .is-on, .selected, .is-active):focus-visible {
+  box-shadow: var(--focus-ring) !important;
+}
+:root .pn-tabs.has-mh-glide > .pn-doc.is-on .pn-tab[aria-selected="true"],
+:root .pn-tabs.has-mh-glide > .pn-tab[aria-selected="true"] {
+  background: transparent !important;
+  box-shadow: none !important;
+  transition-property: color !important;
+}
+:root .pn-tabs.has-mh-glide > .pn-doc.is-on .pn-tab[aria-selected="true"]:focus-visible,
+:root .pn-tabs.has-mh-glide > .pn-tab[aria-selected="true"]:focus-visible {
+  box-shadow: var(--focus-ring) !important;
+}
+:root :is(.wb-tabs, [data-glide="line"]).has-mh-glide > :is([aria-selected="true"], .is-on)::after {
+  display: none !important;
+}
+:root :is(.st-nav-list, [data-glide="nav"]).has-mh-glide :is(.st-nav-item[aria-current="page"], .st-nav-item.is-on, .st-nav-item.is-active) {
+  background: transparent !important;
+  box-shadow: none !important;
+  transition-property: color !important;
+}
+:root :is(.st-nav-list, [data-glide="nav"]).has-mh-glide :is(.st-nav-item[aria-current="page"], .st-nav-item.is-on, .st-nav-item.is-active):focus-visible {
+  box-shadow: var(--focus-ring) !important;
+}
+:root .np-tabs.has-mh-glide > .np-tab.is-on::after {
+  display: none !important;
+}
+
+/* ================= 8. 减少动效（100% 响应系统与本机偏好） ================= */
+:root[data-motion="reduced"] .run-halo::after { animation: none; --mh-halo-a: 30deg; }
+:root[data-motion="reduced"] .flow-line.is-run::after { animation: none; transform: none; width: 100%; opacity: .5; }
+:root[data-motion="reduced"] .flow-line.is-v.is-run::after { height: 100%; }
+:root[data-motion="reduced"] .dot.dot-live::after { display: none; }
+:root[data-motion="reduced"] .view-leave-ghost { display: none !important; animation: none !important; }
+:root[data-motion="reduced"] #view.view-enter,
+:root[data-motion="reduced"] .swap-in,
+:root[data-motion="reduced"] .mh-stagger-1,
+:root[data-motion="reduced"] .mh-stagger-2,
+:root[data-motion="reduced"] .mh-stagger-3,
+:root[data-motion="reduced"] .mh-stagger-4,
+:root[data-motion="reduced"] .mh-stagger-5,
+:root[data-motion="reduced"] .mh-stagger-6 {
+  animation: none !important;
+  transform: none !important;
+}
+:root[data-motion="reduced"] .mh-fold {
+  transition: none !important;
+}
+:root[data-motion="reduced"] .menu,
+:root[data-motion="reduced"] .popover,
+:root[data-motion="reduced"] .pop-in,
+:root[data-motion="reduced"] .cm-card,
+:root[data-motion="reduced"] .th-cred-pop,
+:root[data-motion="reduced"] .qpop,
+:root[data-motion="reduced"] .qp-pop,
+:root[data-motion="reduced"] .island-pop,
+:root[data-motion="reduced"] .ov-card.is-pop,
+:root[data-motion="reduced"] .tooltip {
+  animation: none !important;
+  transform: none !important;
+}
+:root[data-motion="reduced"] .cm-card.is-leaving,
+:root[data-motion="reduced"] .menu.is-leaving,
+:root[data-motion="reduced"] .modal-back.is-leaving,
+:root[data-motion="reduced"] .backdrop.is-leaving,
+:root[data-motion="reduced"] .modal.is-leaving,
+:root[data-motion="reduced"] .toast.is-leaving,
+:root[data-motion="reduced"] .offline-bar.is-leaving,
+:root[data-motion="reduced"] .qp-pop.is-leaving,
+:root[data-motion="reduced"] .qpop.is-leaving,
+:root[data-motion="reduced"] .qpop.is-out,
+:root[data-motion="reduced"] .th-cred-pop.is-leaving,
+:root[data-motion="reduced"] .ov-pop.is-leaving,
+:root[data-motion="reduced"] .ov-card.is-leaving,
+:root[data-motion="reduced"] .popover.is-leaving,
+:root[data-motion="reduced"] .pop-out,
+:root[data-motion="reduced"] .island-pop.is-leaving,
+:root[data-motion="reduced"] .tooltip.is-leaving,
+:root[data-motion="reduced"] .is-fading-out {
+  animation: none !important;
+  transition: none !important;
+  opacity: 0 !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .run-halo::after { animation: none; --mh-halo-a: 30deg; }
+  :root:not([data-motion="full"]) .flow-line.is-run::after { animation: none; transform: none; width: 100%; opacity: .5; }
+  :root:not([data-motion="full"]) .flow-line.is-v.is-run::after { height: 100%; }
+  :root:not([data-motion="full"]) .dot.dot-live::after { display: none; }
+  :root:not([data-motion="full"]) .view-leave-ghost { display: none !important; animation: none !important; }
+  :root:not([data-motion="full"]) #view.view-enter,
+  :root:not([data-motion="full"]) .swap-in,
+  :root:not([data-motion="full"]) .mh-stagger-1,
+  :root:not([data-motion="full"]) .mh-stagger-2,
+  :root:not([data-motion="full"]) .mh-stagger-3,
+  :root:not([data-motion="full"]) .mh-stagger-4,
+  :root:not([data-motion="full"]) .mh-stagger-5,
+  :root:not([data-motion="full"]) .mh-stagger-6 {
+    animation: none !important;
+    transform: none !important;
+  }
+  :root:not([data-motion="full"]) .mh-fold {
+    transition: none !important;
+  }
+  :root:not([data-motion="full"]) .menu,
+  :root:not([data-motion="full"]) .popover,
+  :root:not([data-motion="full"]) .pop-in,
+  :root:not([data-motion="full"]) .cm-card,
+  :root:not([data-motion="full"]) .th-cred-pop,
+  :root:not([data-motion="full"]) .qpop,
+  :root:not([data-motion="full"]) .qp-pop,
+  :root:not([data-motion="full"]) .island-pop,
+  :root:not([data-motion="full"]) .ov-card.is-pop,
+  :root:not([data-motion="full"]) .tooltip {
+    animation: none !important;
+    transform: none !important;
+  }
+  :root:not([data-motion="full"]) .cm-card.is-leaving,
+  :root:not([data-motion="full"]) .menu.is-leaving,
+  :root:not([data-motion="full"]) .modal-back.is-leaving,
+  :root:not([data-motion="full"]) .backdrop.is-leaving,
+  :root:not([data-motion="full"]) .modal.is-leaving,
+  :root:not([data-motion="full"]) .toast.is-leaving,
+  :root:not([data-motion="full"]) .offline-bar.is-leaving,
+  :root:not([data-motion="full"]) .qp-pop.is-leaving,
+  :root:not([data-motion="full"]) .qpop.is-leaving,
+  :root:not([data-motion="full"]) .qpop.is-out,
+  :root:not([data-motion="full"]) .th-cred-pop.is-leaving,
+  :root:not([data-motion="full"]) .ov-pop.is-leaving,
+  :root:not([data-motion="full"]) .ov-card.is-leaving,
+  :root:not([data-motion="full"]) .popover.is-leaving,
+  :root:not([data-motion="full"]) .pop-out,
+  :root:not([data-motion="full"]) .island-pop.is-leaving,
+  :root:not([data-motion="full"]) .tooltip.is-leaving,
+  :root:not([data-motion="full"]) .is-fading-out {
+    animation: none !important;
+    transition: none !important;
+    opacity: 0 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+}

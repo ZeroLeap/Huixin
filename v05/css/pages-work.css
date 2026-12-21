@@ -1,0 +1,140 @@
+/* 彗心 v05 · 首页工作台视觉质感与交互层
+   曜石暖灰 × 暮陶暖铜（深色旗舰） + 晨瓷暖白 × 素窑陶橙（日常浅色）。 */
+
+/* ---------- 首页：雕塑感品牌徽标 + 问候 ---------- */
+.home-hero {
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 0 28px;
+}
+.home-mark {
+  width: 54px; height: 54px; border-radius: 17px; position: relative;
+  display: grid; place-items: center; color: var(--text-1);
+  background: linear-gradient(155deg, var(--bg-raised) 0%, var(--bg-sunken) 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 250, 244, .92),
+    0 0 0 1px var(--line-strong),
+    0 12px 28px -12px rgba(34, 24, 16, .18),
+    0 2px 6px -2px rgba(34, 24, 16, .08);
+  transition: transform 280ms var(--spring-bouncy), box-shadow 260ms var(--ease-out);
+}
+:root[data-theme="dark"] .home-mark {
+  background: linear-gradient(150deg, #393632 0%, #272522 100%);
+  color: var(--text-1);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 244, 232, .14),
+    0 0 0 1px var(--line-strong),
+    0 14px 32px -12px rgba(0, 0, 0, .58),
+    0 4px 10px -4px rgba(0, 0, 0, .42);
+}
+.home-mark svg { width: 30px; height: 30px; display: block; }
+.home-hero:hover .home-mark { transform: translateY(-2px) scale(1.03); }
+.home-hero.ht-hero { flex-direction: row; gap: 14px; }
+.home-title {
+  font-size: 30px; font-weight: 650; letter-spacing: -.034em; line-height: 1.24;
+  background: linear-gradient(180deg, var(--text-1) 38%, var(--text-2) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.home-sub {
+  margin: -18px 0 26px; text-align: center; font-size: 13.5px; color: var(--text-3);
+  display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: wrap;
+}
+.home-sub code {
+  font: 500 11.8px/1 var(--font-mono); padding: 2.5px 6.5px; border-radius: 6px;
+  background: var(--bg-raised); color: var(--text-2); box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* 团队快捷胶囊 */
+.home-start {
+  height: 30px; border-radius: 15px; background: var(--bg-card, var(--bg-raised)); color: var(--text-2);
+  box-shadow: inset 0 0 0 1px var(--line), 0 1px 2px rgba(20, 20, 15, .04);
+  transition: background-color var(--dur-hover, 140ms) var(--ease-out), color var(--dur-hover, 140ms) var(--ease-out), box-shadow var(--dur-hover, 140ms) var(--ease-out), transform var(--dur-release, 300ms) var(--spring-press, var(--spring-snappy));
+}
+.home-start:hover { background: var(--bg-raised); color: var(--text-1); box-shadow: inset 0 0 0 1px var(--line-hover, var(--line-strong)), 0 4px 12px -4px rgba(20, 20, 15, .14); }
+.home-start:active { transform: scale(var(--press-scale, .97)); transition-duration: var(--dur-press, 90ms); }
+.home-start > .ic { transition: transform var(--dur-3) var(--spring-bouncy), color var(--dur-hover, 140ms) var(--ease-out); }
+.home-start:hover > .ic { color: var(--accent-text); transform: scale(1.06); }
+.home-start.is-on { background: var(--primary); color: var(--on-primary); box-shadow: var(--btn-primary-shadow, none); background-image: var(--btn-primary-image, none); }
+.home-start.is-on > .ic { color: var(--on-primary); }
+.home-start.is-ghost { box-shadow: inset 0 0 0 1px var(--line-strong); background: transparent; border: 0; }
+.home-start.is-ghost:hover { box-shadow: inset 0 0 0 1px var(--line-hover, var(--line-strong)); }
+
+/* 起步场景卡（静默矿石玻璃徽标，仅悬停轻泛暖铜微光，克制耐看） */
+.home-ideas { gap: 12px; margin: 0 0 20px; }
+.home-idea {
+  position: relative; gap: 6px; padding: 15px 15px 14px; border-radius: 17px; overflow: hidden;
+  background: var(--bg-card, var(--bg-raised));
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 200ms var(--ease-out), transform 240ms var(--spring-bouncy), background-color var(--dur-hover, 140ms) var(--ease-out);
+}
+.home-idea:hover { transform: translateY(-2.5px); box-shadow: var(--shadow-card-hover); }
+.home-idea:active { transform: scale(.985); transition-duration: var(--dur-press, 90ms); }
+.home-idea:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.home-idea-top { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 6px; }
+.home-idea .sym {
+  --s: 34px !important; margin: 0; border-radius: 11px;
+  background: var(--fill-selected) !important;
+  box-shadow: inset 0 0 0 1px var(--line) !important;
+  color: var(--text-2) !important;
+  transition: transform 240ms var(--spring-bouncy), background-color 180ms var(--ease-out), color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+:root[data-theme="dark"] .home-idea .sym {
+  background: rgba(255, 246, 236, .065) !important;
+  box-shadow: inset 0 0 0 1px var(--line) !important;
+  color: var(--text-2) !important;
+}
+.home-idea:hover .sym, .home-idea:focus-visible .sym {
+  transform: scale(1.05);
+  background: var(--accent-soft) !important;
+  box-shadow: inset 0 0 0 1px var(--accent-line) !important;
+  color: var(--accent-text) !important;
+}
+.home-idea-go {
+  width: 14px; height: 14px; color: var(--text-4); opacity: .65; transform: translate(-1px, 1px);
+  transition: opacity 180ms var(--ease-out), transform 220ms var(--spring-bouncy), color 180ms;
+}
+.home-idea:hover .home-idea-go, .home-idea:focus-visible .home-idea-go { opacity: 1; transform: translate(1px, -1px); color: var(--accent-text); }
+.home-idea-title { font-size: 13.6px; font-weight: 600; letter-spacing: -.01em; color: var(--text-1); }
+.home-idea-text { font-size: 12.2px; line-height: 1.52; color: var(--text-3); }
+.home-ideas.is-entering .home-idea { animation: home-idea-in 480ms var(--spring-smooth) both; animation-delay: calc(var(--i, 0) * 40ms + 50ms); }
+@keyframes home-idea-in { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+
+/* 需要关注的动态列表（如首页出现提示卡） */
+.home-feed .glist-head { padding: 0 4px 10px; }
+.home-feed .glist-label { font-size: var(--fs-sm); font-weight: 600; color: var(--text-1); letter-spacing: -.005em; }
+.home-feed .glist-count {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  font-size: 11px; font-weight: 600; color: var(--wait-text); background: var(--wait-soft);
+}
+.home-feed .glist-more { display: inline-flex; align-items: center; gap: 2px; padding: 3px 6px 3px 8px; margin: -3px -6px -3px auto; border-radius: 7px; transition: background-color var(--dur-hover, 140ms) var(--ease-out), color var(--dur-hover, 140ms) var(--ease-out); }
+.home-feed .glist-more:hover { background: var(--fill-hover); color: var(--text-1); }
+.home-feed .glist-more .ic { width: 12px; height: 12px; transition: transform var(--dur-3) var(--spring-snappy); }
+.home-feed .glist-more:hover .ic { transform: translateX(2px); }
+.home-feed .glist.att-list {
+  gap: 0; padding: 4px; border-radius: 16px; background: var(--bg-card, var(--bg-raised));
+  box-shadow: var(--shadow-card);
+}
+.att-list > .att-row { border-radius: 12px; }
+.att-list > .att-row + .att-row::before {
+  content: ""; position: absolute; left: 58px; right: 12px; top: 0; height: var(--hair, 1px); background: var(--line-faint, var(--line)); pointer-events: none;
+  transition: opacity var(--dur-hover, 140ms) var(--ease-out);
+}
+.att-list > .att-row:hover::before, .att-list > .att-row:hover + .att-row::before { opacity: 0; }
+.att-row { transition: background-color var(--dur-hover, 140ms) var(--ease-out), transform var(--dur-release, 300ms) var(--spring-press, var(--spring-snappy)); }
+.att-row:active:not(:has(.att-side :active)) { transform: scale(.995); transition-duration: var(--dur-press, 90ms); }
+.att-ic .tile, .att-ic .sym { transition: transform var(--dur-3) var(--spring-bouncy); }
+.att-row:hover .att-ic .tile, .att-row:hover .att-ic .sym { transform: scale(1.04); }
+.att-ic .tile-wrap { --badge-ring: var(--bg-raised); }
+.att-actions .btn { height: 26px; padding: 0 12px; border-radius: 13px; font-weight: 600; }
+.att-x { transition: background-color var(--dur-hover, 140ms) var(--ease-out), color var(--dur-hover, 140ms) var(--ease-out), transform var(--dur-release, 300ms) var(--spring-press, var(--spring-snappy)); }
+.att-x:hover { color: var(--text-2); }
+.att-time { color: var(--text-4); }
+.home-notice { border-radius: 14px; background: var(--bg-card, var(--bg-raised)); box-shadow: var(--shadow-card); }
+
+/* ---------- 减少动效 ---------- */
+:root[data-motion="reduced"] .home-ideas.is-entering .home-idea { animation: none; }
+:root[data-motion="reduced"] .home-idea:hover, :root[data-motion="reduced"] .home-idea:hover .sym { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .home-ideas.is-entering .home-idea { animation: none; }
+  :root:not([data-motion="full"]) .home-idea:hover, :root:not([data-motion="full"]) .home-idea:hover .sym { transform: none; }
+}

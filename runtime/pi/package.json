@@ -1,0 +1,11 @@
+{
+  "name": "huixin-pi-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pinned optional Pi SDK runtime for Huixin, installed separately from native CLI engines.",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "engines": { "node": ">=24" },
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.4.0"
+  }
+}
