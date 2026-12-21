@@ -34,7 +34,7 @@
 | **macOS 13+（Intel 处理器）** | [`Huixin-0.5.2-mac-x64.zip`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.2/Huixin-0.5.2-mac-x64.zip) | 解压后将 `Huixin.app` 拖入「应用程序」即可启动（在 macOS 本机构建时亦支持 `.dmg` 封装）；平台能力同上。 |
 | **完整性校验** | [`SHA256SUMS.txt`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.2/SHA256SUMS.txt) | 包含全部正式安装包、Windows 便携包与公开源码归档的 SHA-256 摘要，建议安装前核对。 |
 
-> **关于代码签名与公证**：构建脚本已内置可选的 Windows Authenticode 签名、macOS Developer ID `codesign`（含 Hardened Runtime `entitlements.plist`）、Apple `notarytool` 公证装订与 `.dmg` 封装流程。当前社区预构建包尚未签名，首次打开时 Windows SmartScreen 或 macOS 访达可能提示安全确认；若遇到杀毒软件拦截安装器，推荐直接使用免安装绿色包 [`Huixin-0.5.2-win-x64.zip`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.2/Huixin-0.5.2-win-x64.zip)。请仅从本仓库官方 Release 下载并核对 [`SHA256SUMS.txt`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.2/SHA256SUMS.txt)。详见 [桌面发行说明](docs/Huixin-桌面发行.md)。
+> **关于代码签名与公证**：构建脚本已内置可选的 Windows Authenticode 签名、macOS Developer ID `codesign`（含 Hardened Runtime `entitlements.plist`）、Apple `notarytool` 公证装订与 `.dmg` 封装流程。当前社区预构建包尚未签名，首次打开时 Windows SmartScreen 或 macOS 访达可能提示安全确认；若遇到杀毒软件拦截安装器，推荐直接使用免安装绿色包 [`Huixin-0.5.2-win-x64.zip`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.2/Huixin-0.5.2-win-x64.zip)。macOS 若首次打开提示「已损坏」或「无法验证开发者」，将 `Huixin.app` 拖入「应用程序」后在终端执行 `xattr -dr com.apple.quarantine /Applications/Huixin.app`（或在「系统设置 → 隐私与安全性」中点击「仍要打开」）即可正常启动。请仅从本仓库官方 Release 下载并核对 [`SHA256SUMS.txt`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.2/SHA256SUMS.txt)。详见 [桌面发行说明](docs/Huixin-桌面发行.md)。
 
 ---
 

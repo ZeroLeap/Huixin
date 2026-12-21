@@ -16,7 +16,7 @@ async function smoke(app) {
   const data = path.join(work, 'profile');
   const root = path.join(path.dirname(exe), windows ? 'resources/app' : '../Resources/app');
   const node = path.join(root, windows ? 'runtime/node.exe' : 'runtime/node');
-  const { existingHost, verifyIdentity } = require(path.join(root, 'desktop/packaged-host.cjs'));
+  const { existingHost, verifyIdentity, fetchHostAuth } = require(path.join(root, 'desktop/packaged-host.cjs'));
   const picture = path.join(work, 'start.png');
   const env = {
     HOME: work, USERPROFILE: work, APPDATA: path.join(work, 'roaming'),
@@ -37,22 +37,28 @@ async function smoke(app) {
   });
   const record = path.join(data, 'standalone-instance.json');
   const deadline = Date.now() + 45000;
+  let cachedAuth = null;
   try {
     while (!fs.existsSync(record) && child.exitCode == null && Date.now() < deadline) await delay(150);
     assert.ok(fs.existsSync(record), 'No local backend in isolated profile: ' + work);
     const id = await existingHost(data, 3000);
     assert.ok(![8809, 8787].includes(id.port));
     const origin = 'http://127.0.0.1:' + id.port;
-    const get = async route => {
-      const r = await fetch(origin + route, { signal: AbortSignal.timeout(5000) });
+    const unauthHealth = await fetch(origin + '/api/health', { signal: AbortSignal.timeout(5000) });
+    assert.equal(unauthHealth.status, 401, 'Unauthenticated /api/health must be rejected');
+    cachedAuth = await fetchHostAuth(id);
+    assert.ok(cachedAuth && typeof cachedAuth.authToken === 'string' && cachedAuth.authToken.length >= 32, 'Missing host authToken');
+    const authHeaders = { 'X-Huixin-Token': cachedAuth.authToken };
+    const get = async (route, headers) => {
+      const r = await fetch(origin + route, { headers, signal: AbortSignal.timeout(5000) });
       assert.equal(r.status, 200, route);
       return r;
     };
     assert.match(await (await get('/')).text(), /彗心/);
-    const plugins = await (await get('/api/extensions')).json();
+    const plugins = await (await get('/api/extensions', authHeaders)).json();
     assert.deepEqual(plugins.extensions, []);
     for (const file of ['js/group-address.js', 'js/desktop.js', 'js/extensions-ui.js', 'assets/swarm-mark.png']) await get('/' + file);
-    assert.equal((await (await get('/api/health')).json()).appUpdate.canForceShutdown, false);
+    assert.equal((await (await get('/api/health', authHeaders)).json()).appUpdate.canForceShutdown, false);
     const completed = await Promise.race([result, delay(45000, { code: 'timeout' }, { ref: false })]);
     assert.equal(completed.code, 0, 'Desktop exit: ' + JSON.stringify(completed));
     assert.ok(fs.statSync(picture).size > 10000, 'No usable window capture');
@@ -65,11 +71,13 @@ async function smoke(app) {
   } finally {
     if (child.exitCode === null && child.pid) child.kill();
     if (fs.existsSync(record)) {
-      const { port } = await existingHost(data, 3000);
-      assert.ok(![8809, 8787].includes(port));
-      const origin = 'http://127.0.0.1:' + port;
+      const hostId = await existingHost(data, 3000);
+      assert.ok(![8809, 8787].includes(hostId.port));
+      const auth = cachedAuth?.authToken ? cachedAuth : await fetchHostAuth(hostId);
+      const origin = 'http://127.0.0.1:' + hostId.port;
       const response = await fetch(origin + '/api/app/shutdown', { method: 'POST', headers: {
         'Content-Type': 'application/json', Origin: origin, 'Sec-Fetch-Site': 'same-origin',
+        ...(auth?.authToken ? { 'X-Huixin-Token': auth.authToken } : {}),
       }, body: '{"force":false}', signal: AbortSignal.timeout(5000) });
       assert.equal(response.status, 202);
       for (let i = 0; i < 80 && fs.existsSync(record); ++i) await delay(125);
