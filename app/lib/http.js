@@ -11,6 +11,7 @@ const { isResourceRoute, serveResourceRoute } = require("./resource-http");
 const { isWorkbenchRoute, serveWorkbenchRoute } = require("./workbench-http");
 const { isExtensionRoute, serveExtensionRoute } = require("./extensions-http");
 const { createExtensionsHost } = require("./extensions-host");
+const { createReleaseChecker } = require("./release-check");
 
 const fs = require("fs");
 const http = require("http");
@@ -80,6 +81,20 @@ const AUTH_COOKIE_NAME = "hx_auth";
 const AUTH_BOOTSTRAP_PATH = "/_mh/auth-bootstrap";
 const AUTH_BOOTSTRAP_TTL_MS = 60_000;
 const AUTH_BOOTSTRAP_MAX_CODES = 64;
+const RELEASE_TAG_RE = /^(?:|v?\d+\.\d+\.\d+(?:[-+][A-Za-z0-9._-]+)?)$/;
+
+function readAppPackageVersion() {
+  for (const rel of ["../../package.json", "../../../package.json"]) {
+    try {
+      const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, rel), "utf8"));
+      if (pkg && typeof pkg.version === "string" && /^\d+\.\d+\.\d+/.test(pkg.version.trim())) {
+        return pkg.version.trim();
+      }
+    } catch (_) {}
+  }
+  return "0.5.2";
+}
+const APP_PACKAGE_VERSION = readAppPackageVersion();
 
 function tokensMatch(candidate, expected) {
   if (typeof candidate !== "string" || typeof expected !== "string" || !candidate || !expected) return false;
@@ -1061,6 +1076,17 @@ async function handleServiceRoutes(req, res, url, method, pathname, relay, openS
       sendJson(res, 400, { error: "confirmExternalFileOpen 必须是布尔值" });
       return true;
     }
+    if (body && Object.prototype.hasOwnProperty.call(body, "autoCheckReleaseUpdates") && typeof body.autoCheckReleaseUpdates !== "boolean") {
+      sendJson(res, 400, { error: "autoCheckReleaseUpdates 必须是布尔值" });
+      return true;
+    }
+    if (body && Object.prototype.hasOwnProperty.call(body, "dismissedReleaseTag")) {
+      const rawTag = body.dismissedReleaseTag;
+      if (typeof rawTag !== "string" || rawTag.trim().length > 40 || !RELEASE_TAG_RE.test(rawTag.trim())) {
+        sendJson(res, 400, { error: "dismissedReleaseTag 必须是有效的版本标签或空字符串" });
+        return true;
+      }
+    }
     const updated = relay.patchSettings(body);
     if (hasAgyOAuthToggle && updated?.antigravityOAuthExperimentalEnabled !== true) {
       relay.antigravityAccounts?.cancelAllOAuthFlows?.();
@@ -1962,6 +1988,15 @@ function createAppServer(options) {
     });
     return extensionsHost;
   }
+  let releaseChecker = opts.releaseChecker || null;
+  function getReleaseChecker() {
+    if (releaseChecker) return releaseChecker;
+    releaseChecker = createReleaseChecker({
+      currentVersion: opts.currentVersion || APP_PACKAGE_VERSION,
+      ...(opts.releaseCheckOptions || {}),
+    });
+    return releaseChecker;
+  }
   if (relay && !relay._backendServices) attachBackendServices(relay, opts.services || {});
   if (relay?.antigravityAccounts && typeof relay.antigravityAccounts.setOAuthExperimentalResolver === "function") {
     relay.antigravityAccounts.setOAuthExperimentalResolver(() => Boolean(relay.getSettings?.()?.antigravityOAuthExperimentalEnabled === true));
@@ -2833,6 +2868,38 @@ function createAppServer(options) {
         sendJson(res, 200, { ok: true, noModelCalls, listen: `127.0.0.1:${livePort}`, runningTasks, cliUpdates,
           persistence: relay.persistenceHealth?.() || { status: "healthy", writable: true },
           ...(appUpdater ? { bootId: appUpdater.bootId, appUpdate: appUpdater.status() } : {}) });
+        return;
+      }
+      if (pathname === "/api/release/latest" || pathname === "/api/release/check") {
+        const checker = getReleaseChecker();
+        if (pathname === "/api/release/latest") {
+          if (method !== "GET") { send(res, 405, "method not allowed", { Allow: "GET" }); return; }
+          const keys = [...url.searchParams.keys()];
+          if (keys.some((k) => k !== "check") || keys.length !== new Set(keys).size) {
+            sendJson(res, 400, { error: "invalid_query" }); return;
+          }
+          const checkParam = url.searchParams.get("check");
+          if (checkParam !== null && checkParam !== "0" && checkParam !== "1" && checkParam !== "true" && checkParam !== "false") {
+            sendJson(res, 400, { error: "invalid_query" }); return;
+          }
+          const shouldCheck = checkParam === "1" || checkParam === "true";
+          const current = checker.getState();
+          const result = (shouldCheck && current.status === "idle")
+            ? await checker.check({ force: false })
+            : current;
+          sendJson(res, 200, result);
+          return;
+        }
+        if (method !== "POST") { send(res, 405, "method not allowed", { Allow: "POST" }); return; }
+        if (url.search) { sendJson(res, 400, { error: "invalid_query" }); return; }
+        const body = await readJson(req, 1024);
+        if (body !== null && (typeof body !== "object" || Array.isArray(body)
+            || Object.keys(body).some((k) => k !== "force")
+            || (body.force !== undefined && typeof body.force !== "boolean"))) {
+          sendJson(res, 400, { error: "invalid_release_check_body" }); return;
+        }
+        const result = await checker.check({ force: body?.force === true });
+        sendJson(res, 200, result);
         return;
       }
       if (pathname === "/api/app/update-status" || pathname === "/api/app/update-events" || pathname === "/api/app/restart" || pathname === "/api/app/shutdown" || pathname === "/api/app/relaunch-desktop") {

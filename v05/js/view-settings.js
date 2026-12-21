@@ -291,7 +291,7 @@
     { id: 'remote', title: '手机远控', icon: 'phone', tone: 'run', kw: 'remote android ios 手机 远控 服务器 配对 共享' },
     { id: 'environment', title: '环境', icon: 'terminal', tone: 'ink', kw: 'environment node 代理 proxy 运行环境 系统 服务诊断' },
     { id: 'shortcuts', title: '快捷键', icon: 'keyboard', tone: 'gray', kw: 'shortcuts keyboard 快捷键 键盘 按键' },
-    { id: 'about', title: '关于', icon: 'info', tone: 'gray', kw: 'about license 关于 许可 字体 版本 服务地址' }
+    { id: 'about', title: '关于', icon: 'info', tone: 'gray', kw: 'about license update release 关于 许可 字体 版本 更新 检查更新 服务地址' }
   ];
   function secIcon(id) {
     const s = MH.settingsSections.find((x) => x.id === id) || {};
@@ -539,7 +539,7 @@
         ctx.shellOffs.push(() => navList.removeEventListener('scroll', onNavScroll));
       }
       // tasks：协作页“现在有几个任务在执行”实时更新
-      ['settings', 'connections', 'harnesses', 'projects', 'git', 'theme', 'online', 'offline', 'sessions', 'tasks', 'models', 'modelSources', 'cliVersions', 'web-tools-ui', 'revert-recovery-ui', 'pi-cache-policy-ui'].forEach((evt) =>
+      ['settings', 'connections', 'harnesses', 'projects', 'git', 'theme', 'online', 'offline', 'sessions', 'tasks', 'models', 'modelSources', 'cliVersions', 'web-tools-ui', 'revert-recovery-ui', 'pi-cache-policy-ui', 'release-update'].forEach((evt) =>
         ctx.shellOffs.push(MH.on(evt, () => sched.run())));
       const onOut = () => { if (paint.pending) setTimeout(() => sched.run(), 0); };
       host.addEventListener('focusout', onOut);
@@ -3965,13 +3965,21 @@
     groups() {
       const h = HEALTH.data;
       const addr = h && h.listen ? location.protocol + '//' + h.listen : location.origin;
-      return [
-        head('关于', '版本、本机服务的连接情况和开源许可。', null, null, secIcon('about')),
+      const verText = (MH.releaseUpdates && typeof MH.releaseUpdates.currentVersion === 'function')
+        ? 'v' + String(MH.releaseUpdates.currentVersion()).replace(/^v/i, '')
+        : 'v0.5.2';
+      const groups = [
+        head('关于', '版本更新、本机服务的连接情况和开源许可。', null, null, secIcon('about')),
         {
           key: 'brand',
           html: '<section class="st-group" data-g="brand"><div class="st-card st-about"><span class="st-about-mark">' + MH.brandMark(22) + '</span>' +
-            '<div class="st-about-text"><div class="st-about-name">彗心 · Huixin</div><div class="st-about-desc">多智能体协作与插件工作台</div></div><div class="st-about-ver">v0.5</div></div></section>'
-        },
+            '<div class="st-about-text"><div class="st-about-name">彗心 · Huixin</div><div class="st-about-desc">多智能体协作与插件工作台</div></div><div class="st-about-ver">' + esc(verText) + '</div></div></section>'
+        }
+      ];
+      if (MH.releaseUpdates && typeof MH.releaseUpdates.aboutCardHtml === 'function') {
+        groups.push({ key: 'release-updates', html: MH.releaseUpdates.aboutCardHtml() });
+      }
+      groups.push(
         card('service', {
           title: '本机服务',
           rows: [
@@ -3986,8 +3994,15 @@
             btn('查看许可', 'st-license', { cls: 'btn-plain', data: ' data-id="' + f.id + '"', k: 'lic-' + f.id, disabled: !(LIC[f.id] && LIC[f.id].status === 'ready') }))),
           foot: '各智能体的名称与图标归各自的所有者所有。'
         })
-      ];
+      );
+      return groups;
     },
-    mount() { loadHealth(); loadLicenses(); }
+    mount() {
+      loadHealth();
+      loadLicenses();
+      if (MH.releaseUpdates && typeof MH.releaseUpdates.ensureLoaded === 'function') {
+        MH.releaseUpdates.ensureLoaded();
+      }
+    }
   };
 })();

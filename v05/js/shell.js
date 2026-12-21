@@ -1499,6 +1499,7 @@
     if (!el) return;
     const isDark = document.documentElement.dataset.theme === 'dark';
     const html = appUpdateButtonHtml() +
+      (MH.releaseUpdates && typeof MH.releaseUpdates.chromeButtonHtml === 'function' ? MH.releaseUpdates.chromeButtonHtml() : '') +
       (M.noModelCalls ? '<span class="mode-pill" tabindex="0" data-tip="服务以 --no-model-calls 启动：可以浏览和编辑，但不会真的调用模型">' + MH.icon('eye', 'ic-sm') + '仅界面</span>' : '') +
       '<button class="usage-btn' + (MH.state.route && MH.state.route.name === 'usage' ? ' is-on' : '') + '" type="button" data-action="usage-peek" aria-label="用量" aria-haspopup="dialog" aria-expanded="false">' + MH.icon('chart') + '<span>用量</span></button>' +
       '<button class="chrome-theme" type="button" data-action="toggle-theme" data-tip="' + (isDark ? '切换晨瓷浅色模式' : '切换曜石深色模式') + '" aria-label="切换浅色或深色主题">' +
@@ -4473,6 +4474,7 @@
   MH.on('offline', () => { MH.island.refresh(); renderRestartRecoverBar(); });
   MH.on('health', () => renderRestartRecoverBar());
   MH.on('app-update', () => renderRestartRecoverBar());
+  MH.on('release-update', () => MH.renderChromeRight());
 
   /* ================= 快捷键 ================= */
   MH.bindKey('mod+k', () => (MH.palette.isOpen() ? MH.palette.close() : MH.palette.open()), { whileTyping: true });

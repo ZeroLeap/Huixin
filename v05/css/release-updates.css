@@ -1,0 +1,208 @@
+/* 彗心 v05 · 远程版本更新提醒样式（暖陶土克制点缀，无霓虹/渐变，遵循减少动效） */
+
+/* 顶栏右侧新版本提醒胶囊（与开发模式「更新重启」视觉清晰区分） */
+.rel-update-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px 0 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line));
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--bg-raised));
+  color: var(--accent-text, var(--accent));
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+.rel-update-pill:hover {
+  background: color-mix(in srgb, var(--accent-soft) 95%, var(--bg-raised));
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--line));
+}
+.rel-update-pill:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.rel-update-pill .ic {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+.rel-update-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  flex: none;
+}
+
+/* 更新详情弹窗 */
+.rel-modal-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+}
+.rel-modal-vers {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.rel-ver-cur {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-3);
+}
+.rel-ver-arrow {
+  color: var(--text-3);
+  width: 14px;
+  height: 14px;
+}
+.rel-ver-next {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text-1);
+}
+.rel-kind-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+  background: var(--accent-soft);
+  color: var(--accent-text, var(--accent));
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1.4;
+}
+.rel-modal-date {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.rel-modal-section {
+  margin-top: 14px;
+}
+.rel-modal-sec-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  margin-bottom: 8px;
+}
+.rel-summary-list {
+  margin: 0;
+  padding: 0 0 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-1);
+}
+.rel-summary-list li::marker {
+  color: var(--accent);
+}
+.rel-summary-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.rel-modal-note {
+  margin-top: 14px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--bg-inset);
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.rel-modal .modal-foot {
+  display: block;
+}
+.rel-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.rel-modal-foot-left,
+.rel-modal-foot-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rel-dismissed-hint {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+/* 设置 → 关于 中的版本更新卡片内联区域 */
+.rel-ver-inline {
+  margin-left: 4px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.rel-status-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+}
+.rel-status.is-update {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-text, var(--accent));
+  font-weight: 550;
+}
+.rel-status.is-update .st-dot {
+  background: var(--accent);
+}
+.rel-about-banner {
+  margin: 0 16px 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
+  background: color-mix(in srgb, var(--accent-soft) 45%, var(--bg-inset));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rel-about-banner-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rel-about-vers {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}
+.rel-about-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rel-update-pill {
+    transition: none;
+  }
+}

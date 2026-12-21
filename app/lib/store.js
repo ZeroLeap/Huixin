@@ -40,6 +40,8 @@ const SETTINGS_DEFAULTS = {
   pressEffects: true,
   highContrast: false,
   antigravityOAuthExperimentalEnabled: false,
+  autoCheckReleaseUpdates: true,
+  dismissedReleaseTag: "",
   autoCollectArtifacts: true,
   respectGitignore: true,
   confirmExternalFileOpen: false,
@@ -81,6 +83,7 @@ const BOOL_SETTINGS = [
   "pressEffects",
   "highContrast",
   "antigravityOAuthExperimentalEnabled",
+  "autoCheckReleaseUpdates",
   "autoCollectArtifacts",
   "respectGitignore",
   "confirmExternalFileOpen",
@@ -526,6 +529,12 @@ function normalizeSettings(raw, spaces, previousTeams) {
   }
   for (const key of BOOL_SETTINGS) {
     if (typeof src[key] === "boolean") out[key] = src[key];
+  }
+  if (typeof src.dismissedReleaseTag === "string") {
+    const tag = src.dismissedReleaseTag.trim();
+    out.dismissedReleaseTag = tag.length <= 40 && /^(?:|v?\d+\.\d+\.\d+(?:[-+][A-Za-z0-9._-]+)?)$/.test(tag) ? tag : "";
+  } else {
+    out.dismissedReleaseTag = "";
   }
   out.agentOrder = normalizeAgentOrder(src.agentOrder);
   out.agentDefaults = normalizeAgentDefaults(src.agentDefaults);

@@ -10,7 +10,7 @@ CRCCheck force
 !include LogicLib.nsh
 !include "config.nsh"
 
-!define PUBLISHER "彗心（Huixin）项目著作权人"
+!define PUBLISHER "彗心（Huixin）项目组"
 !define LOCATION "$LOCALAPPDATA\Programs\Huixin"
 !define APPKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Huixin"
 !define MENU "$SMPROGRAMS\彗心 (Huixin).lnk"
@@ -194,10 +194,9 @@ FunctionEnd
 
 Function un.CleanupScheduledTasks
   ; Remove residual Windows Scheduled Tasks registered strictly under \Huixin-Schedules
-  ; for the current user without affecting other applications or personal data.
-  nsExec::ExecToStack `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -Command "$$s=New-Object -ComObject Schedule.Service;$$s.Connect();try{$$r=$$s.GetFolder('\');$$f=$$s.GetFolder('\Huixin-Schedules');foreach($$t in @($$f.GetTasks(1))){$$f.DeleteTask($$t.Name,0)};$$r.DeleteFolder('Huixin-Schedules',0)}catch{}"`
-  Pop $0
-  Pop $1
+  ; using native schtasks.exe directly without invoking hidden shell scripts.
+  ExecWait '"$SYSDIR\schtasks.exe" /Delete /TN "\Huixin-Schedules\*" /F' $0
+  ClearErrors
 FunctionEnd
 
 Section "Uninstall"

@@ -311,6 +311,9 @@
     if (MH.onboarding && typeof MH.onboarding.maybeAutoOpen === 'function') {
       MH.onboarding.maybeAutoOpen();
     }
+    if (MH.releaseUpdates && typeof MH.releaseUpdates.scheduleBootCheck === 'function') {
+      MH.releaseUpdates.scheduleBootCheck();
+    }
   }
 
   function init() {

@@ -2,15 +2,15 @@
 
 **原生桌面端多智能体协同工作台（Windows / macOS）—— 开箱即用的本地优先 AI Harness。在一个桌面窗口里让多个 AI 编程助手冷静并排协作、跨会话互通上下文、无缝接续已有历史对话，并与本机代码、统一 Diff 审阅、主动记忆、后台定时任务、SSH 终端、内置浏览器及手机远控审批完整打通。**
 
-[![Release](https://img.shields.io/badge/Release-v0.5.1-c9784e?style=flat-square)](https://github.com/ZeroLeap/Huixin/releases/latest)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%7C%20macOS%20arm64%20%26%20x64-2b2c31?style=flat-square)](#桌面版下载与安装v051)
+[![Release](https://img.shields.io/badge/Release-v0.5.2-c9784e?style=flat-square)](https://github.com/ZeroLeap/Huixin/releases/latest)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%7C%20macOS%20arm64%20%26%20x64-2b2c31?style=flat-square)](#桌面版下载与安装v052)
 [![Architecture](https://img.shields.io/badge/Architecture-Local--First%20%C2%B7%20Zero%20Upload-3a6b54?style=flat-square)](PRIVACY.md)
 [![License](https://img.shields.io/badge/License-%E4%B8%AA%E4%BA%BA%E5%85%8D%E8%B4%B9%20%2F%20%E5%95%86%E7%94%A8%E6%8E%88%E6%9D%83-4a5568?style=flat-square)](COMMERCIAL_LICENSE.md)
 
 **源码公开，个人非商业使用免费；商业或单位使用须事先取得书面授权（当前版本无内置付费墙或功能锁定）。**  
 详见 [个人许可协议](LICENSE) · [商业授权说明](COMMERCIAL_LICENSE.md) · [隐私声明](PRIVACY.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
 
-[下载安装](#桌面版下载与安装v051) · [核心能力全景](#为什么选彗心--核心能力全景) · [图文展示](#核心特性图文展示) · [安全边界](#本机架构与安全边界) · [功能指南](#功能指南) · [开发者构建](#开发者本地调试与桌面构建) · [商业授权](#商业授权与联系)
+[下载安装](#桌面版下载与安装v052) · [核心能力全景](#为什么选彗心--核心能力全景) · [图文展示](#核心特性图文展示) · [安全边界](#本机架构与安全边界) · [功能指南](#功能指南) · [开发者构建](#开发者本地调试与桌面构建) · [商业授权](#商业授权与联系)
 
 ---
 
@@ -20,20 +20,21 @@
 
 ---
 
-## 桌面版下载与安装（v0.5.1）
+## 桌面版下载与安装（v0.5.2）
 
-前往 **[GitHub Releases 最新正式版](https://github.com/ZeroLeap/Huixin/releases/latest)** 下载对应平台桌面安装包，安装后直接启动桌面客户端即可按 4 步引导完成本机 AI 引擎识别或第三方模型接入，无需预装 Node.js，也无需手动配置本地端口或浏览器页面。
+前往 **[GitHub Releases 最新正式版](https://github.com/ZeroLeap/Huixin/releases/latest)** 下载对应平台桌面安装包，安装后直接启动桌面客户端即可按 4 步引导完成本机 AI 引擎识别或第三方模型接入，无需预装 Node.js，也无需手动配置本地端口或浏览器页面。应用内置可选的 GitHub Releases 远程版本更新提醒（可在「设置 → 关于」随时手动检查或关闭自动检查）。
 
 正式桌面版内置独立桌面窗口、本机守护服务、精简运行时与锁定版本的 Pi SDK；关闭主窗口不会中断后台定时任务。安装包完全纯净，不预置任何账号、模型额度、第三方插件或示例团队。
 
-| 平台 | 直接下载（v0.5.1） | 安装、升级与原生特性 |
+| 平台 | 直接下载（v0.5.2） | 安装、升级与原生特性 |
 | --- | --- | --- |
-| **Windows（64 位）** | [`Huixin-0.5.1-Setup-x64.exe`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.1/Huixin-0.5.1-Setup-x64.exe) | 双击安装向导安装至当前用户目录；已安装旧版本时**支持直接覆盖升级**并完整保留 `%LOCALAPPDATA%\Huixin\standalone` 个人数据与凭据；卸载时自动清理 `\Huixin-Schedules` 定时任务残留。 |
-| **macOS 13+（Apple 芯片）** | [`Huixin-0.5.1-mac-arm64.zip`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.1/Huixin-0.5.1-mac-arm64.zip) | 解压后将 `Huixin.app` 拖入「应用程序」即可启动（在 macOS 本机构建时亦支持封装为 `.dmg` 镜像）。支持 **macOS Keychain + AES-256-GCM** 凭据持久化、`scutil` 系统代理自动继承、Finder 启动常见 CLI PATH（Homebrew / nvm / volta / fnm / bun / pnpm）自动发现与全尺寸 Retina 图标。 |
-| **macOS 13+（Intel 处理器）** | [`Huixin-0.5.1-mac-x64.zip`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.1/Huixin-0.5.1-mac-x64.zip) | 解压后将 `Huixin.app` 拖入「应用程序」即可启动（在 macOS 本机构建时亦支持 `.dmg` 封装）；平台能力同上。 |
-| **完整性校验** | [`SHA256SUMS.txt`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.1/SHA256SUMS.txt) | 包含全部正式安装包与公开源码归档的 SHA-256 摘要，建议安装前核对。 |
+| **Windows（64 位 · 安装包）** | [`Huixin-0.5.2-Setup-x64.exe`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.2/Huixin-0.5.2-Setup-x64.exe) | 双击安装向导安装至当前用户目录；已安装旧版本时**支持直接覆盖升级**并完整保留 `%LOCALAPPDATA%\Huixin\standalone` 个人数据与凭据；卸载时使用原生 `schtasks.exe` 清理 `\Huixin-Schedules` 定时任务残留（无隐藏 PowerShell 调用）。 |
+| **Windows（64 位 · 免安装绿色包）** | [`Huixin-0.5.2-win-x64.zip`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.2/Huixin-0.5.2-win-x64.zip) | **杀软拦截安装器时可直接使用免安装绿色包，解压即用**，运行目录内 `Huixin.exe` 即可启动，数据仍独立保存在 `%LOCALAPPDATA%\Huixin\standalone`。 |
+| **macOS 13+（Apple 芯片）** | [`Huixin-0.5.2-mac-arm64.zip`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.2/Huixin-0.5.2-mac-arm64.zip) | 解压后将 `Huixin.app` 拖入「应用程序」即可启动（在 macOS 本机构建时亦支持封装为 `.dmg` 镜像）。支持 **macOS Keychain + AES-256-GCM** 凭据持久化、`scutil` 系统代理自动继承、Finder 启动常见 CLI PATH（Homebrew / nvm / volta / fnm / bun / pnpm）自动发现与全尺寸 Retina 图标。 |
+| **macOS 13+（Intel 处理器）** | [`Huixin-0.5.2-mac-x64.zip`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.2/Huixin-0.5.2-mac-x64.zip) | 解压后将 `Huixin.app` 拖入「应用程序」即可启动（在 macOS 本机构建时亦支持 `.dmg` 封装）；平台能力同上。 |
+| **完整性校验** | [`SHA256SUMS.txt`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.2/SHA256SUMS.txt) | 包含全部正式安装包、Windows 便携包与公开源码归档的 SHA-256 摘要，建议安装前核对。 |
 
-> **关于代码签名与公证**：构建脚本已内置可选的 Windows Authenticode 签名、macOS Developer ID `codesign`（含 Hardened Runtime `entitlements.plist`）、Apple `notarytool` 公证装订与 `.dmg` 封装流程。当前社区预构建包尚未签名，首次打开时 Windows SmartScreen 或 macOS 访达可能提示安全确认；请仅从本仓库官方 Release 下载并核对 [`SHA256SUMS.txt`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.1/SHA256SUMS.txt)。详见 [桌面发行说明](docs/Huixin-桌面发行.md)。
+> **关于代码签名与公证**：构建脚本已内置可选的 Windows Authenticode 签名、macOS Developer ID `codesign`（含 Hardened Runtime `entitlements.plist`）、Apple `notarytool` 公证装订与 `.dmg` 封装流程。当前社区预构建包尚未签名，首次打开时 Windows SmartScreen 或 macOS 访达可能提示安全确认；若遇到杀毒软件拦截安装器，推荐直接使用免安装绿色包 [`Huixin-0.5.2-win-x64.zip`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.2/Huixin-0.5.2-win-x64.zip)。请仅从本仓库官方 Release 下载并核对 [`SHA256SUMS.txt`](https://github.com/ZeroLeap/Huixin/releases/download/v0.5.2/SHA256SUMS.txt)。详见 [桌面发行说明](docs/Huixin-桌面发行.md)。
 
 ---
 
@@ -149,7 +150,7 @@
 
 ```sh
 npm run build:windows     # 构建 Windows x64 免安装桌面目录
-npm run build:installer   # 生成 Windows NSIS 安装程序（Huixin-0.5.1-Setup-x64.exe）
+npm run build:installer   # 生成 Windows NSIS 安装程序（Huixin-0.5.2-Setup-x64.exe）
 npm run build:macos       # 构建 macOS arm64 / x64 .app（支持 .zip 与 .dmg）
 ```
 
