@@ -72,39 +72,25 @@
   };
 
   /* ---------- 左侧栏 ---------- */
-  function chromeUsed() {
-    const railEl = document.getElementById('rail');
-    const railW = (railEl && railEl.offsetWidth) || RAIL;
-    const ws = document.getElementById('ws-strip');
-    const stripW = ws && !ws.hidden && window.innerWidth > 960 ? (ws.offsetWidth || 52) : 0;
-    const extW = MH.extensions && typeof MH.extensions.dockWidth === 'function' ? MH.extensions.dockWidth() : 0;
-    return railW + stripW + extW;
-  }
   function rightUsed() {
     const a = document.getElementById('app');
     if (!a || a.dataset.panel !== 'open' || a.dataset.panelMode !== 'dock') return 0;
-    const cssW = parseFloat(a.style.getPropertyValue('--panel-w'));
-    if (Number.isFinite(cssW) && cssW > 0) return cssW + 8;
     const p = document.querySelector('.panel'); return p ? p.getBoundingClientRect().width + 8 : 0;
   }
-  function sbClamp(w, dragging) {
-    const room = window.innerWidth - chromeUsed() - rightUsed() - CENTER_MIN - 16;
-    const vpCap = (!dragging && window.innerWidth > 960 && window.innerWidth < 1360)
-      ? Math.max(SB.min, Math.round(window.innerWidth * 0.23))
-      : SB.max;
-    return Math.round(Math.max(SB.min, Math.min(w, SB.max, vpCap, Math.max(SB.min, room))));
+  function sbClamp(w) {
+    const room = window.innerWidth - RAIL - rightUsed() - CENTER_MIN - 16;
+    return Math.round(Math.max(SB.min, Math.min(w, SB.max, Math.max(SB.min, room))));
   }
   const savedSb = read(SB.key);
   let preferredSbW = (!savedSb || savedSb === 264) ? SB.def : savedSb;
   let sbW = preferredSbW;
-  function applySb(w, save, dragging) {
+  function applySb(w, save) {
     if (save) preferredSbW = Math.round(Math.max(SB.min, Math.min(w, SB.max)));
-    const prev = sbW;
-    sbW = sbClamp(w, dragging);
+    sbW = sbClamp(w);
     root.style.setProperty('--sidebar-w', sbW + 'px');
     const h = document.querySelector('.sb-resizer'); if (h) h.setAttribute('aria-valuenow', sbW);
     if (save) write(SB.key, preferredSbW);
-    if (prev !== sbW || save || dragging) MH.emit('sidebar');
+    MH.emit('sidebar');
   }
   function mountSb() {
     const sb = document.getElementById('sidebar');
@@ -117,33 +103,16 @@
     sb.after(h);
     MH.bindColResize(h, {
       onStart: () => root.classList.add('sb-dragging'),
-      onMove: (x) => applySb(x - sb.getBoundingClientRect().left, false, true),
+      onMove: (x) => applySb(x - sb.getBoundingClientRect().left, false),
       onEnd: () => { root.classList.remove('sb-dragging'); preferredSbW = sbW; write(SB.key, preferredSbW); MH.emit('sidebar'); },
-      onReset: () => applySb(SB.def, true, false),
-      onKey: (d) => applySb(preferredSbW + d, true, true)
+      onReset: () => applySb(SB.def, true),
+      onKey: (d) => applySb(preferredSbW + d, true)
     });
   }
-  applySb(preferredSbW, false, false);
+  applySb(preferredSbW, false);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountSb); else mountSb();
-  let lastViewportW = window.innerWidth;
-  function onViewportChange() {
-    lastViewportW = window.innerWidth;
-    applySb(preferredSbW, false, false);
-  }
-  window.addEventListener('resize', onViewportChange);
-  if (typeof ResizeObserver === 'function') {
-    const obsTarget = () => document.getElementById('app') || root;
-    const bindRo = () => {
-      const target = obsTarget();
-      if (!target) return;
-      new ResizeObserver(() => {
-        if (window.innerWidth !== lastViewportW) onViewportChange();
-      }).observe(target);
-    };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindRo); else bindRo();
-  }
-  MH.on('panel', () => setTimeout(() => applySb(preferredSbW, false, false), 0));
-  MH.on('ws-strip', () => applySb(preferredSbW, false, false));
+  window.addEventListener('resize', () => applySb(preferredSbW, false));
+  MH.on('panel', () => setTimeout(() => applySb(preferredSbW, false), 0));
 
   /* ---------- 演示页右侧面板 ---------- */
   const DK = { key: 'mh-v05-demo-dock-w', def: 420, min: 320 };

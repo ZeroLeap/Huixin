@@ -13,7 +13,7 @@ const origin = 'http://huixin-scale-ux.invalid';
 
 const sampleMd = '# 香江，今夜不打烊\n\n门里是金牙哥的地盘，滑轮边的铁卷门拉下来一半。\n\n陆家荣反手按住阿弟的肩膀，心头一沉。\n';
 
-test('Real Chrome: 3-column zoom scaling preserves proportions and narrow stage has zero overlap or composer overflow', {
+test('Real Chrome: original 3-column proportions preserved and narrow composer stays crisp with zero deformation or overflow', {
   timeout: 60000,
   skip: !fs.existsSync(chrome) && 'Chrome unavailable',
 }, async (t) => {
@@ -112,7 +112,7 @@ test('Real Chrome: 3-column zoom scaling preserves proportions and narrow stage 
         const el = document.querySelector(sel);
         if (!el) return null;
         const b = el.getBoundingClientRect();
-        return { l: Math.round(b.left), r: Math.round(b.right), w: Math.round(b.width), h: Math.round(b.height) };
+        return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) };
       };
       const head = rect('.th-head');
       const headMain = rect('.th-head-main');
@@ -122,61 +122,86 @@ test('Real Chrome: 3-column zoom scaling preserves proportions and narrow stage 
         .filter((el) => el.getBoundingClientRect().width > 0)
         .map((el) => { const b = el.getBoundingClientRect(); return { cls: el.className, cmp: el.dataset.cmp || '', l: Math.round(b.left), r: Math.round(b.right), w: Math.round(b.width) }; });
       const facesEl = document.querySelector('.wsp-faces');
+      const cmpLeft = rect('.cmp-left');
+      const cmpRight = rect('.cmp-right');
       return {
         fit: document.querySelector('.cmp')?.dataset.fit || '',
         sb: rect('#sidebar'),
         stage: rect('#stage'),
         panel: rect('#panel-slot'),
         cmpCard,
+        cmpLeft,
+        cmpRight,
+        cmpSend: rect('.cmp-submit-slot'),
+        sameRow: !!(cmpLeft && cmpRight && Math.abs((cmpLeft.t + cmpLeft.h / 2) - (cmpRight.t + cmpRight.h / 2)) <= 6),
+        leftSendSameRow: !!(cmpLeft && rect('.cmp-submit-slot') && Math.abs((cmpLeft.t + cmpLeft.h / 2) - (rect('.cmp-submit-slot').t + rect('.cmp-submit-slot').h / 2)) <= 6),
+        modelPillW: Math.round(document.querySelector('.cmp-pill[data-cmp="model"]')?.getBoundingClientRect().width || 0),
         headOverlap: !!(headMain && headActs && headMain.r > headActs.l + 1),
         headOutRight: !!(head && headActs && headActs.r > head.r + 1),
         cmpOvL: cmpCard ? cmpItems.filter((it) => it.l < cmpCard.l - 1) : [],
         cmpOvR: cmpCard ? cmpItems.filter((it) => it.r > cmpCard.r + 1) : [],
         facesScroll: facesEl ? facesEl.scrollLeft : 0,
+        facesOverflow: facesEl ? Math.max(0, facesEl.scrollWidth - facesEl.clientWidth) : 0,
+        presenceW: rect('.ws-presence')?.w || 0,
+        presenceR: document.querySelector('.ws-presence') ? getComputedStyle(document.querySelector('.ws-presence')).borderTopLeftRadius : '',
+        cardR: document.querySelector('.cmp-card') ? getComputedStyle(document.querySelector('.cmp-card')).borderTopLeftRadius : '',
       };
     });
     assert.equal(m.headOverlap, false, `${label}: .th-head-main must not overlap .th-actions`);
     assert.equal(m.headOutRight, false, `${label}: .th-actions must stay inside .th-head`);
     assert.equal(m.cmpOvL.length, 0, `${label}: composer controls must not overflow left edge (fit=${m.fit} card=${JSON.stringify(m.cmpCard)} ov=${JSON.stringify(m.cmpOvL)})`);
     assert.equal(m.cmpOvR.length, 0, `${label}: composer controls must not overflow right edge (fit=${m.fit} card=${JSON.stringify(m.cmpCard)} ov=${JSON.stringify(m.cmpOvR)})`);
+    if (m.presenceW > 0 && m.cmpCard) {
+      assert.equal(m.presenceR, m.cardR, `${label}: .ws-presence top radius (${m.presenceR}) must match .cmp-card (${m.cardR})`);
+    }
+    assert.equal(m.leftSendSameRow, true, `${label}: + button and send/stop button must stay aligned on the bottom action row`);
+    if (m.cmpCard && m.cmpSend) {
+      assert.ok(m.cmpCard.r - m.cmpSend.r <= 20, `${label}: send/stop button must anchor on right edge (${m.cmpSend.r} vs card right ${m.cmpCard.r})`);
+    }
     return m;
   }
 
-  // Default 1440px & 1280px (150% DPI): balanced split instead of 680px crushing stage to 272px
+  // 1. Original 3-column proportions untouched at 1440px (sidebar 304px, default panel 520px)
   const m1440 = await measure('default-1440');
-  assert.ok(m1440.stage.w >= 480, `1440 default stage should be >= 480px, got ${m1440.stage.w}`);
-  await page.setViewportSize({ width: 1280, height: 800 });
-  const m1280 = await measure('zoom150-1280');
-  assert.ok(m1280.stage.w >= 400, `1280 default stage should be >= 400px, got ${m1280.stage.w}`);
-  assert.ok(m1280.sb.w <= 296, `1280 sidebar should scale cleanly <= 296px, got ${m1280.sb.w}`);
+  assert.equal(m1440.sb.w, 304, `1440 default sidebar should stay original 304px, got ${m1440.sb.w}`);
+  assert.equal(m1440.panel.w, 520, `1440 default panel should stay original 520px, got ${m1440.panel.w}`);
+  assert.equal(m1440.sameRow, true, `default stage (${m1440.stage.w}px) keeps composer on ONE clean row`);
+  assert.equal(m1440.facesOverflow, 0, 'Presence faces must not clip at default width');
 
-  // Dragged custom proportion at 1920px scales proportionally when zoomed down to 1280px
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.waitForTimeout(140);
-  const resizer = await page.locator('.panel-resizer').boundingBox();
-  await page.mouse.move(resizer.x + resizer.width / 2, resizer.y + resizer.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(resizer.x - 140, resizer.y + resizer.height / 2, { steps: 6 });
-  await page.mouse.up();
-  const m1920 = await measure('drag55-1920');
-  const ratio1920 = m1920.panel.w / (m1920.stage.w + m1920.panel.w);
+  // 2. Narrow-medium stage (~350px, e.g. dragging right panel wider while keeping 3 columns):
+  //    Composer MUST stay on ONE crisp single row (zero premature 2-row deformation!)
+  const dragPanel = async (dx) => {
+    const box = await page.locator('.panel-resizer').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + dx, box.y + box.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(120);
+  };
+  await dragPanel(-134); // stage ~350px
+  const m350 = await measure('narrow-350');
+  assert.ok(m350.stage.w >= 330 && m350.stage.w <= 375, `expected ~350px stage, got ${m350.stage.w}`);
+  assert.equal(m350.sameRow, true, `350px stage must keep composer on ONE clean row (fit=${m350.fit}, left=${JSON.stringify(m350.cmpLeft)}, right=${JSON.stringify(m350.cmpRight)})`);
+  assert.ok(m350.modelPillW >= 76, `350px stage model pill must stay readable >= 76px, got ${m350.modelPillW}`);
+  assert.equal(m350.facesOverflow, 0, '350px stage presence bar must have zero clipping');
 
-  await page.setViewportSize({ width: 1280, height: 800 });
-  const m1280Scaled = await measure('drag55-scaled-1280');
-  const ratio1280 = m1280Scaled.panel.w / (m1280Scaled.stage.w + m1280Scaled.panel.w);
-  assert.ok(Math.abs(ratio1280 - ratio1920) < 0.06, `Zooming down must preserve panel ratio (${ratio1920.toFixed(2)} vs ${ratio1280.toFixed(2)})`);
-  assert.ok(m1280Scaled.stage.w >= 340, `Zoomed down stage must not collapse to 272px, got ${m1280Scaled.stage.w}`);
+  // 3. Tighter narrow stage (~288px): cleanly transitions to balanced left-aligned 2-row toolbar with full readable model
+  await dragPanel(-40);
+  const m288 = await measure('narrow-288');
+  assert.ok(m288.modelPillW >= 100, `288px stage structured 2-row layout must keep full readable model pill >= 100px, got ${m288.modelPillW}`);
+  assert.equal(m288.facesOverflow, 0, '288px stage presence bar must have zero clipping');
+  assert.ok(m288.cmpRight.l <= m288.cmpLeft.l + 4, `288px stage model row must left-align cleanly with + button (${m288.cmpRight.l} vs ${m288.cmpLeft.l})`);
 
-  // Extreme 272px floor (including active voice loading pill): zero overflow/overlap/left-slicing
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.waitForTimeout(140);
-  const floorBox = await page.locator('.panel-resizer').boundingBox();
-  await page.mouse.move(floorBox.x + floorBox.width / 2, floorBox.y + floorBox.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(floorBox.x - 420, floorBox.y + floorBox.height / 2, { steps: 8 });
-  await page.mouse.up();
+  // 4. Extreme 272px floor (including multi-line text & active voice loading pill):
+  //    Clean balanced 2-row layout (fit=5), left-aligned selector row, ZERO border bleeding or clipped faces
+  await dragPanel(-260);
+  await page.locator('.th-composer textarea').fill('陆家荣刚松了半口气，主动迎上去：“这位大哥，酒是我砸的，没带钱，劳驾把我们哥俩扣下慢慢谈……”');
   const mFloor = await measure('extreme-272-floor');
   assert.equal(mFloor.facesScroll, 0, 'Presence faces must not left-slice inactive members at 272px floor');
+  assert.equal(mFloor.facesOverflow, 0, `Presence faces must not clip right icon at 272px floor (overflow=${mFloor.facesOverflow})`);
+  if (mFloor.fit === '5') {
+    assert.ok(mFloor.cmpRight.l <= mFloor.cmpLeft.l + 4, `fit=5 model row must left-align cleanly with + button (${mFloor.cmpRight.l} vs ${mFloor.cmpLeft.l})`);
+  }
 
   await page.evaluate(() => {
     const btn = document.querySelector('.cmp-voice-btn');

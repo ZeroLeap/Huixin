@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/models.dart';
 import '../core/protocol.dart';
+import '../core/qr_scanner.dart';
 import '../state/providers.dart';
 import '../ui/icons.dart';
 import '../ui/tokens.dart';
@@ -61,7 +62,7 @@ class _Brand extends StatelessWidget {
         height: 52,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: const Color(0xFF141413),
+          color: const Color(0xFF1C1B1E),
           borderRadius: BorderRadius.circular(14),
           border: c.isDark ? Border.all(color: c.lineStrong, width: 1) : null,
           boxShadow: c.shadowCard,
@@ -69,9 +70,9 @@ class _Brand extends StatelessWidget {
         child: const MhMark(size: 32, color: Colors.white),
       ),
       const SizedBox(height: 20),
-      Text('彗心随行', style: TextStyle(fontSize: MhType.fs3xl, fontWeight: FontWeight.w600, color: c.text1, height: 1.2)),
+      Text('彗心', style: TextStyle(fontSize: MhType.fs3xl, fontWeight: FontWeight.w600, color: c.text1, height: 1.2)),
       const SizedBox(height: 6),
-      Text('在手机上查看电脑里的智能体任务，处理审批。', style: TextStyle(fontSize: MhType.fsMd, color: c.text3, height: 1.5)),
+      Text('手机端与桌面端双向互通，随时查看任务、插话与处理审批。', style: TextStyle(fontSize: MhType.fsMd, color: c.text3, height: 1.5)),
     ]);
   }
 }
@@ -97,8 +98,94 @@ class _ServerStep extends ConsumerStatefulWidget {
   ConsumerState<_ServerStep> createState() => _ServerStepState();
 }
 
+/// 粘贴桌面端复制的扫码 JSON 对话框（含自动读取剪贴板）。
+Future<String?> showPasteQrDialog(BuildContext context) async {
+  final c = context.mh;
+  final ctl = TextEditingController();
+  final clip = await Clipboard.getData(Clipboard.kTextPlain);
+  if (clip?.text != null && clip!.text!.trim().startsWith('{')) {
+    ctl.text = clip.text!.trim();
+  }
+  if (!context.mounted) {
+    ctl.dispose();
+    return null;
+  }
+  final raw = await showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('粘贴扫码数据', style: TextStyle(fontSize: MhType.fsXl, fontWeight: FontWeight.w600, color: c.text1)),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('在电脑端“设置 › 手机远控”点击“复制扫码数据”，粘贴到此处即可自动绑定地址、配对码与局域网证书指纹。',
+            style: TextStyle(fontSize: MhType.fsXs, color: c.text3, height: 1.5)),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: c.isDark ? c.inset : c.sunken,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: c.lineInput, width: .8),
+          ),
+          child: TextField(
+            key: const Key('paste-qr-field'),
+            controller: ctl,
+            minLines: 2,
+            maxLines: 5,
+            style: TextStyle(fontSize: 12.5, fontFamily: MhType.mono, fontFamilyFallback: MhType.monoFallback, color: c.text1),
+            decoration: InputDecoration(
+              isCollapsed: true,
+              border: InputBorder.none,
+              hintText: '{"v":2,"url":"https://...","code":"..."}',
+              hintStyle: TextStyle(fontSize: 12, color: c.text4),
+            ),
+          ),
+        ),
+      ]),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      actions: [
+        MhButton(label: '取消', tone: ButtonTone.ghost, onTap: () => Navigator.of(ctx).pop()),
+        MhButton(label: '立即配对', tone: ButtonTone.primary, onTap: () => Navigator.of(ctx).pop(ctl.text)),
+      ],
+    ),
+  );
+  ctl.dispose();
+  return raw;
+}
+
+/// 已连接态直接调起扫码（无相机时降级粘贴扫码数据）并原子切换到新电脑。
+Future<void> scanAndSwitchByQr(BuildContext context, WidgetRef ref, {bool popOnSuccess = false}) async {
+  final scanner = ref.read(qrScannerProvider);
+  String? raw;
+  if (scanner.supported) {
+    try {
+      raw = await scanner.scan();
+    } on QrScanException catch (e) {
+      if (!context.mounted) return;
+      showToast(context, e.message);
+      raw = await showPasteQrDialog(context);
+    }
+  } else {
+    raw = await showPasteQrDialog(context);
+  }
+  if (raw == null || raw.trim().isEmpty || !context.mounted) return;
+  showToast(context, '正在配对并切换连接…');
+  final err = await ref.read(connectionProvider.notifier).switchByQr(raw);
+  if (!context.mounted) return;
+  if (err != null) {
+    showToast(context, err);
+    return;
+  }
+  showToast(context, '已配对并切换到新电脑');
+  if (popOnSuccess) Navigator.of(context).popUntil((r) => r.isFirst);
+}
+
 class _ServerStepState extends ConsumerState<_ServerStep> {
-  late final TextEditingController _ctl = TextEditingController(text: ref.read(connectionProvider).server?.toString() ?? '');
+  static String _initialServerText(Uri? server) {
+    if (server == null) return '';
+    final raw = server.toString();
+    return raw.startsWith('https://') ? raw.substring('https://'.length) : raw;
+  }
+
+  late final TextEditingController _ctl = TextEditingController(text: _initialServerText(ref.read(connectionProvider).server));
 
   @override
   void dispose() {
@@ -108,11 +195,71 @@ class _ServerStepState extends ConsumerState<_ServerStep> {
 
   void _submit() => ref.read(connectionProvider.notifier).submitServer(_ctl.text);
 
+  Future<void> _scanQr() async {
+    final scanner = ref.read(qrScannerProvider);
+    if (!scanner.supported) {
+      await _pasteQrDialog();
+      return;
+    }
+    try {
+      final raw = await scanner.scan();
+      if (raw == null || raw.trim().isEmpty || !mounted) return;
+      await ref.read(connectionProvider.notifier).submitQr(raw);
+    } on QrScanException catch (e) {
+      if (!mounted) return;
+      showToast(context, e.message);
+    }
+  }
+
+  Future<void> _pasteQrDialog() async {
+    final raw = await showPasteQrDialog(context);
+    if (raw != null && raw.trim().isNotEmpty && mounted) {
+      await ref.read(connectionProvider.notifier).submitQr(raw);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(connectionProvider);
     final c = context.mh;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (s.notice != null) ...[
+        NoticeBar(text: s.notice!, tone: NoticeTone.wait),
+        const SizedBox(height: 14),
+      ],
+      MhButton(
+        key: const Key('scan-qr-btn'),
+        label: '扫码配对（支持局域网直连）',
+        icon: 'link',
+        tone: ButtonTone.primary,
+        expand: true,
+        height: 50,
+        busy: s.busy && s.isLanPinned,
+        onTap: s.busy ? null : _scanQr,
+      ),
+      const SizedBox(height: 8),
+      Align(
+        alignment: Alignment.centerRight,
+        child: Pressable(
+          key: const Key('paste-qr-btn'),
+          onTap: s.busy ? null : _pasteQrDialog,
+          semanticLabel: '粘贴扫码数据',
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            child: Text('粘贴桌面端复制的扫码数据', style: TextStyle(fontSize: MhType.fsXs, color: c.accentText, fontWeight: FontWeight.w500)),
+          ),
+        ),
+      ),
+      const SizedBox(height: 16),
+      Row(children: [
+        Expanded(child: Divider(color: c.line, height: 1)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Text('或手动填写云端地址', style: TextStyle(fontSize: MhType.fs2xs, color: c.text4)),
+        ),
+        Expanded(child: Divider(color: c.line, height: 1)),
+      ]),
+      const SizedBox(height: 16),
       const _StepLabel(1, '服务器地址'),
       const SizedBox(height: 12),
       _Field(
@@ -131,11 +278,11 @@ class _ServerStepState extends ConsumerState<_ServerStep> {
         duration: MhMotion.of(context, MhMotion.quick),
         curve: MhMotion.springSmooth,
         child: s.error == null
-            ? Text('电脑端“设置 › 手机远控”里能看到这个地址。', style: TextStyle(fontSize: MhType.fsXs, color: c.text3, height: 1.5))
+            ? Text('电脑端“设置 › 手机远控”里能看到地址或二维码。局域网直连请优先扫码以锁定证书指纹。', style: TextStyle(fontSize: MhType.fsXs, color: c.text3, height: 1.5))
             : Text(s.error!, style: TextStyle(fontSize: MhType.fsXs, color: c.errText, height: 1.5)),
       ),
-      const SizedBox(height: 24),
-      MhButton(label: '下一步', tone: ButtonTone.primary, expand: true, height: 50, busy: s.busy, onTap: _submit),
+      const SizedBox(height: 20),
+      MhButton(label: '下一步', tone: ButtonTone.secondary, expand: true, height: 48, busy: s.busy && !s.isLanPinned, onTap: s.busy ? null : _submit),
     ]);
   }
 }
@@ -161,7 +308,13 @@ class _Field extends StatelessWidget {
         border: Border.all(color: error ? c.err : c.lineInput, width: error ? 1.2 : .9),
       ),
       child: Row(children: [
-        if (prefix != null) Text(prefix!, style: TextStyle(fontSize: MhType.fsLg, color: c.text4)),
+        if (prefix != null)
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: controller,
+            builder: (context, value, _) => value.text.trim().contains('://')
+                ? const SizedBox.shrink()
+                : Text(prefix!, style: TextStyle(fontSize: MhType.fsLg, color: c.text4)),
+          ),
         Expanded(
           child: TextField(
             controller: controller,
@@ -208,10 +361,24 @@ class _CodeStepState extends ConsumerState<_CodeStep> {
       const SizedBox(height: 6),
       Row(children: [
         Expanded(
-          child: Text(s.server?.host ?? '',
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: MhType.fsSm, color: c.text3)),
+          child: Text(
+            s.server != null && s.server!.hasPort ? '${s.server!.host}:${s.server!.port}' : (s.server?.host ?? ''),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: MhType.fsSm, color: c.text3),
+          ),
         ),
         const SizedBox(width: 8),
+        if (s.isLanPinned) ...[
+          Container(
+            height: 22,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(999)),
+            child: Text('局域网指纹锁定', style: TextStyle(fontSize: MhType.fs2xs, fontWeight: FontWeight.w500, color: c.accentText)),
+          ),
+          const SizedBox(width: 6),
+        ],
         _ModeTag(mode: s.mode),
         Pressable(
           onTap: s.busy ? null : () => ref.read(connectionProvider.notifier).editServer(),
@@ -224,6 +391,13 @@ class _CodeStepState extends ConsumerState<_CodeStep> {
           ),
         ),
       ]),
+      if (s.isLanPinned) ...[
+        const SizedBox(height: 4),
+        Text(
+          '证书 SHA-256：${shortFingerprint(s.fingerprint256!)}',
+          style: TextStyle(fontSize: 11, fontFamily: MhType.mono, fontFamilyFallback: MhType.monoFallback, color: c.text3),
+        ),
+      ],
       if (s.notice != null) ...[const SizedBox(height: 8), NoticeBar(text: s.notice!, tone: NoticeTone.wait)],
       const SizedBox(height: 14),
       PairingCodeInput(

@@ -3,6 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const {fail, fields, id} = require('./protocol.cjs');
+const {projectWorkbench} = require('./workbench.cjs');
+const {memberModels} = require('./team-v21.cjs');
 const {projectSessionV2, projectIndex, projectMeta, validateAppCommand, checkAppTarget} = require('./protocol-v2.cjs');
 
 function writeJson(file, value) {
@@ -25,14 +27,23 @@ function createAppV2(ctx) {
   let cursor = saved.cursor, changes = saved.changes.slice(-(options.changesLimit || 1000));
   const retained = readJson(indexFile, {sessions:[], receivedAt:null});
   if (!Array.isArray(retained.sessions)) throw Error('Invalid mirror index');
-  let index = retained.sessions.map(s => ({...projectIndex(s), ...(s.hidden === true ? {hidden:true, deleted:false, deletedAt:s.deletedAt} : s.deleted === true ? {deleted:true, deletedAt:s.deletedAt} : {})}));
+  const wire = {fromWire:true};
+  let shareAll = retained.shareAll === true;
+  let index = retained.sessions.map(s => ({...projectIndex(s, wire), ...(s.hidden === true ? {hidden:true, deleted:false, deletedAt:s.deletedAt} : s.deleted === true ? {deleted:true, deletedAt:s.deletedAt} : {})}));
   let receivedAt = retained.receivedAt, meta = projectMeta(readJson(metaFile, {}));
   let lastDevice = false, dirtyApps = false, lastAppsWrite = Date.now();
+  // This account-wide view is opt-in, short-lived and never written to disk.
+  let workbenchEnabled = false, workbench = null, workbenchEpoch = 0;
   let savedLastSeen = saved.deviceLastSeen || null;
   const deviceInfo = () => ({...device(), lastSeen:device().lastSeen || savedLastSeen});
   const pending = new Map(), details = new Map();
   const saveApps = () => {writeJson(appsFile, apps); dirtyApps = false; lastAppsWrite = Date.now();};
-  const saveIndex = () => writeJson(indexFile, {receivedAt, sessions:index});
+  const saveIndex = () => writeJson(indexFile, {receivedAt, sessions:index, shareAll});
+  function visibleMeta() {
+    if (shareAll) return meta;
+    const selected = new Set(index.filter(s => !s.deleted && !s.hidden).map(s => s.spaceId));
+    return {...meta, spaces:meta.spaces.filter(s => selected.has(s.id))};
+  }
   const resultChanges = since => ({cursor, changes:changes.filter(c => c.cursor > since).map(({kind,id}) => ({kind,id})), reset:since > cursor || (changes.length > 0 && since < changes[0].cursor - 1)});
   function finishWaiter(waiter, output) {
     if (waiter.done) return;
@@ -50,8 +61,33 @@ function createAppV2(ctx) {
     writeJson(changesFile, {cursor, changes, deviceOnline:lastDevice, deviceLastSeen:savedLastSeen});
     for (const group of pending.values()) for (const waiter of [...group]) finishWaiter(waiter, resultChanges(waiter.since));
   }
+  function clearWorkbench() {
+    workbenchEpoch += 1;
+    workbenchEnabled = false;
+    if (workbench) {workbench = null; change('workbench');}
+  }
+  function withdrawAppMirror() {
+    clearWorkbench();
+    if (!shareAll && !index.some(s => !s.hidden) && !receivedAt && !meta.spaces.length && !meta.engines.length && !meta.projects.length && !meta.teams.length) return;
+    // A desktop explicitly switched to v1-only. Disconnect alone retains
+    // offline access, whereas a narrower sharing policy must take effect now.
+    const now = new Date().toISOString();
+    for (const s of index) if (!s.hidden) {
+      s.hidden = true;
+      s.deleted = false;
+      s.deletedAt = now;
+    }
+    shareAll = false;
+    receivedAt = null;
+    meta = projectMeta({});
+    saveIndex();
+    writeJson(metaFile, meta);
+    change('index');
+    change('meta');
+  }
   function observeDevice() {
     const online = device().online;
+    if ((!online && lastDevice) || (workbench && Date.now() >= workbench.expiresAt)) clearWorkbench();
     if (online !== lastDevice) {lastDevice = online; change('device');}
   }
   function authenticate(req) {
@@ -80,7 +116,7 @@ function createAppV2(ctx) {
     if (details.has(sessionId)) return details.get(sessionId);
     const file = path.join(mirrorDir, 'sessions', sessionId + '.json');
     if (!fs.existsSync(file)) return null;
-    const session = projectSessionV2(readJson(file), true); details.set(sessionId, session); return session;
+    const session = projectSessionV2(readJson(file), true, wire); details.set(sessionId, session); return session;
   }
   function cleanupDeleted() {
     const expired = index.filter(s => (s.deleted || s.hidden) && Date.now() - Date.parse(s.deletedAt) >= 7 * 86400000);
@@ -90,6 +126,9 @@ function createAppV2(ctx) {
   const limit = (value, fallback, max) => {if(value === null) return fallback; const n = Number(value); if (!Number.isInteger(n) || n < 1 || n > max) throw fail('invalid_limit'); return n;};
   function captured(value) {if (!Number.isFinite(Date.parse(value)) || Math.abs(Date.now()-Date.parse(value)) > 30000) throw fail('invalid_snapshot');}
   async function deviceRoute(req, res, pathname, method) {
+    // Legacy/v1-only bridges never upload metadata. A new snapshot from them
+    // must still withdraw a prior desktop's account-wide grant immediately.
+    if (method === 'POST' && pathname === '/remote/device/snapshot' && req.headers['x-huixin-workbench'] !== '1') clearWorkbench();
     if (method === 'GET' && pathname === '/remote/device/apps') {
       send(res, 200, {apps:apps.map(({tokenHash,...app}) => app)}); return true;
     }
@@ -99,7 +138,7 @@ function createAppV2(ctx) {
       const b = await body(req, 1048576); fields(b, ['capturedAt','sessions','truncated','excludedSessionIds']); captured(b.capturedAt);
       if (!Array.isArray(b.sessions) || b.sessions.length > 200 || (b.truncated !== undefined && typeof b.truncated !== 'boolean') ||
           (b.excludedSessionIds !== undefined && (!Array.isArray(b.excludedSessionIds) || b.excludedSessionIds.some(value => !id(value))))) throw fail('invalid_index');
-      const projected = b.sessions.map(projectIndex);
+      const projected = b.sessions.map(s => projectIndex(s, wire));
       if (projected.some(s => !id(s.id)) || new Set(projected.map(s => s.id)).size !== projected.length) throw fail('invalid_index');
       const ids = new Set(projected.map(s => s.id));
       const excluded = new Set(b.excludedSessionIds || []);
@@ -110,6 +149,8 @@ function createAppV2(ctx) {
         return {...summary,deleted:true,deletedAt:deleted && !hidden ? deletedAt : new Date().toISOString()};
       });
       // Known existing but excluded sessions stay private; only actual deletion exposes tombstones.
+      shareAll = req.headers['x-huixin-share-mode'] === 'all';
+      if (!shareAll) clearWorkbench();
       index = [...projected, ...retainedRows]; receivedAt = new Date().toISOString();
       cleanupDeleted(); saveIndex(); change('index'); send(res, 200, {ok:true}); return true;
     }
@@ -117,13 +158,35 @@ function createAppV2(ctx) {
     if (method === 'POST' && sessionMatch) {
       const b = await body(req, 2097152); fields(b, ['capturedAt','session']); captured(b.capturedAt);
       if (!b.session || b.session.id !== sessionMatch[1] || !index.some(s => s.id === sessionMatch[1] && !s.deleted && !s.hidden)) throw fail('unshared_session', 409);
-      const projected = projectSessionV2(b.session, true);
+      const projected = projectSessionV2(b.session, true, wire);
       writeJson(path.join(mirrorDir, 'sessions', projected.id + '.json'), projected); details.set(projected.id, projected);
       change('session', projected.id); send(res, 200, {ok:true}); return true;
     }
     if (method === 'POST' && pathname === '/remote/device/meta') {
-      const b = await body(req, 1048576); meta = projectMeta(b.meta || b); writeJson(metaFile, meta);
+      const epoch = workbenchEpoch;
+      const b = await body(req, 1048576);
+      const enableWorkbench = shareAll && b.workbenchEnabled === true;
+      if (!enableWorkbench) clearWorkbench();
+      else if (epoch !== workbenchEpoch || !device().online) throw fail('workbench_disabled', 409);
+      meta = projectMeta(b.meta || b); writeJson(metaFile, meta);
+      workbenchEnabled = enableWorkbench;
       change('meta'); send(res, 200, {ok:true}); return true;
+    }
+    if (method === 'POST' && pathname === '/remote/device/workbench') {
+      const epoch = workbenchEpoch;
+      const b = await body(req, 131072);
+      fields(b, ['capturedAt','shareMode','workbench']);
+      if (!shareAll || b.shareMode !== 'all') {clearWorkbench(); throw fail('workbench_disabled', 409);}
+      if (!workbenchEnabled || epoch !== workbenchEpoch || !device().online) throw fail('workbench_disabled', 409);
+      if (typeof b.capturedAt !== 'string' || !b.workbench || typeof b.workbench !== 'object' || Array.isArray(b.workbench)) throw fail('invalid_workbench');
+      captured(b.capturedAt);
+      const capturedAt = new Date(b.capturedAt).toISOString();
+      if (workbench && capturedAt < workbench.capturedAt) throw fail('invalid_snapshot');
+      const value = projectWorkbench(b.workbench);
+      const changed = !workbench || JSON.stringify(value) !== JSON.stringify(workbench.value);
+      workbench = {value, capturedAt, expiresAt: Date.now() + 60000};
+      if (changed) change('workbench');
+      send(res, 200, {ok:true}); return true;
     }
     return false;
   }
@@ -139,20 +202,26 @@ function createAppV2(ctx) {
       send(res, 200, {appToken, app:{id:app.id,name:app.name,createdAt:app.createdAt}, device:{name:options.deviceName || '彗心桌面端',online:device().online}}); return;
     }
     const app = authenticate(req); observeDevice(); cleanupDeleted();
-    if (method === 'GET' && pathname === '/remote/app/meta') {send(res, 200, meta); return;}
+    if (method === 'GET' && pathname === '/remote/app/meta') {send(res, 200, visibleMeta()); return;}
+    if (method === 'GET' && pathname === '/remote/app/workbench') {
+      send(res, 200, workbench ? {available:true, capturedAt:workbench.capturedAt, ...workbench.value} : {available:false});
+      return;
+    }
     if (method === 'GET' && pathname === '/remote/app/overview') {
       const live = index.filter(s => !s.deleted && !s.hidden), attention = [];
       for (const s of live) {
-        for (const [key, kind] of [['approvals','approval'],['inputs','input'],['interactions','interaction']]) if (s.pending?.[key]) attention.push({kind,sessionId:s.id,title:s.title,detail:'',at:s.lastActivityAt});
+        for (const [key, kind] of [['approvals','approval'],['inputs','input'],['interactions','interaction']]) if (s.pending?.[key]) attention.push({kind,sessionId:s.id,title:s.title,detail:'',at:kind === 'approval' ? s.approvalRequestedAt : s.lastActivityAt});
         if (['paused','failed'].includes(s.status)) attention.push({kind:s.status,sessionId:s.id,title:s.title,detail:'',at:s.lastActivityAt});
       }
-      send(res, 200, {device:{name:options.deviceName || '彗心桌面端',...deviceInfo(),lastSyncAt:receivedAt},running:live.filter(s => s.status === 'running').map(s => ({sessionId:s.id,engine:s.engine,startedAt:s.lastActivityAt})),queued:live.filter(s => s.status === 'queued').length,attention,serverTime:new Date().toISOString()}); return;
+      send(res, 200, {device:{name:options.deviceName || '彗心桌面端',...deviceInfo(),lastSyncAt:receivedAt},running:live.filter(s => s.status === 'running').map(s => ({sessionId:s.id,engine:s.engine,startedAt:s.runStartedAt})),queued:live.filter(s => s.status === 'queued').length,attention,serverTime:new Date().toISOString()}); return;
     }
     const url = new URL(req.url, 'http://local');
     if (method === 'GET' && pathname === '/remote/app/sessions') {
       const q = (url.searchParams.get('q') || '').toLowerCase(), status = url.searchParams.get('status'), project = url.searchParams.get('project');
       const count = limit(url.searchParams.get('limit'), 50, 200);
-      let rows = index.filter(s => !s.hidden && (!q || (s.title + ' ' + s.preview).toLowerCase().includes(q)) && (!status || s.status === status) && (!project || s.project?.id === project));
+      const spaceId = url.searchParams.get('spaceId');
+      let rows = index.filter(s => !s.hidden && (spaceId === null || s.spaceId === spaceId)
+        && (!q || (s.title + ' ' + s.preview).toLowerCase().includes(q)) && (!status || s.status === status) && (!project || s.project?.id === project));
       const compare = (a,b) => a < b ? -1 : a > b ? 1 : 0;
       rows.sort((a,b) => compare(String(b.lastActivityAt || ''),String(a.lastActivityAt || '')) || compare(a.id,b.id));
       const after = url.searchParams.get('cursor');
@@ -172,7 +241,9 @@ function createAppV2(ctx) {
       const end = before ? session.messages.findIndex(m => m.id === before) : session.messages.length;
       if (end < 0) throw fail('invalid_before');
       const start = Math.max(0, end - count);
-      send(res, 200, {session:{...summary,executionMode:session.executionMode,effort:session.effort,...(session.messagesTruncated ? {messagesTruncated:true} : {})},messages:session.messages.slice(start,end),hasMore:start > 0}); return;
+      const overrides = summary.spaceId && summary.spaceId === session.spaceId ? memberModels(session, visibleMeta()) : {};
+      send(res, 200, {session:{...summary,executionMode:session.executionMode,effort:session.effort,memberModels:overrides,
+        ...(session.messagesTruncated ? {messagesTruncated:true} : {})},messages:session.messages.slice(start,end),hasMore:start > 0}); return;
     }
     if (method === 'GET' && pathname === '/remote/app/changes') {
       const since = Number(url.searchParams.get('since') || 0), wait = Number(url.searchParams.get('wait') || 0);
@@ -190,7 +261,7 @@ function createAppV2(ctx) {
       const b = validateAppCommand(await body(req, 65536)); authenticate(req);
       const result = enqueue(b, () => {
         const summary = index.find(s => s.id === b.sessionId && !s.deleted && !s.hidden);
-        checkAppTarget(b, summary ? {...detail(b.sessionId),...summary} : null, meta);
+        checkAppTarget(b, summary ? {...detail(b.sessionId),...summary} : null, visibleMeta());
       }, app.id);
       send(res, result.status, {command:receipt(result.command)}); return;
     }
@@ -201,6 +272,6 @@ function createAppV2(ctx) {
   // A restart always starts offline, including an unclean shutdown after a persisted online event.
   if (saved.deviceOnline === true) change('device');
   function close() {if (dirtyApps) saveApps(); if(lastDevice){lastDevice=false;change('device');} for (const group of pending.values()) for (const waiter of [...group]) finishWaiter(waiter,resultChanges(waiter.since));}
-  return {appRoute,deviceRoute,change,observeDevice,close};
+  return {appRoute,deviceRoute,change,observeDevice,withdrawAppMirror,close};
 }
 module.exports = {createAppV2};

@@ -5,12 +5,15 @@ import 'protocol.dart';
 
 /// 服务器返回的错误或网络错误。
 class RemoteException implements Exception {
-  const RemoteException(this.code, {this.status, this.network = false, this.fromServer = true});
+  const RemoteException(this.code, {this.status, this.network = false, this.fromServer = true, this.tlsError = false});
   final String code;
   final int? status;
 
   /// 请求没有拿到 HTTP 响应（断网、超时、连接被重置）。
   final bool network;
+
+  /// TLS 握手/证书指纹校验失败。
+  final bool tlsError;
 
   /// 错误体里有彗心服务器自己的错误码（`{error:"x"}` 或 `{error:{code}}`）。
   /// 没有时多半是反向代理或网关返回的页面，说不清请求有没有到达彗心服务器。
@@ -30,6 +33,7 @@ class RemoteException implements Exception {
   }
 
   String get message {
+    if (tlsError) return commandErrors['tls_handshake']!;
     if (network) return '暂时连不上服务器，请检查网络后重试。';
     return commandErrors[code] ?? pairingErrors[code] ?? (status != null ? '请求失败（$status · $code）' : code);
   }
@@ -143,6 +147,9 @@ const commandTypeLabels = <String, String>{
   'respondApproval': '提交审批',
   'respondInteraction': '提交表单',
   'createSession': '新建任务',
+  'setSession': '更新会话',
+  'setMemberModel': '切换成员模型',
+  'resumeWorkflow': '恢复工作流',
 };
 
 abstract class RemoteClient {
@@ -160,8 +167,11 @@ abstract class RemoteClient {
   /// 任务详情。before 为空时取最新一页；v1 只有快照里的消息，before 总是返回空页。
   Future<SessionDetail> loadSession(String sessionId, {String? before});
 
-  /// 新建任务需要的项目、引擎和模型。v1 返回 null。
+  /// 新建任务需要的项目、引擎、模型与团队空间。v1 返回 null。
   Future<RemoteMeta?> loadMeta();
+
+  /// v2.2 只读工作台摘要（额度、定时任务、记忆、技能/MCP）。v1 返回 null。
+  Future<RemoteWorkbench?> loadWorkbench();
 
   /// 发送一条写操作。只发一次：任何失败都向上抛出，由调用方决定如何显示，绝不在这里重试。
   Future<CommandReceipt> sendCommand(CommandRequest request);

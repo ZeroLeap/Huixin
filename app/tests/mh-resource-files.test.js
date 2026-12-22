@@ -21,6 +21,7 @@ function fixture(t) {
 test("resource copies have independent scopes; compare-and-swap preserves an edited file", t => {
   const { relay, home, changes } = fixture(t);
   assert.deepEqual(relay.listMhResources({}).items, []);
+  assert.equal(fs.existsSync(path.join(home, ".huixin")), false);
   assert.equal(fs.existsSync(path.join(home, ".mh")), false);
   const draft = { scope: "user", kind: "prompts", name: "review", content: "# 审查", expectedRevision: null };
   const user = relay.writeMhResource(draft);
@@ -85,7 +86,7 @@ test("registered project aliases resolve once; role and prompt filenames can be 
   for (const [kind, name] of [["agents", "前端验收员"], ["prompts", "生成测试用例"]]) {
     const value = { scope: "project", projectId: "alias", kind, name, content: "# " + name, expectedRevision: null };
     const added = relay.writeMhResource(value);
-    assert.equal(added.item.path, path.join(fs.realpathSync(project), ".mh", kind, name + ".md"));
+    assert.equal(added.item.path, path.join(fs.realpathSync(project), ".huixin", kind, name + ".md"));
     assert.equal(relay.listMhResources({ ...value }).items[0].name, name);
     assert.equal(relay.readMhResource(value).item.content, value.content);
   }

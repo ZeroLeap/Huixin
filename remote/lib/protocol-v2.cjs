@@ -1,6 +1,7 @@
 'use strict';
 const path = require('node:path');
 const {record, fail, id, str, fields, projectSession, validateCommand, checkTarget} = require('./protocol.cjs');
+const {projectSpaces, teamBinding, memberModels, validateMemberCommand, checkMemberTarget} = require('./team-v21.cjs');
 const list = value => Array.isArray(value) ? value : [];
 const optionalString = (c, key, max) => { if (c[key] !== undefined && (typeof c[key] !== 'string' || !c[key] || c[key].length > max)) throw fail('invalid_' + key); };
 
@@ -17,9 +18,32 @@ function relativeFile(value, root) {
   if (!relative || relative.startsWith('/') || /^[A-Za-z]:/.test(relative) || relative.split('/').includes('..')) return null;
   return relative.slice(0, 1000);
 }
-function projectExecution(ex, root, preserve = false) {
+function timestamp(value) {
+  if (typeof value !== 'string' || value.length > 40 || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(value)) return null;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+}
+
+// Send the observed counts, never the native turn, project, model source or account binding.
+function projectContextUsage(value) {
+  if (!record(value)) return null;
+  const unavailable = value.unavailable === true || value.bindingConflict === true;
+  const usedTokens = !unavailable && Number.isSafeInteger(value.usedTokens) && value.usedTokens >= 0 ? value.usedTokens : null;
+  const capacityTokens = value.bindingConflict !== true && Number.isSafeInteger(value.capacityTokens) && value.capacityTokens > 0 ? value.capacityTokens : null;
+  if (!unavailable && usedTokens === null && capacityTokens === null) return null;
+  const source = ['codex_last_usage','codex_context_capacity','acp_usage_update','pi_sdk_estimate'].includes(value.source) ? value.source : null;
+  const capacitySource = ['engine_reported','source_configured','mh_fallback','model_catalog','provider_catalog','user_override'].includes(value.capacitySource) ? value.capacitySource : null;
+  return {usedTokens,capacityTokens,source,estimated:source === 'pi_sdk_estimate' || value.estimated === true,
+    capacitySource,capacityVerified:value.capacityVerified === true,observedAt:timestamp(value.observedAt),unavailable};
+}
+
+const interruptedStates = new Set(['interrupted','cancelled','canceled','aborted','stopped','shutdown']);
+function projectExecution(ex, root, preserve = false, turnStatus) {
   if (!record(ex)) return undefined;
-  const plan = list(Array.isArray(ex.plan) ? ex.plan : ex.plan?.steps).slice(0, 100).filter(record).map(p => ({step:str(p.step || p.title, 500), status:['pending','in_progress','completed'].includes(p.status) ? p.status : 'pending'}));
+  const stopped = interruptedStates.has(turnStatus) || ['failed','error'].includes(turnStatus);
+  const plan = list(Array.isArray(ex.plan) ? ex.plan : ex.plan?.steps).slice(0, 100).filter(record).map(p => ({
+    step:str(p.step || p.title, 500), status:p.status === 'completed' ? 'completed' : !stopped && p.status === 'in_progress' ? 'in_progress' : 'pending',
+  }));
   const thoughts = str(typeof ex.thoughts === 'string' ? ex.thoughts : list(ex.thoughts).map(t => typeof t === 'string' ? t : t?.text || '').join('\n\n'), 2000);
   const out = {plan, items:[], thoughts, ...(ex.itemsTruncated === true ? {itemsTruncated:true} : {}),...(ex.planTruncated === true ? {planTruncated:true} : {})};
   for (const item of list(ex.items).filter(record)) {
@@ -54,8 +78,15 @@ function projectExecution(ex, root, preserve = false) {
         diff:diff.slice(0, 6000),diffTruncated:file.diffTruncated === true || diff.length > 6000};
     }).filter(Boolean);
     const output = typeof item.output === 'string' ? item.output : '';
+    // Existing App clients only render three states. Preserve the interruption
+    // separately so older builds show neither a spinner nor a successful step.
+    const done = ['completed','succeeded','done'].includes(item.status);
+    const failed = ['failed','declined','error'].includes(item.status);
+    const interrupted = interruptedStates.has(item.status) || (failed && item.interrupted === true)
+      || (!failed && !done && interruptedStates.has(turnStatus));
     out.items.push({id:str(item.id, 160),type:['commandExecution','fileChange','mcpToolCall','webSearch','reasoning'].includes(item.type) ? item.type : 'other',
-      title:str(item.title, 500),status:['failed','declined','error'].includes(item.status) ? 'failed' : ['completed','succeeded','done'].includes(item.status) ? 'completed' : 'inProgress',
+      title:str(item.title, 500),status:done ? 'completed' : failed || interrupted || stopped ? 'failed' : 'inProgress',
+      ...(interrupted ? {interrupted:true} : {}),
       command:str(item.command, 4000),...(Number.isInteger(item.exitCode) ? {exitCode:item.exitCode} : {}),
       ...(Number.isFinite(item.durationMs) && item.durationMs >= 0 ? {durationMs:item.durationMs} : {}),
       output:output.slice(-2000),outputTruncated:item.outputTruncated === true || output.length > 2000,files});
@@ -71,17 +102,36 @@ function projectSessionV2(s, preserveGeneration = false, options = {}) {
   const safe = [];
   for (let offset = 0; offset < messages.length; offset += 80) {
     const chunk = messages.slice(offset, offset + 80);
-    safe.push(...projectSession({...s, messages:chunk, generation:base.generation}, true).messages.map((m, i) => ({...m,
-      ...(m.role === 'agent' && record(chunk[i].execution) ? {execution:projectExecution(chunk[i].execution, options.projectRoot, preserveGeneration)} : {})})));
+    safe.push(...projectSession({...s, messages:chunk, generation:base.generation}, true).messages.map((m, i) => {
+      if (m.role !== 'agent') return m;
+      const source = chunk[i], contextUsage = projectContextUsage(source.contextUsage);
+      const startedAt = timestamp(source.startedAt);
+      if (startedAt) m.startedAt = startedAt;
+      if (contextUsage) m.contextUsage = contextUsage;
+      if (m.approvals.length) {
+        const times = new Map(list(source.approvals).slice(-20).map(c => [c.id, timestamp(c.approvalRequestedAt)]));
+        for (const card of m.approvals) card.approvalRequestedAt = times.get(card.id);
+      }
+      if (record(source.execution)) m.execution = projectExecution(source.execution, options.projectRoot, preserveGeneration, m.status);
+      return m;
+    }));
   }
-  return {...projectIndex({...s, generation:base.generation}), executionMode:str(s.executionMode, 40), effort:str(s.effort, 80), messages:safe,...(s.messagesTruncated === true ? {messagesTruncated:true} : {})};
+  const index = projectIndex({...s, generation:base.generation}, options);
+  return {...index, ...(index.spaceId ? {memberModels:memberModels(s, options)} : {}),
+    executionMode:str(s.executionMode, 40), effort:str(s.effort, 80), messages:safe,...(s.messagesTruncated === true ? {messagesTruncated:true} : {})};
 }
-function projectIndex(s) {
+function projectIndex(s, options = {}) {
   if (!record(s) || !id(s.id)) throw fail('invalid_session');
   const messages = list(s.messages), last = [...messages].reverse().find(m => m?.role === 'agent');
   const pending = {approvals:0, inputs:0, interactions:0};
+  let approvalRequestedAt = timestamp(s.approvalRequestedAt);
   for (const m of messages) {
-    pending.approvals += list(m?.approvals).filter(c => c?.status === 'pending').length;
+    for (const c of list(m?.approvals)) {
+      if (c?.status !== 'pending') continue;
+      pending.approvals++;
+      const at = timestamp(c.approvalRequestedAt);
+      if (at && (!approvalRequestedAt || at < approvalRequestedAt)) approvalRequestedAt = at;
+    }
     pending.inputs += list(m?.userInputs).filter(c => c?.status === 'pending').length;
     pending.interactions += list(m?.interactionRequests).filter(c => c?.status === 'pending').length;
   }
@@ -91,28 +141,54 @@ function projectIndex(s) {
     : s.status === 'queued' || s.taskStatus === 'queued' ? 'queued'
     : s.status === 'paused' || s.workflowStatus === 'paused' ? 'paused'
     : last?.error || ['error','failed'].includes(last?.status) || s.status === 'failed' ? 'failed' : 'idle';
-  if (!messages.length && ['waiting','running','queued','paused','failed','idle'].includes(s.status)) status = s.status;
+  // An empty session can already have a running task before its first agent
+  // message. Don't overwrite that live task with an older idle index value.
+  if (!messages.length && status === 'idle' && s.status === 'waiting') status = s.status;
+  const agentStartedAt = ['running','streaming','stopping'].includes(last?.status) ? timestamp(last.startedAt) : null;
+  const runStartedAt = ['running','waiting'].includes(status) ? timestamp(s.runStartedAt) || agentStartedAt : null;
   const project = record(s.project) && id(s.project.id) ? {id:s.project.id,label:str(s.project.label, 200)} : null;
   const preview = str(last?.text ?? s.preview, 16000).replace(/!?(?:\[([^\]]*)\])\([^)]*\)/g, '$1').replace(/<[^>]*>/g, '').replace(/[`*_~#>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 140);
   return {id:s.id,title:str(s.title, 200),project,engine:str(s.engine, 50),model:str(s.model, 200),status,
+    ...teamBinding(s, options),
     parentSessionId:id(s.parentSessionId) ? s.parentSessionId : null,workflowId:id(s.workflowId) ? s.workflowId : null,pinned:s.pinned === true,
     updatedAt:str(s.updatedAt, 50),lastActivityAt:str(s.lastActivityAt || s.updatedAt || s.createdAt, 50),
+    runStartedAt,approvalRequestedAt:pending.approvals ? approvalRequestedAt : null,
     rev:Number.isSafeInteger(s.rev) && s.rev >= 0 ? s.rev : 0,preview,pending,
     generation:id(s.generation) ? s.generation : projectSession(s).generation,
     ...(s.deleted === true ? {deleted:true} : {})};
 }
+function projectModel(m) {
+  if (typeof m === 'string') return {id:m, name:m, efforts:[]};
+  const efforts = [m.efforts, m.supportedEfforts, m.reasoningEfforts].find(v => Array.isArray(v) && v.length) || [];
+  return {id:m.id, name:str(m.name || m.label || m.id, 200),
+    efforts:efforts.map(v => typeof v === 'string' ? v : v?.id).filter(v => typeof v === 'string' && v.length > 0 && v.length <= 80).slice(0, 20)};
+}
 function projectMeta(meta) {
   meta = record(meta) ? meta : {};
   const defaults = record(meta.defaults) ? meta.defaults : {};
-  return {projects:list(meta.projects).filter(p => id(p?.id)).slice(0, 1000).map(p => ({id:p.id,label:str(p.label, 200)})),
+  const projected = {projects:list(meta.projects).filter(p => id(p?.id)).slice(0, 1000).map(p => ({id:p.id,label:str(p.label, 200)})),
     engines:list(meta.engines).filter(e => id(e?.id)).slice(0, 100).map(e => ({id:e.id,name:str(e.name || e.label || e.id, 100),available:e.available === true,
-      models:list(e.models).filter(m => {const value=typeof m==='string'?m:m?.id;return typeof value==='string'&&value.length>0&&value.length<=200;}).slice(0, 1000).map(m => typeof m === 'string' ? {id:m,name:m,efforts:[]} : ({id:str(m.id,200),name:str(m.name || m.label || m.id,200),efforts:list(m.efforts || m.reasoningEfforts).filter(v => typeof v === 'string').slice(0,20).map(v => str(v,80))}))})),
+      models:list(e.models).filter(m => {const value=typeof m==='string'?m:m?.id;return typeof value==='string'&&value.length>0&&value.length<=200;}).slice(0, 1000).map(projectModel)})),
+    spaces:[],
     defaults:{engine:str(defaults.engine, 50),model:str(defaults.model, 200),effort:str(defaults.effort, 80),executionMode:['read-only','project','full'].includes(defaults.executionMode) ? defaults.executionMode : 'read-only'},
     teams:list(meta.teams).filter(t => id(t?.id)).slice(0, 100).map(t => ({id:t.id,name:str(t.name, 200),steps:list(t.steps).slice(0,100).map(step => ({engine:str(step?.engine,50),role:str(step?.role,200)}))}))};
+  // Keep the established 1 MiB meta limit, including the optional workbench
+  // envelope. Omit whole spaces so an incomplete roster cannot be edited.
+  if (meta.spacesTruncated === true || list(meta.spaces).length > 200) projected.spacesTruncated = true;
+  if (list(meta.spaces).length) {
+    let bytes = Buffer.byteLength(JSON.stringify(projected)) + 80;
+    for (const space of projectSpaces(meta.spaces)) {
+      bytes += Buffer.byteLength(JSON.stringify(space)) + 1;
+      if (bytes > 1048576) { projected.spacesTruncated = true; break; }
+      projected.spaces.push(space);
+    }
+  }
+  return projected;
 }
 function validateAppCommand(c) {
   if (!record(c)) throw fail('invalid_command');
   const extra = {send:['text','engine','model','effort'],stop:[],respondApproval:['requestId','optionId','decision'],respondInteraction:['requestId','action','content'],
+    setMemberModel:['spaceId','spaceRevision','expectedRev','memberId','model','effort'],
     createSession:['projectId','engine','model','effort','executionMode','text','title'],steer:['text'],setSession:['title','pinned','archived'],resumeWorkflow:['workflowId']};
   if (!Object.hasOwn(extra, c.type)) throw fail('invalid_command');
   fields(c, ['clientRequestId','type',...(c.type === 'createSession' ? [] : ['sessionId','generation']),...extra[c.type]]);
@@ -126,6 +202,8 @@ function validateAppCommand(c) {
     if (c.executionMode === 'full') throw fail('full_access_desktop_only',403);
     if (!['read-only','project'].includes(c.executionMode)) throw fail('invalid_executionMode');
     optionalString(c,'title',200);
+  } else if (c.type === 'setMemberModel') {
+    validateMemberCommand(c);
   } else if (c.type === 'setSession') {
     optionalString(c,'title',200);
     for (const key of ['pinned','archived']) if (c[key] !== undefined && typeof c[key] !== 'boolean') throw fail('invalid_' + key);
@@ -145,6 +223,7 @@ function checkAppTarget(c, s, meta) {
     return;
   }
   checkTarget(c,s);
+  if (c.type === 'setMemberModel') return checkMemberTarget(c, s, meta);
   if (c.type === 'resumeWorkflow' && s.workflowId !== c.workflowId) throw fail('workflow_not_shared',403);
 }
 module.exports = {projectSessionV2, projectIndex, projectMeta, validateAppCommand, checkAppTarget};

@@ -905,3 +905,92 @@ test('Voice error without barHostEl falls back to actionable toast instead of si
   toasts[0].opts.action.run();
   assert.deepEqual(env.navigated, ['#/settings/voice']);
 });
+
+test('Incomplete managed voice plugin shows one-click repair download in both composer bar and settings UI', async (t) => {
+  let installCalls = 0;
+  const partialStatus = {
+    installed: false,
+    managedInstalled: true,
+    managedIncomplete: true,
+    usingCustomPaths: false,
+    platformSupported: true,
+    runtimeInstalled: false,
+    modelInstalled: true,
+    diskBytes: 246492205,
+    installDir: 'H:\\HuixinData\\data\\voice\\sherpa-paraformer',
+    running: false,
+    installJob: null,
+    lastError: ''
+  };
+  const fakeApi = {
+    voice: {
+      getConfig: async () => ({
+        ok: true,
+        config: {
+          enabled: true,
+          provider: 'sherpa-paraformer',
+          triggerMode: 'toggle',
+          shortcut: 'Alt+V',
+          local: { mirror: 'auto', numThreads: 2, idleShutdownMinutes: 10, customBinaryPath: '', customModelDir: '' },
+          openai: { preset: 'siliconflow', baseUrl: '', model: '' }
+        },
+        localStatus: partialStatus
+      }),
+      localInstall: async () => {
+        installCalls++;
+        return {
+          ok: true,
+          localStatus: {
+            ...partialStatus,
+            installJob: {
+              state: 'downloading',
+              stageLabel: '补齐下载 sherpa-onnx v2.0.4 运行库',
+              percent: 42,
+              downloadedBytes: 13600000,
+              totalBytes: 32427158
+            }
+          }
+        };
+      },
+      localStatus: async () => ({ ok: true, localStatus: partialStatus })
+    }
+  };
+
+  // 1. Composer mic click enters install-needed with 一键修复下载 (~31 MB) instead of dead-end error
+  const env = loadVoiceScripts({ api: fakeApi });
+  const slot = new env.FakeElement('span');
+  const barHost = new env.FakeElement('div');
+  const input = new env.FakeElement('textarea');
+  const ctrl = env.MH.voiceInput.mount({ slotEl: slot, barHostEl: barHost, input });
+  t.after(() => ctrl.destroy());
+
+  await ctrl.start();
+  assert.equal(ctrl.getPhase(), 'install-needed');
+  assert.match(barHost.children[0].innerHTML, /一键修复下载/);
+  assert.match(barHost.children[0].innerHTML, /约 31 MB/);
+
+  // 2. Settings UI shows 文件不完整 badge, missing runtime hint, and 一键修复下载（约 31 MB） button
+  const settings = env.MH.createVoiceSettingsUI();
+  const root = new env.FakeElement('section');
+  root.setAttribute('data-voice-settings-root', '');
+  const dyn = new env.FakeElement('div');
+  dyn.setAttribute('data-vs-dynamic', '');
+  root.appendChild(dyn);
+  root.matches = (sel) => sel === '[data-voice-settings-root]';
+  root.querySelector = (sel) => (sel === '[data-vs-dynamic]' ? dyn : null);
+  const unmount = settings.mount(root);
+  t.after(() => unmount());
+  await new Promise((r) => setTimeout(r, 20));
+
+  assert.match(dyn.innerHTML, /文件不完整/);
+  assert.match(dyn.innerHTML, /data-vs-act="local-install"/);
+  assert.match(dyn.innerHTML, /一键修复下载（约 31 MB）/);
+  assert.match(dyn.innerHTML, /onnxruntime\.dll/);
+
+  // 3. Triggering repair updates UI into live progress bar
+  await env.MH.voiceInput.triggerLocalInstall('auto');
+  assert.equal(installCalls, 1);
+  assert.match(dyn.innerHTML, /vs-progress-wrap/);
+  assert.match(dyn.innerHTML, /42%/);
+  assert.match(barHost.children[0].innerHTML, /42%/);
+});

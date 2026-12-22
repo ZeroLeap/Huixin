@@ -166,17 +166,103 @@
   };
 
   /* ---------- 彗心蜂群（Swarm）金曜石晶翅蜜蜂动态徽标与统一成员状态图形 ---------- */
+  const SWARM_ART_READY = new Set();
+  const SWARM_ART_FAILED = new Set();
+  const SWARM_ART_POOL = [];
+  const SWARM_FALLBACK_BEE =
+    '<g class="sw-mark-fallback">' +
+    '<path d="M26 28.5C15.5 20.5 8.5 24 10 32.2c1.2 6 8.8 7.6 15.8 3.6M38 28.5c10.5-8 17.5-4.5 16 3.7-1.2 6-8.8 7.6-15.8 3.6" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<ellipse cx="32" cy="39.5" rx="9.2" ry="13.5" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="2.4"/>' +
+    '<path d="M23.5 36.2h17M24.8 43.2h14.4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>' +
+    '<circle cx="32" cy="20.5" r="5.6" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="2.4"/>' +
+    '<path d="M28.6 15.6L24.5 10.6M35.4 15.6l4.1-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>' +
+    '</g>';
+
+  function markSwarmHubReady(img) {
+    const src = img && img.getAttribute('src');
+    if (src && img.naturalWidth > 0) SWARM_ART_READY.add(src);
+    const hub = img && img.closest && img.closest('.sw-hub-ic');
+    if (!hub || !(img && img.naturalWidth > 0)) return;
+    const isAnim = img.classList && img.classList.contains('sw-mark-anim');
+    const isStatic = img.classList && img.classList.contains('sw-mark-static');
+    if (isAnim || (isStatic && (hub.classList.contains('is-art-anim-failed') || getComputedStyle(img).display !== 'none'))) {
+      hub.classList.add('is-art-ready');
+      if (isAnim) hub.classList.remove('is-art-anim-failed');
+      if (isStatic) hub.classList.remove('is-art-static-failed');
+    }
+  }
+
+  function markSwarmHubError(img) {
+    const src = img && img.getAttribute('src');
+    if (src) SWARM_ART_FAILED.add(src);
+    const hub = img && img.closest && img.closest('.sw-hub-ic');
+    if (!hub) return;
+    if (img.classList && img.classList.contains('sw-mark-anim')) {
+      hub.classList.add('is-art-anim-failed');
+      const staticImg = hub.querySelector('img.sw-mark-static');
+      if (staticImg && staticImg.complete && staticImg.naturalWidth > 0) {
+        hub.classList.add('is-art-ready');
+      } else {
+        hub.classList.remove('is-art-ready');
+      }
+    } else if (img.classList && img.classList.contains('sw-mark-static')) {
+      hub.classList.add('is-art-static-failed');
+      if (hub.classList.contains('is-art-anim-failed')) hub.classList.remove('is-art-ready');
+    }
+  }
+
+  (function prewarmSwarmArt() {
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('load', (ev) => {
+        const t = ev && ev.target;
+        if (t && t.tagName === 'IMG' && t.classList && t.classList.contains('sw-mark-art')) markSwarmHubReady(t);
+      }, true);
+      document.addEventListener('error', (ev) => {
+        const t = ev && ev.target;
+        if (t && t.tagName === 'IMG' && t.classList && t.classList.contains('sw-mark-art')) markSwarmHubError(t);
+      }, true);
+    }
+    if (typeof Image !== 'function') return;
+    for (const url of ['assets/swarm-mark-live.webp', 'assets/swarm-mark-idle.webp', 'assets/swarm-mark.png']) {
+      try {
+        const im = new Image();
+        im.decoding = 'sync';
+        im.onload = () => {
+          if (im.naturalWidth > 0) {
+            SWARM_ART_READY.add(url);
+            SWARM_ART_FAILED.delete(url);
+            if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') {
+              document.querySelectorAll('.sw-hub-ic img.sw-mark-art[src="' + url + '"]').forEach((node) => markSwarmHubReady(node));
+            }
+          }
+        };
+        im.onerror = () => { SWARM_ART_FAILED.add(url); };
+        im.src = url;
+        SWARM_ART_POOL.push(im);
+      } catch (_) {}
+    }
+  })();
+
   MH.swarmMark = function (active, size) {
     const s = size || 22;
     const animSrc = active ? 'assets/swarm-mark-live.webp' : 'assets/swarm-mark-idle.webp';
-    return '<span class="sw-hub-ic' + (active ? ' is-live is-running' : ' is-settled') + '" style="--sw-sz:' + s + 'px" aria-hidden="true">' +
-      '<img class="sw-mark-art sw-mark-anim" src="' + animSrc + '" alt="" draggable="false" decoding="async">' +
-      '<img class="sw-mark-art sw-mark-static" src="assets/swarm-mark.png" alt="" draggable="false" decoding="async">' +
+    const staticSrc = 'assets/swarm-mark.png';
+    const animFailed = SWARM_ART_FAILED.has(animSrc) && !SWARM_ART_READY.has(animSrc);
+    const staticFailed = SWARM_ART_FAILED.has(staticSrc) && !SWARM_ART_READY.has(staticSrc);
+    const ready = SWARM_ART_READY.has(animSrc) || (animFailed && SWARM_ART_READY.has(staticSrc));
+    return '<span class="sw-hub-ic' + (active ? ' is-live is-running' : ' is-settled') +
+      (ready ? ' is-art-ready' : '') +
+      (animFailed ? ' is-art-anim-failed' : '') +
+      (staticFailed ? ' is-art-static-failed' : '') +
+      '" style="--sw-sz:' + s + 'px" aria-hidden="true">' +
+      '<img class="sw-mark-art sw-mark-anim" src="' + animSrc + '" alt="" draggable="false" loading="eager" decoding="sync">' +
+      '<img class="sw-mark-art sw-mark-static" src="' + staticSrc + '" alt="" draggable="false" loading="eager" decoding="sync">' +
       '<svg class="sw-mark-fx" viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">' +
+      SWARM_FALLBACK_BEE +
       (active
         ? '<g class="sw-orbit-group">' +
-          '<path class="sw-orbit-arc" d="M40 1.8a31 31 0 0 1 21.8 20.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" opacity=".26"/>' +
-          '<path class="sw-orbit-arc" d="M24 62.2a31 31 0 0 1-21.8-20.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" opacity=".16"/>' +
+          '<path class="sw-orbit-arc" d="M40 1.8a31 31 0 0 1 21.8 20.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" opacity=".24"/>' +
+          '<path class="sw-orbit-arc" d="M24 62.2a31 31 0 0 1-21.8-20.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" opacity=".14"/>' +
           '</g>'
         : '') +
       '</svg></span>';

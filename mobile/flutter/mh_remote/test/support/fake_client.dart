@@ -7,11 +7,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:mh_remote/core/models.dart';
 import 'package:mh_remote/core/protocol.dart';
+import 'package:mh_remote/core/qr_scanner.dart';
 import 'package:mh_remote/core/remote_client.dart';
 import 'package:mh_remote/state/providers.dart';
 import 'package:mh_remote/state/storage.dart';
 
 import 'fixtures.dart';
+
+class FakeQrScanner extends QrScanner {
+  const FakeQrScanner({this.result, this.error, this.isSupported = true});
+  final String? result;
+  final QrScanException? error;
+  final bool isSupported;
+  @override
+  bool get supported => isSupported;
+  @override
+  Future<String?> scan() async {
+    if (error != null) throw error!;
+    return result;
+  }
+}
 
 class MemoryStore implements KeyValueStore {
   MemoryStore([Map<String, String>? initial]) : values = {...?initial};
@@ -28,6 +43,7 @@ class FakeClient extends RemoteClient {
     WorkspaceData? workspace,
     Map<String, SessionDetail>? sessions,
     this.meta,
+    this.workbench,
     this.onCommand,
   })  : workspace = workspace ?? fixtureWorkspace(mode),
         sessions = sessions ?? fixtureSessions();
@@ -40,6 +56,7 @@ class FakeClient extends RemoteClient {
   WorkspaceData workspace;
   Map<String, SessionDetail> sessions;
   RemoteMeta? meta;
+  RemoteWorkbench? workbench;
 
   /// 自定义指令处理；默认返回 queued 回执。
   Future<CommandReceipt> Function(CommandRequest)? onCommand;
@@ -64,6 +81,9 @@ class FakeClient extends RemoteClient {
 
   @override
   Future<RemoteMeta?> loadMeta() async => mode == ProtocolMode.v2 ? (meta ?? fixtureMeta) : null;
+
+  @override
+  Future<RemoteWorkbench?> loadWorkbench() async => mode == ProtocolMode.v2 ? (workbench ?? fixtureWorkbench) : null;
 
   @override
   Future<CommandReceipt> sendCommand(CommandRequest request) async {
@@ -107,19 +127,34 @@ class FakeGateway extends RemoteGateway {
   final ProtocolMode? probeResult;
   final RemoteException? pairError;
   final pairedCodes = <String>[];
+  final pairedFingerprints = <String?>[];
+  final probedFingerprints = <String?>[];
+  final restoredFingerprints = <String?>[];
 
   @override
-  Future<ProtocolMode> probe(Uri server) async => probeResult ?? client.mode;
+  Future<ProtocolMode> probe(Uri server, {String? fingerprint256}) async {
+    probedFingerprints.add(fingerprint256);
+    return probeResult ?? client.mode;
+  }
 
   @override
-  Future<({RemoteClient client, String? token})> pair(Uri server, ProtocolMode mode, String code) async {
+  Future<({RemoteClient client, String? token})> pair(
+    Uri server,
+    ProtocolMode mode,
+    String code, {
+    String? fingerprint256,
+  }) async {
     pairedCodes.add(code);
+    pairedFingerprints.add(fingerprint256);
     if (pairError != null) throw pairError!;
     return (client: client as RemoteClient, token: mode == ProtocolMode.v2 ? 'mha_${'A' * 43}' : null);
   }
 
   @override
-  RemoteClient restoreV2(Uri server, String token) => client;
+  RemoteClient restoreV2(Uri server, String token, {String? fingerprint256}) {
+    restoredFingerprints.add(fingerprint256);
+    return client;
+  }
 }
 
 /// 存储里的令牌记录（与签发它的服务器 origin 绑定）。

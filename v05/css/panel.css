@@ -265,7 +265,6 @@
 }
 .modal.pf-video-modal .btn-plain:hover { background: rgba(255, 255, 255, 0.18); color: #ffffff; }
 .pv-stage.is-video .pn-empty { margin: auto; padding: 24px 16px; }
-.pv-stage.is-video + .pv-foot { flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; padding: 4px 8px 4px 14px; }
 .pv-foot-acts { display: inline-flex; align-items: center; gap: 2px; flex-wrap: wrap; margin-left: auto; }
 .pv-stage.is-msg > .pn-loading { position: absolute; inset: 0; padding: 0; }
 .pv-msg {

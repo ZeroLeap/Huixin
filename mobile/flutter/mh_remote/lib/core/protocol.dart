@@ -1,6 +1,8 @@
 // 与服务器协议有关的纯逻辑：探测、配对码、地址校验、新鲜度、表单子集、回执状态。
 // 这些规则照抄 remote/web/app.js 与 remote/lib/protocol.cjs，单元测试见 test/protocol_test.dart。
 
+import 'dart:convert';
+
 import 'models.dart';
 
 // ---------------- 协议探测 ----------------
@@ -40,6 +42,78 @@ String normalizePairingInput(String raw) {
 
 bool isValidPairingCode(String code) =>
     RegExp(r'^[A-HJ-NP-Z2-9]{10}$').hasMatch(code);
+
+final _fp256Pattern = RegExp(r'^(?:[A-F0-9]{2}:){31}[A-F0-9]{2}$');
+
+/// 校验证书 SHA-256 指纹（大写十六进制，冒号分隔 32 字节），与 remote/CONTRACT.md 一致。
+bool isValidFingerprint256(String? value) =>
+    value != null && _fp256Pattern.hasMatch(value);
+
+String shortFingerprint(String fp) =>
+    fp.length < 24 ? fp : '${fp.substring(0, 17)} … ${fp.substring(fp.length - 17)}';
+
+/// 判断是否为 RFC1918 私网 IPv4 地址（10.x / 172.16-31.x / 192.168.x）。
+bool isPrivateLanHost(String host) {
+  final m = RegExp(r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$').firstMatch(host);
+  if (m == null) return false;
+  final a = int.parse(m.group(1)!), b = int.parse(m.group(2)!), c = int.parse(m.group(3)!), d = int.parse(m.group(4)!);
+  if (a > 255 || b > 255 || c > 255 || d > 255) return false;
+  return a == 10 || (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168);
+}
+
+class PairingQrPayload {
+  const PairingQrPayload({required this.v, required this.url, required this.code, this.fingerprint256});
+  final int v;
+  final Uri url;
+  final String code;
+  final String? fingerprint256;
+  bool get isLanPinned => fingerprint256 != null;
+}
+
+class PairingQrError implements Exception {
+  const PairingQrError(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+
+/// 解析桌面端生成的配对二维码 JSON：`{v:2, url, code, fingerprint256?}`。
+/// 严格校验版本、HTTPS origin、10 位配对码和可选证书 SHA-256 指纹。
+PairingQrPayload parsePairingQr(String raw, {required bool allowInsecureLocal}) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) throw const PairingQrError('二维码内容为空');
+  Object? decoded;
+  try {
+    decoded = jsonDecode(trimmed);
+  } on FormatException {
+    throw const PairingQrError('不是有效的彗心配对二维码');
+  }
+  if (decoded is! Map) throw const PairingQrError('不是有效的彗心配对二维码');
+  if (decoded['v'] != 2) throw const PairingQrError('不支持的配对二维码版本，请更新桌面端或手机端');
+  final rawUrl = decoded['url'];
+  if (rawUrl is! String || rawUrl.trim().isEmpty) throw const PairingQrError('二维码缺少服务器地址');
+  Uri server;
+  try {
+    server = normalizeServerUrl(rawUrl, allowInsecureLocal: allowInsecureLocal);
+  } on ServerUrlError catch (e) {
+    throw PairingQrError(e.message);
+  }
+  final rawCode = decoded['code'];
+  final code = rawCode is String ? rawCode.trim().toUpperCase() : '';
+  if (!isValidPairingCode(code)) throw const PairingQrError('二维码里的配对码格式无效');
+  String? fp;
+  if (decoded.containsKey('fingerprint256') && decoded['fingerprint256'] != null) {
+    final v = decoded['fingerprint256'];
+    if (v is! String || !isValidFingerprint256(v)) {
+      throw const PairingQrError('二维码里的证书指纹格式无效，拒绝连接');
+    }
+    if (server.scheme != 'https') {
+      throw const PairingQrError('带证书指纹的局域网直连必须使用 https:// 地址');
+    }
+    fp = v;
+  }
+  return PairingQrPayload(v: 2, url: server, code: code, fingerprint256: fp);
+}
 
 // ---------------- 服务器地址 ----------------
 
@@ -310,7 +384,51 @@ const commandErrors = <String, String>{
   'steer_rejected': '本轮未受理插话，请核对会话。',
   'steer_delivery_unknown': '插话受理结果待核对，请勿重复发送。',
   'invalid_text': '内容为空或过长。',
+  'space_not_shared': '当前团队未在共享范围内，请先在电脑端确认共享配置。',
+  'member_not_shared': '无法修改该成员配置（成员单聊仅允许修改本人）。',
+  'invalid_member_target': '仅支持在团队父会话或成员单聊中调整成员模型。',
+  'stale_revision': '会话状态已更新，正在刷新后可重试。',
+  'stale_space_revision': '团队成员配置在电脑端已更新，已为你刷新最新目录。',
+  'unknown_model': '该智能体当前不可用这个模型，请刷新目录后重选。',
+  'unsupported_effort': '所选模型不支持该思考强度。',
+  'tls_handshake': '证书指纹不匹配（局域网临时证书可能已轮换），请重新扫码配对。',
 };
+
+const spaceModeLabels = <String, String>{
+  'lead': '主控协调',
+  'relay': '接力协作',
+  'mention': '点名指派',
+  'free': '自由协同',
+};
+
+String spaceModeLabel(String? mode) => spaceModeLabels[mode] ?? '团队协同';
+
+/// 真实运行时长 / 审批等待时长。缺失起算时间返回 null，绝不用 lastActivityAt 伪造。
+String? formatElapsed(DateTime? since, DateTime now) {
+  if (since == null) return null;
+  final secs = now.difference(since).inSeconds;
+  if (secs < 0) return '0 秒';
+  if (secs < 60) return '$secs 秒';
+  final mins = secs ~/ 60;
+  final remSec = secs % 60;
+  if (mins < 60) return remSec == 0 ? '$mins 分' : '$mins 分 $remSec 秒';
+  final hours = mins ~/ 60;
+  final remMin = mins % 60;
+  return remMin == 0 ? '$hours 小时' : '$hours 小时 $remMin 分';
+}
+
+/// 格式化 token 数量：0 是有效读数。
+String formatTokens(int n) {
+  if (n >= 1000000) {
+    final v = n / 1000000;
+    return v >= 10 ? '${v.toStringAsFixed(0)}M' : '${v.toStringAsFixed(1)}M';
+  }
+  if (n >= 1000) {
+    final v = n / 1000;
+    return v >= 100 ? '${v.toStringAsFixed(0)}K' : '${v.toStringAsFixed(1)}K';
+  }
+  return '$n';
+}
 
 /// 相对时间：刚刚、3 分钟前、今天 14:20、昨天、10月13日。
 String relativeTime(DateTime? t, DateTime now) {

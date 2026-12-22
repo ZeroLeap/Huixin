@@ -12,6 +12,17 @@ const { isWorkbenchRoute, serveWorkbenchRoute } = require("./workbench-http");
 const { isExtensionRoute, serveExtensionRoute } = require("./extensions-http");
 const { createExtensionsHost } = require("./extensions-host");
 const { createReleaseChecker } = require("./release-check");
+const { createPluginMarket } = require("./plugin-market");
+const { createLibraryWatcher } = require("./library-watcher");
+const { isValidIntelligentUiMode } = require("./intelligent-ui-prompt");
+const {
+  defaultAppDataDirectory,
+  storageConfigPath,
+  defaultStandaloneDataRoot,
+  inspectStorageUsage,
+  cleanupStorage,
+  relocateDataRoot,
+} = require("./storage-manager");
 
 const fs = require("fs");
 const http = require("http");
@@ -92,7 +103,7 @@ function readAppPackageVersion() {
       }
     } catch (_) {}
   }
-  return "0.5.2";
+  return "0.6.0";
 }
 const APP_PACKAGE_VERSION = readAppPackageVersion();
 
@@ -940,6 +951,38 @@ function assertSessionTarget(relay, sessionId, body) {
   if (Object.hasOwn(body, "expectedEngine") && body.expectedEngine !== session.engine) reject(409, "引擎已切换，请刷新后重新操作");
 }
 
+// A turn generation does not cover the team definition or member overrides.
+// Keep this check and patchSession in the same synchronous dispatch.
+function assertMemberModelTarget(relay, sessionId, body) {
+  const guard = body.expectedMemberModel;
+  const object = v => v && typeof v === "object" && !Array.isArray(v);
+  const reject = (statusCode, message) => { throw Object.assign(new Error(message), { statusCode }); };
+  const keys = object(body.memberModels) ? Object.keys(body.memberModels) : [];
+  const mid = keys[0], spec = body.memberModels?.[mid];
+  if (!object(guard) || Object.keys(body).length !== 2 || keys.length !== 1 || !/^m_[a-z0-9]{6,24}$/.test(mid)
+      || !object(spec) || Object.keys(spec).some(key => !["model", "effort"].includes(key))
+      || typeof spec.model !== "string" || !spec.model.trim() || spec.model.length > 200
+      || (spec.effort != null && (typeof spec.effort !== "string" || !spec.effort.trim() || spec.effort.length > 80))
+      || !Number.isSafeInteger(guard.expectedRev) || !Number.isSafeInteger(guard.spaceRevision)
+      || typeof guard.spaceId !== "string" || !guard.spaceId.startsWith("sp_")) reject(400, "invalid_member_guard");
+  const session = relay.getSession(sessionId);
+  const state = relay.store.state;
+  const space = state.spaces?.[guard.spaceId];
+  const member = space?.members?.find(m => m.id === mid);
+  if (session.archived || session.parentSessionId || session.groupLane || session.workflowId || session.managedOrigin
+      || (session.memberId && session.memberId !== mid) || session.spaceId !== guard.spaceId
+      || !member || member.engine !== guard.engine) reject(403, "invalid_member_target");
+  if (space.revision !== guard.spaceRevision || (session.rev ?? 0) !== guard.expectedRev
+      || remoteSessionSummary(session).generation !== guard.generation) reject(409, "stale_member_target");
+  const laneId = session.groupLanes?.[mid];
+  if (laneId) {
+    const lane = state.sessions[laneId];
+    if (!lane || lane.id !== laneId || lane.parentSessionId !== sessionId || lane.groupLane?.parentSessionId !== sessionId
+        || lane.groupLane.memberId !== mid || lane.memberId !== mid || lane.spaceId !== session.spaceId
+        || lane.project !== session.project || lane.engine !== member.engine) reject(409, "stale_member_lane");
+  }
+}
+
 function isAsyncFlag(value) {
   return value === true || value === "true" || value === 1 || value === "1";
 }
@@ -1086,6 +1129,10 @@ async function handleServiceRoutes(req, res, url, method, pathname, relay, openS
         sendJson(res, 400, { error: "dismissedReleaseTag 必须是有效的版本标签或空字符串" });
         return true;
       }
+    }
+    if (body && Object.prototype.hasOwnProperty.call(body, "intelligentUiMode") && !isValidIntelligentUiMode(body.intelligentUiMode)) {
+      sendJson(res, 400, { error: "intelligentUiMode 必须是 auto、on_demand 或 plain" });
+      return true;
     }
     const updated = relay.patchSettings(body);
     if (hasAgyOAuthToggle && updated?.antigravityOAuthExperimentalEnabled !== true) {
@@ -1997,18 +2044,72 @@ function createAppServer(options) {
     });
     return releaseChecker;
   }
+  function resolveStorageContext() {
+    const dataDir = relay?.store?.dataDir ? path.resolve(relay.store.dataDir) : null;
+    const currentDataRoot = dataDir
+      ? (path.basename(dataDir).toLowerCase() === "data" ? path.dirname(dataDir) : dataDir)
+      : null;
+    const localAppData = opts.storageLocalAppData || defaultAppDataDirectory();
+    const configPath = opts.storageConfigPath || storageConfigPath(localAppData);
+    const defaultDataRoot = opts.defaultDataRoot || defaultStandaloneDataRoot(localAppData);
+    const appRoot = opts.appRoot || (publicDir ? path.resolve(publicDir, "..") : path.resolve(__dirname, "../.."));
+    return { dataDir, currentDataRoot, configPath, defaultDataRoot, appRoot };
+  }
   if (relay && !relay._backendServices) attachBackendServices(relay, opts.services || {});
+  if (relay && typeof relay === "object") {
+    relay._getExtensionsHost = getExtensionsHost;
+    if (opts.marketOptions) relay._marketOptions = opts.marketOptions;
+  }
+  let fallbackMarket = null;
+  let fallbackWatcher = null;
+  function getFallbackMarket() {
+    return fallbackMarket ||= createPluginMarket(opts.marketOptions || {});
+  }
+  function getFallbackWatcher() {
+    return fallbackWatcher ||= createLibraryWatcher({
+      relay,
+      options: () => ({ ...(opts.services || {}), ...(relay?._libraryOptions || {}) }),
+      minIntervalMs: opts.libraryWatchMinIntervalMs ?? 10000,
+    });
+  }
+  function fallbackMarketOptions() {
+    return {
+      ...(relay?._libraryOptions?.libraryHome ? { libraryHome: relay._libraryOptions.libraryHome } : {}),
+      ...(opts.marketOptions || {}),
+    };
+  }
+  function callMarketCatalog(params) {
+    if (typeof relay?.getMarketCatalog === "function") return relay.getMarketCatalog(params);
+    return getFallbackMarket().getCatalog({ ...params, relay, extensionsHost: getExtensionsHost(), options: fallbackMarketOptions() });
+  }
+  function callMarketInstall(params) {
+    if (typeof relay?.installMarketItem === "function") return relay.installMarketItem(params);
+    return getFallbackMarket().installItem({ ...params, relay, extensionsHost: getExtensionsHost(), options: fallbackMarketOptions() });
+  }
+  function callMarketUninstall(params) {
+    if (typeof relay?.uninstallMarketItem === "function") return relay.uninstallMarketItem(params);
+    return getFallbackMarket().uninstallItem({ ...params, relay, extensionsHost: getExtensionsHost(), options: fallbackMarketOptions() });
+  }
+  function callCheckLibraryChanges(params) {
+    if (typeof relay?.checkLibraryChanges === "function") return relay.checkLibraryChanges(params);
+    return getFallbackWatcher().checkForChanges(params);
+  }
   if (relay?.antigravityAccounts && typeof relay.antigravityAccounts.setOAuthExperimentalResolver === "function") {
     relay.antigravityAccounts.setOAuthExperimentalResolver(() => Boolean(relay.getSettings?.()?.antigravityOAuthExperimentalEnabled === true));
   }
 
   let remoteControl = null;
+  let lanControl = null;
   let remoteClosing = false;
-  async function getRemoteControl() {
+  function currentRemoteControl(lan) {
     if (remoteClosing) {
       const error = new Error("remote_shutting_down"); error.statusCode = 503; throw error;
     }
-    if (remoteControl) return remoteControl;
+    return lan ? lanControl : remoteControl;
+  }
+  async function getRemoteControl(lan = false) {
+    const existing = currentRemoteControl(lan);
+    if (existing) return existing;
     let createBridge = opts.remoteBridgeFactory;
     if (!createBridge) {
       // This path comes from the trusted server launch configuration, never an HTTP body.
@@ -2020,12 +2121,14 @@ function createAppServer(options) {
       if (!exists) {
         const error = new Error("remote_not_installed"); error.statusCode = 503; throw error;
       }
+      // A simultaneous request or shutdown may have won during fs.access.
+      const concurrent = currentRemoteControl(lan);
+      if (concurrent) return concurrent;
       createBridge = require(bridgePath).createBridge;
     }
-    if (remoteControl) return remoteControl;
-    const { createRemoteControl } = require("./remote-control");
-    remoteControl = createRemoteControl({
-      dataDir: path.join(relay.store.dataDir, "remote-control"), createBridge,
+    const dataDir = path.join(relay.store.dataDir, "remote-control");
+    const common = {
+      createBridge: config => createBridge(authToken ? {...config, localAuthToken: authToken} : config),
       localUrl: () => {
         const address = server.address();
         if (!address || typeof address === "string") throw new Error("remote_local_unavailable");
@@ -2034,7 +2137,16 @@ function createAppServer(options) {
       getSession: id => relay.getSession(id),
       insecureLocalTest: opts.remoteInsecureLocalTest === true,
       pollMs: opts.remotePollMs,
-    });
+    };
+    if (lan) {
+      const { createLanControl } = require("./remote-lan");
+      lanControl = createLanControl({...common, dataDir: path.join(dataDir, "lan"), tls: opts.remoteLanTls,
+        createRemoteServer: opts.remoteLanServerFactory || (publicDir
+          ? config => require(path.resolve(publicDir, "../remote/server.cjs")).createRemoteServer(config) : undefined)});
+      return lanControl;
+    }
+    const { createRemoteControl } = require("./remote-control");
+    remoteControl = createRemoteControl({...common, dataDir, keyring: opts.remoteKeyring});
     return remoteControl;
   }
 
@@ -2361,7 +2473,7 @@ function createAppServer(options) {
       const customAppOne = pathname.match(/^\/api\/custom-apps\/(app_[a-f0-9]{24})$/);
       const customAppLaunch = pathname.match(/^\/api\/custom-apps\/(app_[a-f0-9]{24})\/launch$/);
       const customAppExport = pathname.match(/^\/api\/custom-apps\/(app_[a-f0-9]{24})\/export$/);
-      if (pathname === "/api/library" || pathname === "/api/library/sync" || pathname === "/api/library/skills" ||
+      if (pathname === "/api/library" || pathname === "/api/library/sync" || pathname === "/api/library/check-changes" || pathname === "/api/library/skills" ||
           pathname === "/api/library/prune-missing" || pathname === "/api/library/resolve-conflict" ||
           libraryEntry || libraryMcpConfigure || pathname === "/api/plugins/install" || plugin || probe || pathname === "/api/system/browse-file" ||
           pathname === "/api/custom-plugins" || pathname === "/api/custom-plugins/import" || customPluginOne || customPluginExport ||
@@ -2428,8 +2540,57 @@ function createAppServer(options) {
         if (pathname === "/api/library/skills" && method === "PATCH") { sendJson(res, 200, relay.patchSkillBatch(await readJson(req))); return; }
         if (pathname === "/api/library" && method === "GET") { sendJson(res, 200, await relay.listLibrary()); return; }
         if (pathname === "/api/library/sync" && method === "POST") { sendJson(res, 200, await relay.syncLibrary(await readJson(req))); return; }
+        if (pathname === "/api/library/check-changes" && method === "POST") {
+          const ct = String(req.headers["content-type"] || "");
+          const body = ct.includes("application/json") ? await readJson(req, 4096) : {};
+          if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some(k => k !== "force")
+              || (body.force !== undefined && typeof body.force !== "boolean")) {
+            sendJson(res, 400, { error: "参数无效，仅支持可选布尔字段 force" }); return;
+          }
+          sendJson(res, 200, await callCheckLibraryChanges(body)); return;
+        }
         if (libraryEntry && method === "PATCH") { sendJson(res, 200, await relay.patchLibraryEntry(libraryEntry[1], decodeURIComponent(libraryEntry[2]), await readJson(req))); return; }
         sendJson(res, 405, { error: "method_not_allowed" }); return;
+      }
+
+      if (pathname === "/api/market/catalog" || pathname === "/api/market/install" || pathname === "/api/market/uninstall") {
+        const peer = String(req.socket.remoteAddress || "").replace(/^::ffff:/, ""), host = hostParts(req.headers.host);
+        if (!isLocalHostname(peer) || Number(host.port) !== server.address()?.port
+            || req.headers.origin && req.headers.origin !== `http://${req.headers.host}`
+            || req.headers["sec-fetch-site"] && !["same-origin", "none"].includes(req.headers["sec-fetch-site"])
+            || method !== "GET" && req.headers.origin !== `http://${req.headers.host}`) {
+          sendJson(res, 403, { error: "same_origin_required" }); return;
+        }
+        if (pathname === "/api/market/catalog") {
+          if (method !== "GET") { sendJson(res, 405, { error: "method_not_allowed" }); return; }
+          const keys = [...url.searchParams.keys()];
+          if (keys.length !== new Set(keys).size || keys.some(k => k !== "refresh")) {
+            sendJson(res, 400, { error: "invalid_query" }); return;
+          }
+          const refreshRaw = url.searchParams.get("refresh");
+          if (refreshRaw != null && !["0", "1", "true", "false"].includes(refreshRaw)) {
+            sendJson(res, 400, { error: "invalid_query" }); return;
+          }
+          const refresh = refreshRaw === "1" || refreshRaw === "true";
+          sendJson(res, 200, await callMarketCatalog({ refresh })); return;
+        }
+        if (url.search) { sendJson(res, 400, { error: "invalid_query" }); return; }
+        if (pathname === "/api/market/install") {
+          if (method !== "POST") { sendJson(res, 405, { error: "method_not_allowed" }); return; }
+          const body = await readJson(req, 16384);
+          if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some(k => !["id", "confirm"].includes(k))) {
+            sendJson(res, 400, { error: "安装请求参数无效" }); return;
+          }
+          sendJson(res, 200, await callMarketInstall(body)); return;
+        }
+        if (pathname === "/api/market/uninstall") {
+          if (method !== "POST") { sendJson(res, 405, { error: "method_not_allowed" }); return; }
+          const body = await readJson(req, 16384);
+          if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some(k => k !== "id")) {
+            sendJson(res, 400, { error: "卸载请求参数无效" }); return;
+          }
+          sendJson(res, 200, await callMarketUninstall(body)); return;
+        }
       }
 
       if (method === "DELETE" && /^\/api\/sessions\/[^/]+$/.test(pathname)) {
@@ -2843,15 +3004,24 @@ function createAppServer(options) {
             (method !== "GET" && req.headers.origin !== `http://${req.headers.host}`)) {
           sendJson(res, 403, { error: "remote_same_origin_required" }); return;
         }
-        const action = { "/api/remote/connect": "connect", "/api/remote/disconnect": "disconnect", "/api/remote/pairing": "pairing" }[pathname];
-        const appId = pathname.match(/^\/api\/remote\/apps\/([A-Za-z0-9_-]{1,160})$/);
-        if (!(method === "GET" && ["/api/remote/status", "/api/remote/apps"].includes(pathname)) &&
+        if (method === "GET" && pathname === "/api/remote/workbench") {
+          const { readRemoteWorkbench } = require("./remote-workbench");
+          const modulePath = publicDir && path.resolve(publicDir, "../remote/lib/workbench.cjs");
+          const project = modulePath && fs.existsSync(modulePath) ? require(modulePath).projectWorkbench : undefined;
+          sendJson(res, 200, await readRemoteWorkbench(relay, project));
+          return;
+        }
+        const lan = pathname.startsWith("/api/remote/lan/");
+        const route = pathname.slice(lan ? "/api/remote/lan/".length : "/api/remote/".length);
+        const action = ["connect", "disconnect", "pairing"].includes(route) ? route : null;
+        const appId = route.match(/^apps\/([A-Za-z0-9_-]{1,160})$/);
+        if (!(method === "GET" && ["status", "apps"].includes(route)) &&
             !(method === "DELETE" && appId) && !(method === "POST" && action)) {
           sendJson(res, 404, { error: "not_found" }); return;
         }
         try {
-          const manager = await getRemoteControl();
-          const result = method === "GET" ? (pathname === "/api/remote/status" ? manager.status() : await manager.apps())
+          const manager = await getRemoteControl(lan);
+          const result = method === "GET" ? (route === "status" ? manager.status() : await manager.apps())
             : method === "DELETE" ? await manager.revokeApp(appId[1]) : await manager[action](await readJson(req, 16384));
           sendJson(res, 200, result);
         } catch (error) {
@@ -2902,7 +3072,81 @@ function createAppServer(options) {
         sendJson(res, 200, result);
         return;
       }
-      if (pathname === "/api/app/update-status" || pathname === "/api/app/update-events" || pathname === "/api/app/restart" || pathname === "/api/app/shutdown" || pathname === "/api/app/relaunch-desktop") {
+      if (pathname === "/api/storage/info" || pathname === "/api/storage/cleanup" || pathname === "/api/storage/relocate") {
+        const ctx = resolveStorageContext();
+        if (!ctx.dataDir) {
+          sendJson(res, 503, { ok: false, error: "存储管理服务不可用", code: "STORAGE_UNAVAILABLE" });
+          return;
+        }
+        try {
+          if (pathname === "/api/storage/info") {
+            if (method !== "GET") { send(res, 405, "method not allowed", { Allow: "GET" }); return; }
+            if (url.search) { sendJson(res, 400, { ok: false, error: "invalid_query" }); return; }
+            const info = await inspectStorageUsage({
+              dataDir: ctx.dataDir,
+              dataRoot: ctx.currentDataRoot,
+              configPath: ctx.configPath,
+              defaultDataRoot: ctx.defaultDataRoot,
+            });
+            sendJson(res, 200, info);
+            return;
+          }
+          if (method !== "POST") { send(res, 405, "method not allowed", { Allow: "POST" }); return; }
+          if (url.search) { sendJson(res, 400, { ok: false, error: "invalid_query" }); return; }
+          const body = await readJson(req, 4096);
+          if (!body || typeof body !== "object" || Array.isArray(body)) {
+            sendJson(res, 400, { ok: false, error: "请求体格式无效", code: "INVALID_BODY" });
+            return;
+          }
+          if (pathname === "/api/storage/cleanup") {
+            if (Object.keys(body).some((k) => k !== "targets" && k !== "artifactsMaxAgeDays")) {
+              sendJson(res, 400, { ok: false, error: "包含不支持的清理参数", code: "INVALID_BODY" });
+              return;
+            }
+            const result = await cleanupStorage({
+              dataDir: ctx.dataDir,
+              dataRoot: ctx.currentDataRoot,
+              configPath: ctx.configPath,
+              defaultDataRoot: ctx.defaultDataRoot,
+              targets: body.targets,
+              artifactsMaxAgeDays: body.artifactsMaxAgeDays,
+            });
+            sendJson(res, 200, result);
+            return;
+          }
+          if (Object.keys(body).some((k) => k !== "targetDataRoot")) {
+            sendJson(res, 400, { ok: false, error: "包含不支持的迁移参数", code: "INVALID_BODY" });
+            return;
+          }
+          const isBusy = () => Boolean(
+            (typeof relay.runningTasks === "function" && relay.runningTasks().length > 0)
+            || (typeof relay.cliUpdateSummary === "function" && (relay.cliUpdateSummary()?.runningCount || 0) > 0)
+            || Object.values(relay.store?.state?.tasks || {}).some((task) => ["queued", "starting", "running", "stopping"].includes(task?.status))
+          );
+          const result = await relocateDataRoot({
+            currentDataDir: ctx.dataDir,
+            currentDataRoot: ctx.currentDataRoot,
+            targetDataRoot: body.targetDataRoot,
+            configPath: ctx.configPath,
+            appRoot: ctx.appRoot,
+            isBusy,
+            flushBeforeCopy: async () => {
+              if (typeof relay.flushPendingSave === "function") await relay.flushPendingSave({ force: true });
+              else if (typeof relay.saveNow === "function") relay.saveNow();
+            },
+          });
+          sendJson(res, 200, result);
+        } catch (err) {
+          const status = err && Number.isInteger(err.statusCode) && err.statusCode >= 400 && err.statusCode <= 599 ? err.statusCode : 500;
+          sendJson(res, status, {
+            ok: false,
+            error: (err && typeof err.message === "string" && err.message) || "存储操作失败",
+            ...(err && err.code ? { code: err.code } : {}),
+          });
+        }
+        return;
+      }
+      if (pathname === "/api/app/update-status" || pathname === "/api/app/update-events" || pathname === "/api/app/restart" || pathname === "/api/app/shutdown" || pathname === "/api/app/flush" || pathname === "/api/app/relaunch-desktop") {
         const peer = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
         const actualPort = server.address()?.port;
         if (!isAllowedRequest(req, actualPort) || !isLocalHostname(peer)
@@ -2932,6 +3176,28 @@ function createAppServer(options) {
           return;
         }
         if (method !== "POST") { send(res, 405, "method not allowed", { Allow: "POST" }); return; }
+        if (pathname === "/api/app/flush") {
+          const flushBody = await readJson(req, 1024);
+          if (!flushBody || typeof flushBody !== "object" || Array.isArray(flushBody)
+              || Object.keys(flushBody).some((key) => key !== "force")
+              || (flushBody.force !== undefined && typeof flushBody.force !== "boolean")) {
+            sendJson(res, 400, { error: "invalid_flush_body" }); return;
+          }
+          try {
+            const flushed = typeof relay.flushPendingSave === "function"
+              ? await relay.flushPendingSave({ force: flushBody.force === true })
+              : (typeof relay.saveNow === "function" ? (relay.saveNow(), { persisted: true, flushed: true }) : { persisted: false, flushed: false });
+            sendJson(res, 200, { ok: true, ...flushed });
+          } catch (err) {
+            const status = err && Number.isInteger(err.statusCode) && err.statusCode >= 400 && err.statusCode <= 599 ? err.statusCode : 503;
+            sendJson(res, status, {
+              ok: false,
+              error: (err && typeof err.message === "string" && err.message) || "刷新本地持久化失败",
+              ...(err && err.code ? { code: err.code } : {}),
+            });
+          }
+          return;
+        }
         const body = await readJson(req, 1024);
         if (!body || typeof body !== "object" || Array.isArray(body)
             || Object.keys(body).some((key) => key !== "force" && !(pathname === "/api/app/restart" && key === "resumeAfterRestart"))
@@ -2982,6 +3248,10 @@ function createAppServer(options) {
           }
           const busyCount = runningTasks.length + allTasks.filter(task => task?.status === "queued").length;
           if (busyCount > 0 && body.force !== true) {
+            // Even when running tasks keep the detached backend alive, flush any
+            // pending deferred chat writes/drafts immediately so a subsequent OS
+            // shutdown or power-off cannot drop recent streaming progress.
+            try { await relay.flushPendingSave?.({ force: false }); } catch (_) {}
             sendJson(res, 409, {
               error: "tasks_running",
               busyCount,
@@ -3396,6 +3666,10 @@ function createAppServer(options) {
         }
         if (method === "PATCH") {
           const body = await readJson(req);
+          if (body && Object.hasOwn(body, "expectedMemberModel")) {
+            assertMemberModelTarget(relay, id, body);
+            delete body.expectedMemberModel;
+          }
           const patchKeys = body && typeof body === "object" && !Array.isArray(body) ? Object.keys(body) : [];
           const deferEphemeral = patchKeys.length > 0 && patchKeys.every((k) => k === "unread" || k === "scrollTop" || k === "draft");
           const updated = relay.patchSession(id, body, deferEphemeral ? { deferPersist: true } : undefined);
@@ -3492,6 +3766,13 @@ function createAppServer(options) {
   });
 
   server.once("listening", () => { if (!noModelCalls) relay.startTaskRecovery?.(); });
+  server.once("listening", () => {
+    if (!relay?.store?.dataDir || !fs.existsSync(path.join(relay.store.dataDir, "remote-control", "connection.json"))) return;
+    // The manager revalidates opt-in and sharing scope. LAN always needs an explicit start.
+    getRemoteControl().then(manager => manager.restore()).catch(() => {
+      if (!remoteClosing) console.warn("remote_startup_failed");
+    });
+  });
   server.on("upgrade", (req, socket, head) => {
     try {
       if (remoteClosing || req.url !== "/api/voice/stream") {
@@ -3514,7 +3795,7 @@ function createAppServer(options) {
   let remoteClosePromise;
   server.closeRemoteControl = function closeRemoteControl() {
     remoteClosing = true;
-    if (!remoteClosePromise) remoteClosePromise = Promise.resolve().then(() => remoteControl?.close());
+    if (!remoteClosePromise) remoteClosePromise = Promise.all([remoteControl?.close(), lanControl?.close()]);
     return remoteClosePromise;
   };
   server._staticCache = staticCache;
@@ -3526,9 +3807,9 @@ function createAppServer(options) {
     relay?.managedBrowser?.desktop?.disconnect();
     staticCache.clear();
     const extDispose = extensionsHost ? Promise.resolve().then(() => extensionsHost.dispose()) : null;
-    if (!remoteControl && !voice?.active && !extDispose) return closeServer(callback);
+    if (!remoteControl && !lanControl && !voice?.active && !extDispose) return closeServer(callback);
     Promise.all([
-      remoteControl ? server.closeRemoteControl() : null,
+      remoteControl || lanControl ? server.closeRemoteControl() : null,
       voice?.active ? voice.close() : null,
       extDispose,
     ]).then(() => closeServer(callback), error => {

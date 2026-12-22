@@ -2,6 +2,8 @@
 const fs=require('node:fs'),path=require('node:path');
 const {fail,id,fields,hash,record,projectSession}=require('./lib/protocol.cjs');
 const {projectSessionV2,projectIndex,projectMeta,validateAppCommand,checkAppTarget}=require('./lib/protocol-v2.cjs');
+const {projectWorkbench}=require('./lib/workbench.cjs');
+const {applyMemberActivity}=require('./lib/team-v21.cjs');
 
 // A native ACK can precede a failed local save. Only expose the matched
 // acknowledgement, never the thread, turn, fingerprint or submitted text.
@@ -43,7 +45,10 @@ function createBridge(options={}) {
   const seen=new Set(fs.existsSync(journalPath)?JSON.parse(fs.readFileSync(journalPath,'utf8')):[]);if(seen.size>2000)throw Error('Bridge journal full');
   let stopped=false,activeTick=null,wakeSleep=null;
   let sharedIds=new Set(allowed),sharedCount=0,truncated=false,v2Supported=options.shareMode !== undefined || options.protocolVersion === 2;
-  let currentMeta={projects:[],engines:[],defaults:{},teams:[]},localProjects=[],localEngines=[];
+  let currentMeta={projects:[],engines:[],defaults:{},teams:[],spaces:[]},localProjects=[],localEngines=[];
+  let sharedSpaces=new Set();
+  const workbenchEnabled=shareMode==='all' && options.workbench===true;
+  let nextWorkbenchAt=0,workbenchError=null;
   let sentIndex=null,sentMeta=null,pendingIndex=null,pendingMeta=null;
   const sentRevs=new Map();
   let indexedIds=new Set();
@@ -59,11 +64,19 @@ function createBridge(options={}) {
       redirect: 'error',
       signal: AbortSignal.any([AbortSignal.timeout(options.timeoutMs || 12000), shutdown.signal]),
       headers: {
-        ...(remote ? {Authorization: `Bearer ${token}`} : {Origin: localUrl.origin}),
+        ...(remote ? {Authorization: `Bearer ${token}`} : {Origin: localUrl.origin,
+          ...(options.localAuthToken ? {'X-Huixin-Token':options.localAuthToken} : {})}),
+        ...(remote && p==='/remote/device/snapshot' && workbenchEnabled ? {'X-Huixin-Workbench':'1'} : {}),
+        ...(remote && p==='/remote/device/snapshot' && !v2Supported ? {'X-Huixin-Mirror':'v1-only'} : {}),
+        ...(remote && p==='/remote/device/index' ? {'X-Huixin-Share-Mode':shareMode} : {}),
         ...(body !== undefined ? {'Content-Type': 'application/json'} : {}),
       },
       ...(body !== undefined ? {body: JSON.stringify(body)} : {}),
     });
+    if (remote && response.status===401) {
+      await response.body?.cancel();
+      throw fail('remote_auth_failed',401);
+    }
     const reader=response.body.getReader(),chunks=[];
     let bytes=0;
     const maxBytes=remote?8*1024*1024:64*1024*1024;
@@ -87,20 +100,22 @@ function createBridge(options={}) {
     try { return (await request(localUrl,endpoint)).value; }
     catch(e) { if(e.status===404)return fallback; throw e; }
   }
-  async function readMeta() {
-    const [projects,engines,settings]=await Promise.all([
-      optionalLocal('/api/projects',{projects:[]}),optionalLocal('/api/engines',{engines:[]}),optionalLocal('/api/settings',{})]);
+  async function readMeta(refreshModels = false) {
+    const [projects,engines,settings,directory]=await Promise.all([
+      optionalLocal('/api/projects',{projects:[]}),optionalLocal('/api/engines',{engines:[]}),optionalLocal('/api/settings',{}),
+      shareMode==='all' || sharedSpaces.size ? optionalLocal('/api/spaces',{spaces:[]}) : {spaces:[]}]);
     localProjects=(Array.isArray(projects.projects)?projects.projects:[]).filter(p=>id(p?.id)&&typeof p.path==='string'&&!p.archived);
     localEngines=(Array.isArray(engines.engines)?engines.engines:[]).filter(e=>id(e?.id)).map(e=>({...e,available:typeof e.available==='boolean'?e.available:e.found===true}));
     const catalogs=await Promise.all(localEngines.map(async engine=>{
       if(Array.isArray(engine.models))return engine;
       const cached=modelCatalogs.get(engine.id);
-      if(cached && Date.now()-cached.at<(options.modelRefreshMs ?? 60000))return {...engine,models:cached.models};
+      if(!refreshModels && cached && Date.now()-cached.at<(options.modelRefreshMs ?? 60000))return {...engine,models:cached.models};
       const catalog=await optionalLocal('/api/engines/'+engine.id+'/models',{models:[]});
       modelCatalogs.set(engine.id,{at:Date.now(),models:catalog.models});
       return {...engine,models:catalog.models};
     }));
-    currentMeta=projectMeta({projects:localProjects,engines:catalogs,
+    const spaces=Array.isArray(directory?.spaces) ? directory.spaces.filter(s=>shareMode==='all'||sharedSpaces.has(s?.id)) : [];
+    currentMeta=projectMeta({projects:localProjects,engines:catalogs,spaces,
       defaults:{engine:settings.defaultEngine,model:settings.defaultModel,effort:settings.defaultEffort,executionMode:settings.executionMode},teams:settings.teams});
   }
   async function sharedSessions() {
@@ -126,6 +141,7 @@ function createBridge(options={}) {
       localWorkflows=Array.isArray(workflows.workflows)?workflows.workflows:[];
     }
     sharedIds=new Set(sessions.map(s=>s.id));sharedCount=sessions.length;
+    sharedSpaces=new Set(sessions.map(s=>s.spaceId).filter(id));
     return sessions;
   }
   function withProject(s) {
@@ -135,6 +151,7 @@ function createBridge(options={}) {
     const owned=localWorkflows.filter(w=>w.sessionId===s.id || w.id===s.workflowId);
     const workflow=owned.find(w=>w.status==='running') || [...owned].reverse().find(w=>w.status==='paused');
     return {...s,...(task?{taskStatus:task.status}:{}),...(workflow?{workflowId:workflow.id,workflowStatus:workflow.status}:{}),
+      ...(task?.status==='running' && task.startedAt ? {runStartedAt:task.startedAt} : {}),
       project:project?{id:project.id,label:project.label}:record(s.project)?s.project:null};
   }
   function ready(value,previous,pending) {
@@ -149,7 +166,8 @@ function createBridge(options={}) {
   async function uploadV2(sessions,details) {
     if(!v2Supported)return;
     await readMeta();
-    const index=sessions.map(s=>projectIndex(withProject(s)));
+    const index=sessions.map(s=>projectIndex(withProject(s),currentMeta));
+    applyMemberActivity(currentMeta.spaces,index);
     const indexState=ready({sessions:index,truncated,excludedSessionIds},sentIndex,pendingIndex);pendingIndex=indexState.pending;
     const metaState=ready(currentMeta,sentMeta,pendingMeta);pendingMeta=metaState.pending;
     try {
@@ -162,19 +180,41 @@ function createBridge(options={}) {
       for(const s of sessions) {
         // A newly shared detail is accepted only after its debounced index arrives.
         if(!indexedIds.has(s.id))continue;
-        const revision=Number.isSafeInteger(s.rev)?'rev:'+s.rev:hash(s);
+        const space=currentMeta.spaces.find(t=>t.id===s.spaceId);
+        const revision=Number.isSafeInteger(s.rev)?['rev',s.rev,space?.id,space?.revision].join(':'):hash(s);
         if(sentRevs.get(s.id)===revision)continue;
         let full=details.get(s.id);
         if(!full) {try{full=await localSession(s.id);}catch(e){if(e.status===404)continue;throw e;}}
-        const session=projectSessionV2(withProject(full),false,{projectRoot:typeof full.project==='string'?full.project:localProjects.find(p=>p.id===full.project?.id)?.path});
+        const session=projectSessionV2(withProject(full),false,{spaces:currentMeta.spaces,projectRoot:typeof full.project==='string'?full.project:localProjects.find(p=>p.id===full.project?.id)?.path});
         const payload={capturedAt:new Date().toISOString(),session};
         // A detail request is bounded independently of the 500-message retention cap.
         fitMessageBudget(payload,[session],2*1024*1024,true);
         await request(serverUrl,'/remote/device/sessions/'+s.id,'POST',payload,true);
         sentRevs.set(s.id,revision);
       }
-      if(metaState.upload) {await request(serverUrl,'/remote/device/meta','POST',currentMeta,true);sentMeta=metaState.signature;pendingMeta=null;}
+      if(metaState.upload) {
+        await request(serverUrl,'/remote/device/meta','POST',workbenchEnabled ? {meta:currentMeta,workbenchEnabled:true} : currentMeta,true);
+        sentMeta=metaState.signature;pendingMeta=null;
+      }
     } catch(e) {if(e.status===404){v2Supported=false;return;}throw e;}
+    if(workbenchEnabled && Date.now()>=nextWorkbenchAt) await uploadWorkbench();
+  }
+  async function uploadWorkbench() {
+    // An old relay or unavailable summary must not disable v2 commands.
+    nextWorkbenchAt=Date.now()+15000;
+    try {
+      const local=await request(localUrl,'/api/remote/workbench');
+      if(!record(local.value))throw fail('invalid_workbench',502);
+      await request(serverUrl,'/remote/device/workbench','POST',{
+        capturedAt:new Date().toISOString(),shareMode,workbench:projectWorkbench(local.value),
+      },true);
+      workbenchError=null;
+    } catch(e) {
+      if(stopped || e.message==='remote_auth_failed')throw e;
+      if(e.status===409) {sentIndex=null;sentMeta=null;}
+      workbenchError=e.status===404 ? 'workbench_unsupported' : 'workbench_unavailable';
+      options.onError?.({code:workbenchError});
+    }
   }
   async function uploadSnapshot() {
     const local=await sharedSessions();
@@ -203,7 +243,7 @@ function createBridge(options={}) {
   async function execute(wire){
     let outcome={id:wire.id,leaseId:wire.leaseId,status:'failed',result:{code:'invalid_command'}},dispatched=false;
     try {
-      fields(wire,['id','leaseId','expiresAt','clientRequestId','type','sessionId','generation','text','requestId','optionId','decision','action','content','projectId','engine','model','effort','executionMode','title','pinned','archived','workflowId']);
+      fields(wire,['id','leaseId','expiresAt','clientRequestId','type','sessionId','generation','text','requestId','optionId','decision','action','content','projectId','engine','model','effort','executionMode','title','pinned','archived','workflowId','spaceId','spaceRevision','memberId','expectedRev']);
       if(!id(wire.id)||!id(wire.leaseId))throw fail('invalid_lease');
       const {id:commandId,leaseId,expiresAt,...raw}=wire;
       const c=validateAppCommand(raw);
@@ -212,10 +252,14 @@ function createBridge(options={}) {
       if(seen.has(commandId))throw fail('already_attempted',409);
       if(seen.size>=2000)throw fail('journal_full',507);
       if(c.type==='createSession')await readMeta();
+      if(c.type==='setMemberModel') {
+        if(!v2Supported)throw fail('unsupported_command',409);
+        await readMeta(true);
+      }
       const local=c.type==='createSession'?null:await localSession(c.sessionId);
       if(shareMode==='all'&&local?.archived)throw fail('session_not_shared',403);
-      const live=local?projectSessionV2(withProject(local)):null;
-      checkAppTarget(c,live,currentMeta);
+      const live=local?projectSessionV2(withProject(local),false,currentMeta):null;
+      const member=checkAppTarget(c,live,currentMeta);
       const messages=local?.messages || [];
       const agentIndex=messages.findLastIndex(m=>m?.role==='agent');
       const agent=messages[agentIndex];
@@ -245,6 +289,11 @@ function createBridge(options={}) {
         endpoint+='/steer';
         body={text:c.text,...guard,expectedTurnId:agent.turnId,clientRequestId:'remote_'+c.clientRequestId,
           keepDraft:true,...(agent.taskId?{expectedTaskId:agent.taskId}:{})};
+      } else if(c.type==='setMemberModel') {
+        method='PATCH';endpoint+='?compact=1';
+        body={memberModels:{[c.memberId]:turnOptions},expectedMemberModel:{
+          spaceId:c.spaceId,spaceRevision:c.spaceRevision,expectedRev:c.expectedRev,generation:c.generation,engine:member.engine,
+        }};
       } else if(c.type==='setSession') {
         method='PATCH';body=Object.fromEntries(['title','pinned','archived'].filter(k=>c[k]!==undefined).map(k=>[k,c[k]]));
       } else if(c.type==='resumeWorkflow') {
@@ -264,6 +313,12 @@ function createBridge(options={}) {
       seen.add(commandId);persist();
       dispatched=true;
       let response=await request(localUrl,endpoint,method,body),createdSessionId;
+      if(c.type==='setMemberModel') {
+        const saved=response.value?.memberModels?.[c.memberId];
+        if(response.value?.id!==c.sessionId || saved?.model!==c.model || (c.effort!==undefined && saved.effort!==c.effort)) {
+          throw fail('member_model_unconfirmed',502);
+        }
+      }
       if(c.type==='createSession') {
         createdSessionId=response.value?.id || response.value?.session?.id;
         if(!id(createdSessionId))throw fail('invalid_created_session',502);
@@ -319,7 +374,7 @@ function createBridge(options={}) {
     if (wakeSleep) wakeSleep();
     if (activeTick) await activeTick.catch(() => {});
   }
-  return {tick,run,stop,sessionIds:[...allowed],stats:()=>({sharedCount,truncated})};
+  return {tick,run,stop,sessionIds:[...allowed],stats:()=>({sharedCount,truncated,...(workbenchEnabled?{workbenchError}:{})})};
 }
 if(require.main===module){const args={};for(let i=2;i<process.argv.length;i+=2)args[process.argv[i]]=process.argv[i+1];try{const bridge=createBridge({serverUrl:args['--server'],localUrl:args['--local'],sessionIds:(args['--sessions']||'').split(',').filter(Boolean),shareMode:args['--share-mode']||'selected',journalPath:args['--journal'],onError:e=>console.error(e.code)});process.on('SIGINT',()=>bridge.stop());process.on('SIGTERM',()=>bridge.stop());bridge.run().catch(()=>{process.exitCode=1;});}catch(e){console.error(e.message);process.exitCode=1;}}
 module.exports={createBridge};

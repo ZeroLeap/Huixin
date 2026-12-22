@@ -104,6 +104,8 @@ class ApprovalCardView extends ConsumerWidget {
     final c = context.mh;
     final key = 'approval:${card.id}';
     final busy = ref.watch(commandProvider.select((s) => s.submitting.contains(key)));
+    final now = ref.watch(clockProvider)();
+    final waitElapsed = card.pending ? formatElapsed(card.approvalRequestedAt, now) : null;
     final detail = card.command.isNotEmpty ? card.command : card.reason;
     Widget body;
     if (!card.pending) {
@@ -139,9 +141,13 @@ class ApprovalCardView extends ConsumerWidget {
         ]);
       }
     }
+    final subParts = [
+      if (card.action.isNotEmpty) card.action,
+      if (waitElapsed != null) '已等待 $waitElapsed',
+    ];
     return _RequestShell(
       title: '需要你的审批',
-      subtitle: card.action.isNotEmpty ? card.action : null,
+      subtitle: subParts.isNotEmpty ? subParts.join(' · ') : null,
       pending: card.pending,
       statusText: card.pending ? null : statusLabel(card.status),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

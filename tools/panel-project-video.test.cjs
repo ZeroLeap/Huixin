@@ -37,13 +37,14 @@ test('player requests a revision-pinned stream from the owning session only', as
   assert.ok(f.html.includes('/api/sessions/child/file?path=' + encodeURIComponent(clip) + '&amp;raw=1&amp;videoRevision=' + video.revision));
   assert.match(f.html, /72\.0 MB/);
   assert.match(f.html, /在资源管理器中显示/);
+  assert.doesNotMatch(f.html, /pf-video-foot|pv-foot/);
   assert.doesNotMatch(f.html, /当前磁盘内容/);
   assert.doesNotMatch(f.html, /autoplay|pn-wrap/);
   const actions = new Set(['pn-video-expand', 'pn-reveal-file']);
   const stage = {closest(selector) {
     assert.equal(selector, '.pv');
     return {querySelector(query) {
-      const action = /^\.pv-foot \[data-action="([^"]+)"\]$/.exec(query)?.[1];
+      const action = /\[data-action="([^"]+)"\]/.exec(query)?.[1];
       return actions.has(action) ? {remove: () => actions.delete(action)} : null;
     }};
   }};

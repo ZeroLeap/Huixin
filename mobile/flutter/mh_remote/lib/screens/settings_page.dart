@@ -1,13 +1,16 @@
 // 设置：服务器地址、连接模式、取消配对、主题、关于。
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/models.dart';
+import '../core/protocol.dart';
 import '../state/providers.dart';
 import '../ui/icons.dart';
 import '../ui/tokens.dart';
 import '../ui/widgets.dart';
+import 'connect_page.dart';
 
 const appVersion = '1.0.0';
 
@@ -33,7 +36,28 @@ class SettingsPage extends ConsumerWidget {
           ),
           _GroupTitle('连接'),
           _Group(children: [
-            _Row(icon: 'server', title: '服务器', value: conn.server?.host ?? '未设置'),
+            _Row(
+              icon: conn.isLanPinned ? 'laptop' : 'server',
+              title: '连接方式',
+              value: conn.isLanPinned ? '局域网直连（指纹锁定）' : '云端中继',
+            ),
+            _Row(
+              icon: 'globe',
+              title: '地址',
+              value: conn.server == null
+                  ? '未设置'
+                  : (conn.server!.hasPort ? '${conn.server!.host}:${conn.server!.port}' : conn.server!.host),
+            ),
+            if (conn.isLanPinned)
+              _Row(
+                icon: 'shield',
+                title: '证书指纹',
+                value: shortFingerprint(conn.fingerprint256!),
+                onTap: () async {
+                  await Clipboard.setData(ClipboardData(text: conn.fingerprint256!));
+                  if (context.mounted) showToast(context, '已复制证书 SHA-256 指纹');
+                },
+              ),
             _Row(
               icon: 'link',
               title: '连接模式',
@@ -53,6 +77,12 @@ class SettingsPage extends ConsumerWidget {
                 if (!context.mounted) return;
                 showToast(context, m == null ? '检测失败，请检查网络' : m == conn.mode ? '服务器版本没有变化（${m.id}）' : '已切换到 ${m.id}，请重新配对');
               },
+            ),
+            _Row(
+              icon: 'link',
+              title: '扫码配对 / 切换电脑',
+              chevron: true,
+              onTap: () => scanAndSwitchByQr(context, ref, popOnSuccess: true),
             ),
           ]),
           if (v1)
@@ -97,10 +127,10 @@ class SettingsPage extends ConsumerWidget {
                 width: 28,
                 height: 28,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: const Color(0xFF141413), borderRadius: BorderRadius.circular(8)),
-                child: const MhMark(size: 18, color: Colors.white, dot: false),
+                decoration: BoxDecoration(color: const Color(0xFF1C1B1E), borderRadius: BorderRadius.circular(8)),
+                child: const MhMark(size: 18, color: Colors.white),
               ),
-              title: '彗心随行',
+              title: '彗心',
               value: '版本 $appVersion',
             ),
             const _Row(icon: 'shield', title: '数据', value: '任务在电脑上执行'),

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mh_remote/core/models.dart';
+import 'package:mh_remote/core/pinned_http.dart';
 import 'package:mh_remote/core/protocol.dart';
 import 'package:mh_remote/state/providers.dart';
 
@@ -203,6 +204,81 @@ void main() {
       expect(relativeTime(now.subtract(const Duration(minutes: 12)), now), '12 分钟前');
       expect(relativeTime(DateTime(2026, 10, 23, 20), now), '昨天');
       expect(relativeTime(DateTime(2026, 10, 13, 9), now), '10月13日');
+    });
+  });
+
+  group('扫码配对、证书指纹、运行状态与 v2.1/v2.2 模型', () {
+    final validFp = List.filled(32, 'AB').join(':');
+
+    test('解析云端与局域网配对二维码', () {
+      final cloud = parsePairingQr('{"v":2,"url":"https://relay.example.com","code":"k7mq4xrt2p"}', allowInsecureLocal: false);
+      expect(cloud.url.toString(), 'https://relay.example.com');
+      expect(cloud.code, 'K7MQ4XRT2P');
+      expect(cloud.fingerprint256, isNull);
+
+      final lan = parsePairingQr(
+        '{"v":2,"url":"https://192.168.1.50:8791","code":"K7MQ4XRT2P","fingerprint256":"$validFp"}',
+        allowInsecureLocal: false,
+      );
+      expect(lan.isLanPinned, isTrue);
+      expect(lan.fingerprint256, validFp);
+      expect(isPrivateLanHost(lan.url.host), isTrue);
+    });
+
+    test('拒绝非法二维码版本、配对码或证书指纹', () {
+      expect(() => parsePairingQr('{"v":1,"url":"https://a.example","code":"K7MQ4XRT2P"}', allowInsecureLocal: false), throwsA(isA<PairingQrError>()));
+      expect(() => parsePairingQr('{"v":2,"url":"https://192.168.1.50:8791","code":"K7MQ4XRT2P","fingerprint256":"bad"}', allowInsecureLocal: false), throwsA(isA<PairingQrError>()));
+      expect(() => parsePairingQr('{"v":2,"url":"http://127.0.0.1:8791","code":"K7MQ4XRT2P","fingerprint256":"$validFp"}', allowInsecureLocal: true), throwsA(isA<PairingQrError>()));
+    });
+
+    test('DER SHA-256 指纹与 Node X509Certificate.fingerprint256 格式一致', () {
+      // SHA-256 of empty bytes = E3:B0:C4:42:...
+      final fp = formatCertFingerprint256(const []);
+      expect(isValidFingerprint256(fp), isTrue);
+      expect(fp.startsWith('E3:B0:C4:42:98:FC:1C:14'), isTrue);
+      expect(constantTimeEqual(fp, fp), isTrue);
+      expect(constantTimeEqual(fp, validFp), isFalse);
+    });
+
+    test('真实计时与 token 格式化（缺失时间返回 null，0 是有效读数）', () {
+      final now = DateTime(2026, 10, 24, 15, 30, 0);
+      expect(formatElapsed(null, now), isNull);
+      expect(formatElapsed(now.subtract(const Duration(seconds: 45)), now), '45 秒');
+      expect(formatElapsed(now.subtract(const Duration(minutes: 3, seconds: 12)), now), '3 分 12 秒');
+      expect(formatTokens(0), '0');
+      expect(formatTokens(42500), '42.5K');
+      expect(formatTokens(1250000), '1.3M');
+    });
+
+    test('解析 ContextUsage、RemoteSpace 与 RemoteWorkbench', () {
+      final ctx0 = ContextUsage.fromJson({'usedTokens': 0, 'capacityTokens': 200000, 'capacityVerified': false, 'estimated': true, 'unavailable': false});
+      expect(ctx0!.usedTokens, 0);
+      expect(ctx0.estimated, isTrue);
+      expect(ctx0.capacityVerified, isFalse);
+
+      final meta = RemoteMeta.fromJson({
+        'spaces': [
+          {
+            'id': 'sp_dev', 'name': '研发组', 'color': '#B84A27', 'mode': 'relay', 'revision': 2,
+            'members': [{'id': 'm_abc123', 'name': 'Codex', 'duty': '排障', 'engine': 'codex', 'model': 'gpt-5.5', 'effort': 'high', 'status': 'running'}],
+          },
+        ],
+        'spacesTruncated': true,
+      });
+      expect(meta.spaces.single.members.single.duty, '排障');
+      expect(meta.spacesTruncated, isTrue);
+
+      final wbOff = RemoteWorkbench.fromJson({'available': false});
+      expect(wbOff.available, isFalse);
+      final wbOn = RemoteWorkbench.fromJson({
+        'available': true,
+        'capturedAt': '2026-10-24T07:30:00Z',
+        'memory': {'pendingCount': 2, 'approvedCount': 9},
+        'skills': {'total': 10, 'enabled': 8, 'missing': 0, 'blocked': 0, 'conflicts': 1},
+      });
+      expect(wbOn.available, isTrue);
+      expect(wbOn.memory!.pendingCount, 2);
+      expect(wbOn.skills!.conflicts, 1);
     });
   });
 }

@@ -2,7 +2,7 @@ param(
   [Parameter(Mandatory = $true)][string]$ExePath,
   [Parameter(Mandatory = $true)][string]$IcoPath,
   [ValidatePattern('^(0|[1-9][0-9]{0,4})(\.(0|[1-9][0-9]{0,4})){2,3}$')]
-  [string]$Version = '0.5.1'
+  [string]$Version = '0.6.0'
 )
 $ErrorActionPreference = 'Stop'
 

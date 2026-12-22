@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import 'http_transport.dart';
 import 'models.dart';
+import 'pinned_http.dart';
 import 'protocol.dart';
 import 'remote_client.dart';
 
@@ -11,9 +12,9 @@ final _tokenPattern = RegExp(r'^mha_[A-Za-z0-9_-]{43}$');
 bool isAppToken(String? v) => v != null && _tokenPattern.hasMatch(v);
 
 class V2Client extends RemoteClient {
-  V2Client(this.server, String token, {http.Client? httpClient})
+  V2Client(this.server, String token, {http.Client? httpClient, String? fingerprint256})
       : _token = token,
-        _t = HttpTransport(httpClient ?? http.Client(), server);
+        _t = HttpTransport(httpClient ?? createPinnedHttpClient(server, fingerprint256: fingerprint256), server);
 
   @override
   final Uri server;
@@ -25,23 +26,31 @@ class V2Client extends RemoteClient {
 
   Map<String, String> get _auth => {'Authorization': 'Bearer $_token'};
 
-  /// 配对码换长期令牌。不带 Origin（原生客户端没有 Origin）。
+  /// 配对码换长期令牌。不带 Origin（原生客户端没有 Origin）；局域网直连必带 fingerprint256。
   static Future<({V2Client client, PairResult result})> pair(
     Uri server,
     String code, {
     String deviceName = 'Android 手机',
     String platform = 'android',
+    String? fingerprint256,
     http.Client? httpClient,
   }) async {
-    final t = HttpTransport(httpClient ?? http.Client(), server);
-    final r = await t.call('POST', '/remote/app/pair', body: {'code': code, 'deviceName': deviceName, 'platform': platform});
-    final token = r.json['appToken'];
-    if (token is! String || !isAppToken(token)) throw const RemoteException('invalid_pairing_response');
-    final device = r.json['device'] is Map ? r.json['device'] as Map : const {};
-    return (
-      client: V2Client(server, token, httpClient: t.client),
-      result: PairResult(appToken: token, deviceName: device['name'] as String?),
-    );
+    final owned = httpClient == null;
+    final hc = httpClient ?? createPinnedHttpClient(server, fingerprint256: fingerprint256);
+    try {
+      final t = HttpTransport(hc, server);
+      final r = await t.call('POST', '/remote/app/pair', body: {'code': code, 'deviceName': deviceName, 'platform': platform});
+      final token = r.json['appToken'];
+      if (token is! String || !isAppToken(token)) throw const RemoteException('invalid_pairing_response');
+      final device = r.json['device'] is Map ? r.json['device'] as Map : const {};
+      return (
+        client: V2Client(server, token, httpClient: hc),
+        result: PairResult(appToken: token, deviceName: device['name'] as String?),
+      );
+    } catch (_) {
+      if (owned) hc.close();
+      rethrow;
+    }
   }
 
   @override
@@ -77,11 +86,22 @@ class V2Client extends RemoteClient {
         headers: _auth, query: {'limit': '40', 'before': ?before});
     final j = r.json;
     final s = (j['session'] as Map).cast<String, dynamic>();
+    final rawMemberModels = s['memberModels'];
+    final mm = <String, MemberModelOverride>{};
+    if (rawMemberModels is Map) {
+      for (final e in rawMemberModels.entries) {
+        if (e.key is String && e.value is Map) {
+          mm[e.key as String] = MemberModelOverride.fromJson((e.value as Map).cast<String, dynamic>());
+        }
+      }
+    }
     return SessionDetail(
       summary: SessionSummary.fromJson(s),
       executionMode: s['executionMode'] as String? ?? '',
       effort: s['effort'] as String? ?? '',
       hasMore: j['hasMore'] == true,
+      memberModels: mm,
+      messagesTruncated: s['messagesTruncated'] == true,
       messages: (j['messages'] is List ? j['messages'] as List : const [])
           .whereType<Map>()
           .map((m) => ChatMessage.fromJson(m.cast<String, dynamic>()))
@@ -93,6 +113,14 @@ class V2Client extends RemoteClient {
   Future<RemoteMeta?> loadMeta() async {
     final r = await _t.call('GET', '/remote/app/meta', headers: _auth);
     return RemoteMeta.fromJson(r.json);
+  }
+
+  @override
+  Future<RemoteWorkbench?> loadWorkbench() async {
+    final r = await _t.raw('GET', '/remote/app/workbench', headers: _auth);
+    if (r.status == 404) return RemoteWorkbench.unavailable;
+    if (!r.ok) throw httpError(r);
+    return RemoteWorkbench.fromJson(r.json);
   }
 
   @override
@@ -124,9 +152,9 @@ class V2Client extends RemoteClient {
   void close() => _t.client.close();
 }
 
-/// 启动探测：不带令牌请求 GET /remote/app/overview。
-Future<ProtocolMode> probeProtocol(Uri server, {http.Client? httpClient}) async {
-  final client = httpClient ?? http.Client();
+/// 启动探测：不带令牌请求 GET /remote/app/overview。局域网直连时必须传 fingerprint256 锁定证书。
+Future<ProtocolMode> probeProtocol(Uri server, {String? fingerprint256, http.Client? httpClient}) async {
+  final client = httpClient ?? createPinnedHttpClient(server, fingerprint256: fingerprint256);
   try {
     final r = await HttpTransport(client, server, timeout: const Duration(seconds: 10))
         .raw('GET', '/remote/app/overview');

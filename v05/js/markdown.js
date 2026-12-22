@@ -1450,7 +1450,8 @@
     const space = o.mentionSpace;
     const memberSig = space ? JSON.stringify([space.id, space.color, space.members?.map(m => [m.id, m.name, m.color])]) : '';
     const imgSig = typeof o.resolveLocalImage === 'function' ? (o.imageCacheKey ? 'img:' + o.imageCacheKey : 'img:fn') : '';
-    const fsSig = (o.fileScope ? fileScopeEntry(o.fileScope).sig : '') + '\u0001' + memberSig + '\u0001' + imgSig;
+    const uiMode = (MH.model && MH.model.settings && MH.model.settings.intelligentUiMode) || 'auto';
+    const fsSig = (o.fileScope ? fileScopeEntry(o.fileScope).sig : '') + '\u0001' + memberSig + '\u0001' + imgSig + '\u0001' + uiMode;
     return (o.cls || '') + '\u0001' + (o.breaks === false ? '0' : '1') + '\u0001' + (o.paths === false ? '0' : '1') + '\u0001' + (o.proposals === false ? '0' : '1') + '\u0001' + (o.proposalScope || '') + '\u0001' + fsSig;
   }
   const renderCache = new Map();

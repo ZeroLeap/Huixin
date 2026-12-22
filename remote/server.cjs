@@ -93,6 +93,9 @@ function createRemoteServer(options={}) {
       if(req.headers.origin&&req.headers.origin!==publicOrigin)throw fail('invalid_origin',403);
       const devicePath=pathname.startsWith('/remote/device/');
       const appPath=pathname.startsWith('/remote/app/');
+      // In embedded mode the HTTP listener is private to the desktop bridge.
+      // Only the dedicated TLS listener can dispatch App requests.
+      if(options.embeddedLan===true && !(req.socket.encrypted ? appPath : devicePath))throw fail('not_found',404);
       if(method!=='GET'&&!devicePath&&!appPath&&req.headers.origin!==publicOrigin)throw fail('origin_required',403);
       if(appPath){await appV2.appRoute(req,res,pathname,method);return;}
       if(method==='POST'&&pathname==='/remote/login') {
@@ -156,6 +159,7 @@ function createRemoteServer(options={}) {
           fs.writeFileSync(tmp, JSON.stringify(next), {mode: 0o600, flush: true});
           fs.renameSync(tmp, snapshotFile);
           snapshot = next;
+          if (req.headers['x-huixin-mirror'] === 'v1-only') appV2.withdrawAppMirror();
           send(res, 200, {ok: true});
           return;
         }

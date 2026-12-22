@@ -277,7 +277,7 @@
   /* tone：分区图标块的颜色（gray 系统灰、run 强调蓝、ink 墨色），页头使用；外壳的设置目录也可以按它画彩色图标块 */
   MH.settingsSections = [
     { type: 'label', title: '工作台' },
-    { id: 'general', title: '通用', icon: 'gear', tone: 'gray', kw: 'general theme 主题 外观 深色 浅色 润瓷 素纸 界面风格 点睛 色阶 密度 动效 按压 对比度 默认项目 默认智能体 默认模型 思考强度 执行模式 发送 回车 enter ssh 输入框 快捷按钮 常驻 桌面 托盘 后台 关闭 退出 tray 新手 引导 向导 onboarding' },
+    { id: 'general', title: '通用', icon: 'gear', tone: 'gray', kw: 'general theme 主题 外观 深色 浅色 润瓷 素纸 界面风格 点睛 色阶 密度 动效 按压 对比度 默认项目 默认智能体 默认模型 思考强度 执行模式 发送 回车 enter ssh 输入框 快捷按钮 常驻 桌面 托盘 后台 关闭 退出 tray 新手 引导 向导 onboarding 智能交互界面 intelligent ui 计算器 对比 表单' },
     { id: 'agents', title: '智能体', icon: 'bot', tone: 'run', kw: 'agents codex claude grok kimi gemini antigravity 反重力 dsh deepseek pi harness 登录 启用 停用 模型 能力 顺序 login version update 版本 更新 额度 压缩 自动压缩 上下文 compact', badge: () => [agentsNeedLogin() ? '需登录' : '', cliUpdateCount() ? '有更新' : ''].filter(Boolean).join(' · ') },
     { id: 'model-sources', title: '模型来源', icon: 'layers', tone: 'run', kw: 'models sources pi SDK API official CPA Magpie 模型 来源 兼容 接口 密钥' },
     { id: 'web-tools', title: '联网工具', icon: 'globe', tone: 'run', kw: 'web search fetch SearXNG 搜索 网页 联网 结果缓存 来源 白名单' },
@@ -285,7 +285,7 @@
     { id: 'library', title: '插件与生态', icon: 'plug', tone: 'run', external: true, kw: 'plugins apps market marketplace library skills MCP 插件 应用 市场 技能库 自动导入 去重 启用 来源' },
     { id: 'collab', title: '协作', icon: 'users', tone: 'run', kw: 'collaboration context 共享上下文 接力 交接 转交 提示词 斜杠 团队 handoff 同时执行 并发 并行 concurrency parallel 超时 空闲' },
     { id: 'projects', title: '项目', icon: 'folder', tone: 'run', kw: 'projects 项目 文件夹 git 分支 归档 重命名 默认项目 回收站' },
-    { id: 'files', title: '文件', icon: 'file-text', tone: 'gray', kw: 'files artifacts gitignore 产物 快照 忽略 文件检索' },
+    { id: 'files', title: '文件', icon: 'file-text', tone: 'gray', kw: 'files artifacts gitignore storage disk cleanup relocate 产物 快照 忽略 文件检索 存储 空间 C盘 数据目录 迁移 清理 项目外' },
     { id: 'revert-recovery', title: '撤销恢复', icon: 'undo', tone: 'gray', kw: 'revert recovery 撤销 恢复 记账 备份 未完成' },
     { type: 'label', title: '系统' },
     { id: 'remote', title: '手机远控', icon: 'phone', tone: 'run', kw: 'remote android ios 手机 远控 服务器 配对 共享' },
@@ -539,7 +539,7 @@
         ctx.shellOffs.push(() => navList.removeEventListener('scroll', onNavScroll));
       }
       // tasks：协作页“现在有几个任务在执行”实时更新
-      ['settings', 'connections', 'harnesses', 'projects', 'git', 'theme', 'online', 'offline', 'sessions', 'tasks', 'models', 'modelSources', 'cliVersions', 'web-tools-ui', 'revert-recovery-ui', 'pi-cache-policy-ui', 'release-update'].forEach((evt) =>
+      ['settings', 'connections', 'harnesses', 'projects', 'git', 'theme', 'online', 'offline', 'sessions', 'tasks', 'models', 'modelSources', 'cliVersions', 'web-tools-ui', 'revert-recovery-ui', 'pi-cache-policy-ui', 'release-update', 'storage-settings-ui'].forEach((evt) =>
         ctx.shellOffs.push(MH.on(evt, () => sched.run())));
       const onOut = () => { if (paint.pending) setTimeout(() => sched.run(), 0); };
       host.addEventListener('focusout', onOut);
@@ -1231,6 +1231,13 @@
     K.pressSeg(el);
     patch({ sendKey: el.dataset.value }).catch(() => {});
   };
+  A['st-intelligent-ui'] = function (el) {
+    const val = el.dataset.value;
+    if (!['auto', 'on_demand', 'plain'].includes(val)) return;
+    if ((sv('intelligentUiMode') || 'auto') === val) return;
+    K.pressSeg(el);
+    patch({ intelligentUiMode: val }).catch(() => {});
+  };
   let syncingGlobalPerm = false;
   function listPermissionOverrides(globalMode) {
     const out = [];
@@ -1558,6 +1565,29 @@
           row('highContrast', '增强对比度', '加深分隔线、边框和次要文字', sw('highContrast', !!sv('highContrast'), { described: true }))
         ],
         foot: '点睛色阶、界面密度和动态效果保存在本机浏览器；主题会同步到本机服务。'
+      }));
+
+      const uiMode = ['auto', 'on_demand', 'plain'].includes(sv('intelligentUiMode')) ? sv('intelligentUiMode') : 'auto';
+      const uiModeDesc = uiMode === 'plain'
+        ? '简洁纯文本：关闭交互界面提示，已有的 ui 代码块默认折叠为源码，可按需一键展开'
+        : uiMode === 'on_demand'
+          ? '仅按需生成：只有当你明确要求计算器、对比卡片或交互表单时，AI 才嵌入可交互界面'
+          : '自动（推荐）：跨全部 AI 引擎在参数测算、方案对比、决策表单与分步导览场景中自动嵌入可交互卡片，普通问答保持简洁纯文本';
+      g.push(card('intelligent-ui', {
+        title: '智能交互界面（Intelligent UI）',
+        rows: [
+          row(
+            'intelligentUiMode',
+            '回复交互界面模式',
+            esc(uiModeDesc),
+            seg('intelligentUiMode', [
+              { value: 'auto', label: '自动（推荐）' },
+              { value: 'on_demand', label: '仅按需生成' },
+              { value: 'plain', label: '简洁纯文本' }
+            ], uiMode, 'st-intelligent-ui')
+          )
+        ],
+        foot: '交互卡片的计算与状态全程在本机零 eval 安全解析，点击卡片动作按钮只会在你亲自点击时将结果填入输入框。'
       }));
 
       const projPath = sv('defaultProject');
@@ -3580,8 +3610,13 @@
   SECT.files = {
     groups() {
       const extra = sv('gitignoreExtra') || '';
-      return [
-        head('文件', '智能体改过的文件怎样保存下来、引用文件时跳过哪些内容，以及打开项目外文件时的行为。', null, null, secIcon('files')),
+      const groups = [
+        head('文件', '管理存储空间与数据目录位置、改动产物快照、引用忽略规则，以及打开项目外文件时的行为。', null, null, secIcon('files')),
+      ];
+      if (MH.storageSettings && typeof MH.storageSettings.cardHtml === 'function') {
+        groups.push({ key: 'storage-settings', html: MH.storageSettings.cardHtml() });
+      }
+      groups.push(
         card('artifacts', {
           title: '任务产物',
           rows: [row('autoCollectArtifacts', '自动采集改动的文件', '每轮执行前后对项目做一次快照，保存新增和修改的文件，方便查看和下载。关闭后执行记录和 Diff 照常保留',
@@ -3609,7 +3644,13 @@
             '<div class="st-row-under"><span class="st-saved" data-saved="ignore" aria-hidden="true">已保存</span><span class="st-count tnum">' + extra.length + ' / 4000</span></div></div></div>'
           ]
         })
-      ];
+      );
+      return groups;
+    },
+    mount() {
+      if (MH.storageSettings && typeof MH.storageSettings.ensureLoaded === 'function') {
+        MH.storageSettings.ensureLoaded();
+      }
     }
   };
 
@@ -3967,7 +4008,7 @@
       const addr = h && h.listen ? location.protocol + '//' + h.listen : location.origin;
       const verText = (MH.releaseUpdates && typeof MH.releaseUpdates.currentVersion === 'function')
         ? 'v' + String(MH.releaseUpdates.currentVersion()).replace(/^v/i, '')
-        : 'v0.5.2';
+        : 'v0.6.0';
       const groups = [
         head('关于', '版本更新、本机服务的连接情况和开源许可。', null, null, secIcon('about')),
         {

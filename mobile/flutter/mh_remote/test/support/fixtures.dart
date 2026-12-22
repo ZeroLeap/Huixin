@@ -36,13 +36,23 @@ const _sessionsJson = <Map<String, dynamic>>[
     'status': 'idle', 'preview': '已生成 48、72、96、144、192 五档图标。', 'pending': {'approvals': 0, 'inputs': 0, 'interactions': 0},
     'generation': 'gen_icons_1', 'rev': 2,
   },
+  {
+    'id': 's_team_grp', 'title': '移动端双端联调攻坚', 'project': {'id': 'p_web', 'label': 'huixin-web'}, 'engine': 'antigravity', 'model': 'gemini-carbon',
+    'status': 'idle', 'preview': '后端 219 项回归通过，交接前端接入局域网直连与工作台。', 'pending': {'approvals': 0, 'inputs': 0, 'interactions': 0},
+    'generation': 'gen_team_1', 'rev': 14, 'spaceId': 'sp_fullstack', 'sessionKind': 'group',
+  },
 ];
 
-const _minutesAgo = [3, 1, 12, 47, 180, 1500];
+const _minutesAgo = [3, 1, 12, 47, 180, 1500, 2];
 
 List<SessionSummary> fixtureSummaries() => [
       for (var i = 0; i < _sessionsJson.length; i++)
-        SessionSummary.fromJson({..._sessionsJson[i], 'lastActivityAt': ago(Duration(minutes: _minutesAgo[i])).toUtc().toIso8601String()}),
+        SessionSummary.fromJson({
+          ..._sessionsJson[i],
+          'lastActivityAt': ago(Duration(minutes: _minutesAgo[i])).toUtc().toIso8601String(),
+          if (_sessionsJson[i]['id'] == 's_docs') 'runStartedAt': ago(const Duration(minutes: 6, seconds: 18)).toUtc().toIso8601String(),
+          if (_sessionsJson[i]['id'] == 's_auth') 'approvalRequestedAt': ago(const Duration(minutes: 3, seconds: 10)).toUtc().toIso8601String(),
+        }),
     ];
 
 WorkspaceData fixtureWorkspace(ProtocolMode mode, {bool online = true}) {
@@ -140,8 +150,18 @@ Map<String, SessionDetail> fixtureSessions() {
             {
               'id': 'ap1', 'status': 'pending', 'command': 'npm test -- auth', 'reason': '运行测试需要执行命令。', 'action': '执行命令',
               'requiresDesktop': false, 'decisions': ['allow_once', 'allow_session', 'reject'], 'nativeOptions': [],
+              'approvalRequestedAt': ago(const Duration(minutes: 3, seconds: 10)).toUtc().toIso8601String(),
             },
           ],
+          'contextUsage': {
+            'usedTokens': 42000,
+            'capacityTokens': 200000,
+            'source': 'codex_last_usage',
+            'estimated': false,
+            'capacitySource': 'engine_reported',
+            'capacityVerified': true,
+            'unavailable': false,
+          },
         }),
       ],
     ),
@@ -150,7 +170,28 @@ Map<String, SessionDetail> fixtureSessions() {
       executionMode: 'read-only',
       messages: [
         ChatMessage(id: 'u1', role: 'user', text: '把部署文档翻成中文，术语保持一致。', createdAt: ago(const Duration(minutes: 7))),
-        ChatMessage(id: 'a1', role: 'agent', engine: 'claude', status: 'running', text: '正在处理第三节“反向代理”。已统一的术语：\n\n| 英文 | 中文 |\n| --- | --- |\n| reverse proxy | 反向代理 |\n| origin | 源站 |', createdAt: ago(const Duration(minutes: 1))),
+        ChatMessage.fromJson({
+          'id': 'a1', 'role': 'agent', 'engine': 'claude', 'status': 'running',
+          'text': '正在处理第三节“反向代理”。已统一的术语：\n\n| 英文 | 中文 |\n| --- | --- |\n| reverse proxy | 反向代理 |\n| origin | 源站 |',
+          'createdAt': ago(const Duration(minutes: 1)).toUtc().toIso8601String(),
+          'startedAt': ago(const Duration(minutes: 6, seconds: 18)).toUtc().toIso8601String(),
+          'execution': {
+            'plan': [{'step': '翻译第三节', 'status': 'in_progress'}],
+            'items': [
+              {'id': 'j_int', 'type': 'commandExecution', 'status': 'failed', 'interrupted': true, 'command': 'node scripts/check-links.js'},
+            ],
+            'thoughts': '',
+          },
+          'contextUsage': {
+            'usedTokens': 18500,
+            'capacityTokens': 200000,
+            'source': 'pi_sdk_estimate',
+            'estimated': true,
+            'capacitySource': 'mh_fallback',
+            'capacityVerified': false,
+            'unavailable': false,
+          },
+        }),
       ],
     ),
     's_form': SessionDetail(
@@ -185,16 +226,107 @@ Map<String, SessionDetail> fixtureSessions() {
     ]),
     's_bench': SessionDetail(summary: s['s_bench']!, messages: const []),
     's_icons': SessionDetail(summary: s['s_icons']!, messages: const []),
+    's_team_grp': SessionDetail(
+      summary: s['s_team_grp']!,
+      executionMode: 'project',
+      memberModels: const {
+        'm_front01': MemberModelOverride(model: 'gemini-carbon', effort: 'high'),
+        'm_back002': MemberModelOverride(model: 'gpt-5.5', effort: 'medium'),
+      },
+      messages: [
+        ChatMessage(id: 'tu1', role: 'user', text: '按最新远控协议接入局域网直连、团队成员模型切换和只读工作台。', createdAt: ago(const Duration(minutes: 5))),
+        ChatMessage(id: 'ta1', role: 'agent', engine: 'antigravity', status: 'completed', text: '已接入扫码证书指纹固定、成员模型条与只读工作台卡片。', createdAt: ago(const Duration(minutes: 2))),
+      ],
+    ),
   };
 }
 
 const fixtureMeta = RemoteMeta(
   projects: [ProjectRef('p_web', 'huixin-web'), ProjectRef('p_docs', 'docs-site'), ProjectRef('p_lab', 'scratch')],
   engines: [
-    EngineOption('codex', 'Codex', true, [ModelOption('gpt-5.5', 'GPT-5.5', ['low', 'medium', 'high']), ModelOption('gpt-5.5-mini', 'GPT-5.5 mini', ['low', 'medium'])]),
-    EngineOption('claude', 'Claude Code', true, [ModelOption('claude-opus', 'Opus', ['medium', 'high'])]),
-    EngineOption('gemini', 'Gemini CLI', true, [ModelOption('gemini-3-pro', 'Gemini 3 Pro', [])]),
+    EngineOption('antigravity', 'Antigravity', true, [
+      ModelOption('gemini-carbon', 'Gemini Carbon', ['low', 'medium', 'high', 'max']),
+      ModelOption('gemini-neon', 'Gemini Neon', ['low', 'medium', 'high', 'max']),
+      ModelOption('claude-opus-55', 'Claude Opus 5.5', ['low', 'medium', 'high']),
+    ]),
+    EngineOption('codex', 'Codex', true, [
+      ModelOption('gpt-5.5', 'GPT-5.5', ['low', 'medium', 'high']),
+      ModelOption('gpt-5.5-mini', 'GPT-5.5 mini', ['low', 'medium']),
+    ]),
+    EngineOption('claude', 'Claude Code', true, [
+      ModelOption('claude-opus', 'Opus', ['medium', 'high']),
+    ]),
+    EngineOption('gemini', 'Gemini CLI', true, [
+      ModelOption('gemini-3-pro', 'Gemini 3 Pro', []),
+    ]),
     EngineOption('grok', 'Grok', false, []),
   ],
-  defaults: MetaDefaults(engine: 'codex', model: 'gpt-5.5', effort: 'high', executionMode: 'read-only'),
+  defaults: MetaDefaults(engine: 'codex', model: 'gpt-5.5', effort: 'high', executionMode: 'project'),
+  teams: [
+    RemoteTeam('t_dev', '彗心多端研发组', [
+      RemoteTeamStep('antigravity', '前端统筹'),
+      RemoteTeamStep('codex', '后端排障审查'),
+      RemoteTeamStep('claude', '架构规划'),
+    ]),
+  ],
+  spaces: [
+    RemoteSpace(
+      id: 'sp_fullstack',
+      name: '全栈攻坚小组',
+      color: '#B84A27',
+      mode: 'relay',
+      revision: 3,
+      members: [
+        RemoteSpaceMember(id: 'm_front01', name: 'Antigravity', duty: '前端统筹兜底', engine: 'antigravity', model: 'gemini-carbon', effort: 'high', status: 'running'),
+        RemoteSpaceMember(id: 'm_back002', name: 'Codex', duty: '后端排障审查', engine: 'codex', model: 'gpt-5.5', effort: 'high', status: 'idle'),
+        RemoteSpaceMember(id: 'm_arch003', name: 'Claude', duty: '架构方案评审', engine: 'claude', model: 'claude-opus', effort: 'medium', status: 'waiting'),
+      ],
+    ),
+  ],
+);
+
+final fixtureWorkbench = RemoteWorkbench(
+  available: true,
+  capturedAt: ago(const Duration(seconds: 12)),
+  quota: WorkbenchQuota(
+    fetchedAt: ago(const Duration(minutes: 2)),
+    accounts: [
+      WorkbenchQuotaAccount(
+        engine: 'codex',
+        available: true,
+        fetchedAt: ago(const Duration(minutes: 2)),
+        windows: [
+          WorkbenchQuotaWindow(kind: 'primary', usedPercent: 28, remainingPercent: 72, windowDurationMins: 300, resetsAt: fixtureNow.add(const Duration(hours: 2))),
+          WorkbenchQuotaWindow(kind: 'secondary', usedPercent: 45, remainingPercent: 55, windowDurationMins: 10080),
+        ],
+      ),
+      WorkbenchQuotaAccount(
+        engine: 'antigravity',
+        available: true,
+        fetchedAt: ago(const Duration(minutes: 3)),
+        windows: [
+          WorkbenchQuotaWindow(kind: 'primary', usedPercent: 18, remainingPercent: 82, windowDurationMins: 300),
+        ],
+      ),
+    ],
+  ),
+  schedules: [
+    WorkbenchSchedule(
+      id: 'sch_morning01_a1b2c3',
+      enabled: true,
+      schedule: const WorkbenchScheduleSpec(kind: 'daily', time: '09:00'),
+      nextRunAt: DateTime(2026, 10, 25, 9, 0),
+      lastRun: WorkbenchScheduleLastRun(at: DateTime(2026, 10, 24, 9, 0), status: 'completed'),
+    ),
+    WorkbenchSchedule(
+      id: 'sch_hourly02_d4e5f6',
+      enabled: true,
+      schedule: const WorkbenchScheduleSpec(kind: 'interval', everyMinutes: 60),
+      nextRunAt: fixtureNow.add(const Duration(minutes: 30)),
+      lastRun: WorkbenchScheduleLastRun(at: ago(const Duration(minutes: 30)), status: 'completed'),
+    ),
+  ],
+  memory: const WorkbenchMemory(pendingCount: 3, approvedCount: 14),
+  skills: const WorkbenchResourceCounts(total: 18, enabled: 15, missing: 0, blocked: 0, conflicts: 0),
+  mcp: const WorkbenchResourceCounts(total: 6, enabled: 5, missing: 1, blocked: 0, conflicts: 0),
 );

@@ -2669,6 +2669,33 @@
       return false;
     }, null);
   }
+  function sameSwarmHubNode(oldEl, newEl) {
+    if (!oldEl || !newEl || !oldEl.classList || !newEl.classList) return false;
+    if (!oldEl.classList.contains('sw-hub-ic') || !newEl.classList.contains('sw-hub-ic')) return false;
+    return oldEl.classList.contains('is-live') === newEl.classList.contains('is-live')
+      && oldEl.getAttribute('style') === newEl.getAttribute('style');
+  }
+  function preserveSwarmHubMarks(oldRoot, newRoot) {
+    if (!oldRoot || !newRoot || typeof oldRoot.querySelectorAll !== 'function' || typeof newRoot.querySelectorAll !== 'function') return;
+    const oldHubs = oldRoot.querySelectorAll('.sw-hub-ic');
+    if (!oldHubs.length) return;
+    const newHubs = newRoot.querySelectorAll('.sw-hub-ic');
+    if (!newHubs.length) return;
+    const pool = new Map();
+    for (let i = 0; i < oldHubs.length; i++) {
+      const oh = oldHubs[i];
+      const sig = (oh.classList.contains('is-live') ? '1' : '0') + '|' + (oh.getAttribute('style') || '');
+      let arr = pool.get(sig);
+      if (!arr) { arr = []; pool.set(sig, arr); }
+      arr.push(oh);
+    }
+    for (let i = 0; i < newHubs.length; i++) {
+      const nh = newHubs[i];
+      const sig = (nh.classList.contains('is-live') ? '1' : '0') + '|' + (nh.getAttribute('style') || '');
+      const arr = pool.get(sig);
+      if (arr && arr.length) nh.replaceWith(arr.shift());
+    }
+  }
   function patchSwarmCardInPlace(oldCard, newCard) {
     if (!oldCard.hasAttribute('data-swarm-card') || !newCard.hasAttribute('data-swarm-card')) return false;
     if (!hasOnlyElementChildren(oldCard) || !hasOnlyElementChildren(newCard)) return false;
@@ -2689,7 +2716,7 @@
         && hasOnlyElementChildren(oldSub) && hasOnlyElementChildren(newSub)) {
         syncElementAttrs(oldSub, newSub, null);
         const headKey = (el) => (el.classList && el.classList.contains('sw-hub-ic') ? 'hub' : el.classList && el.classList.contains('sw-head-main') ? 'main' : el.classList && el.classList.contains('sw-inline-actions') ? 'acts' : el.tagName);
-        return reconcileChildList(oldSub, newSub, headKey, sameDomNode, null);
+        return reconcileChildList(oldSub, newSub, headKey, (oldH, newH) => sameSwarmHubNode(oldH, newH) || sameDomNode(oldH, newH), null);
       }
       return false;
     }, null);
@@ -2735,6 +2762,27 @@
       return true;
     } catch (_) {
       return false;
+    }
+  }
+  function preserveHydratedVisualCards(oldRoot, newRoot) {
+    if (!oldRoot || !newRoot || typeof oldRoot.querySelectorAll !== 'function' || typeof newRoot.querySelectorAll !== 'function') return;
+    const oldCards = oldRoot.querySelectorAll('.miv-card[data-miv-key][data-miv-hydrated="1"]');
+    if (!oldCards.length) return;
+    const newCards = newRoot.querySelectorAll('.miv-card[data-miv-key]:not([data-miv-hydrated="1"])');
+    if (!newCards.length) return;
+    const pool = new Map();
+    for (let i = 0; i < oldCards.length; i++) {
+      const oc = oldCards[i];
+      const sig = (oc.dataset.mivKey || '') + '\x01' + (oc.dataset.mivInit || oc.dataset.mivMode || '');
+      let arr = pool.get(sig);
+      if (!arr) { arr = []; pool.set(sig, arr); }
+      arr.push(oc);
+    }
+    for (let i = 0; i < newCards.length; i++) {
+      const nc = newCards[i];
+      const sig = (nc.dataset.mivKey || '') + '\x01' + (nc.dataset.mivInit || nc.dataset.mivMode || '');
+      const arr = pool.get(sig);
+      if (arr && arr.length) nc.replaceWith(arr.shift());
     }
   }
   function patchLiveAgentDom(oldEl, newEl, wantAnim, previousPlain) {
@@ -2792,7 +2840,9 @@
           const ph = newChild.getAttribute('data-activity-phase');
           if (oldChild.getAttribute('data-activity-phase') !== ph) oldChild.setAttribute('data-activity-phase', ph);
         }
-        return sameDomNode(oldChild, newChild);
+        if (sameDomNode(oldChild, newChild)) return true;
+        preserveHydratedVisualCards(oldChild, newChild);
+        return false;
       }
       if (sameDomNode(oldChild, newChild)) return true;
       if (patchAmFootInPlace(oldChild, newChild)) return true;
@@ -2843,6 +2893,8 @@
               el = rec.el;
             } else {
               const keep = MH.msg.captureState(rec.el);
+              if (!force) preserveHydratedVisualCards(rec.el, el);
+              preserveSwarmHubMarks(rec.el, el);
               if (rec.el.parentNode) rec.el.replaceWith(el);
               MH.msg.restoreState(el, keep);
               if (ctx.flip && ctx.flip.key === b.key) { const from = ctx.flip.h; ctx.flip = null; requestAnimationFrame(() => motion().height(el, from)); }
@@ -2876,6 +2928,7 @@
     }
     if (reuse && batchFrag) listEl.insertBefore(batchFrag, listEl.firstElementChild);
     else if (freshBatch && batchFrag) listEl.appendChild(batchFrag);
+    if (MH.inlineVisuals && typeof MH.inlineVisuals.hydrate === 'function') MH.inlineVisuals.hydrate(listEl);
     let lastAm = null;
     for (let n = listEl.lastElementChild; n; n = n.previousElementSibling) {
       if (n.classList && n.classList.contains('am')) { lastAm = n; break; }

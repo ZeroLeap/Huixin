@@ -5,6 +5,7 @@ const { validateResourceArgs } = require("../../probes/adapters/pi-resource-tool
 const { browseForTurn } = require("./on-demand-browser");
 const { ASK_USER, askUserForTurn } = require("./huixin-ask-user");
 const { isCrossSessionTool, validateCrossSessionArgs, createCrossSessionCollab } = require("./cross-session-collab");
+const { normalizeIntelligentUiMode, buildIntelligentUiHint } = require("./intelligent-ui-prompt");
 const fail = (statusCode, message) => Object.assign(Error(message), { statusCode });
 const equalProject = (a, b) => !!a && !!b && path.relative(a, b) === "";
 const pageSize = 32;
@@ -48,7 +49,12 @@ function resourceCatalogHint(relay, session, job, options) {
     && VISUAL_INTENT_RE.test(turnText)
     ? '\n\n[仅当用户明确要求画图/做图表或确需图形直观呈现时按需选用，切勿在普通问答、方案讨论或改代码时主动附带无关图表或演示页：彗心支持对话内直接渲染 ```chart（JSON 交互图表）、```mermaid（流程图/时序图/状态图/饼图）、```svg 与 ```widget；大段交互页优先写成独立文件并在右栏预览，新文件避免用旧称 mh-。]'
     : "";
-  const prefix = ask + browse + scheduleHint + memoryHint + collabHint + visualHint;
+  const rawUiMode = options?.intelligentUiMode !== undefined
+    ? options.intelligentUiMode
+    : (relay.getSettings?.()?.intelligentUiMode ?? relay.store?.state?.settings?.intelligentUiMode);
+  const uiHintText = job.protocol !== "pi-sdk" ? buildIntelligentUiHint(normalizeIntelligentUiMode(rawUiMode)) : "";
+  const intelligentUiHint = uiHintText ? `\n\n${uiHintText}` : "";
+  const prefix = ask + browse + scheduleHint + memoryHint + collabHint + visualHint + intelligentUiHint;
   const catalogOptions = { project: session.project, engine: job.engine, sessionId: session.id };
   if (!relay.listProjects().projects.some(item => !item.archived && !item.trashedAt && !item.purgedAt && equalProject(item.path, session.project))) return prefix;
   const catalog = relay.getCapabilityCatalog(catalogOptions);

@@ -127,8 +127,9 @@ function createLocalSherpa({ dataDir, installer = createVoiceInstaller({ dataDir
       info.diskBytes = managedFiles.reduce((n, file) => n + size(file), 0);
       info.managedInstalled = !!size(path.join(paths.installDir, ".huixin-voice-v1"));
       const installed = runtimeInstalled && modelInstalled;
+      const managedIncomplete = Boolean(info.managedInstalled && !installed && !usingCustomPaths);
       if (!installed && usingCustomPaths) info.lastError = missing().message;
-      return { ...info, installed, runtimeInstalled, modelInstalled, modelDir, binaryPath };
+      return { ...info, installed, managedIncomplete, runtimeInstalled, modelInstalled, modelDir, binaryPath };
     } catch {
       return { ...info, lastError: "无法检查语音插件，请检查文件路径和目录权限" };
     }

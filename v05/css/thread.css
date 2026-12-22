@@ -117,7 +117,7 @@
   .thread:has(> .th-outline:not([hidden])) .th-list { padding-top: 38px; }
 }
 @container thread (max-width: 480px) {
-  .th-col, .th-mrail-in { --th-pad: 12px; }
+  .th-col, .th-mrail-in { --th-pad: 12px; --cmp-r: 15px; }
   .th-head { padding: 0 10px 0 12px; column-gap: 6px; }
   .th-head-main { gap: 6px; }
   .th-title { font-size: 13.5px; padding: 3px 5px; margin-left: -5px; }
@@ -2169,7 +2169,14 @@ button.sa-row-main:hover { background: var(--fill-hover); }
 }
 @container thread (max-width: 480px) {
   .th-outline { right: 8px; }
-  .th-outline-btn { padding: 0 6px; gap: 3px; opacity: .72; }
+  .th-outline-btn { height: 22px; padding: 0 6px; gap: 3px; font-size: 10.5px; opacity: .66; backdrop-filter: blur(8px); }
+  .th-mrail-tabs { gap: 4px; }
+  .th-mr-tab { height: 26px; padding: 0 8px; gap: 4px; font-size: 11.5px; }
+  .th-mr-tab.is-member { padding: 0 8px 0 5px; }
+  .th-mr-tab.is-member:not(.is-work):not(.is-wait) .th-mr-meta { display: none; }
+}
+@container thread (max-width: 360px) {
+  .th-mr-tab.is-member .th-mr-meta { display: none; }
 }
 html.is-embed .th-outline,
 html.is-splitting .th-outline { right: 12px; }

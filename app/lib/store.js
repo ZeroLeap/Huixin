@@ -15,6 +15,7 @@ const { createExecutionSnapshot, restoreExecutionSnapshots } = require("./execut
 const { createColdStorage, restoreColdSessions, readSessionMessages, sessionBodySize } = require("./cold-sessions");
 const { normalizeConfiguration: normalizeWebConfiguration } = require("./web-capabilities");
 const { byQueueRank, steerBlocked } = require("./queue-selection");
+const { DEFAULT_INTELLIGENT_UI_MODE, normalizeIntelligentUiMode } = require("./intelligent-ui-prompt");
 
 const MAX_CONCURRENT_TASKS = 32;
 
@@ -27,6 +28,7 @@ const SETTINGS_DEFAULTS = {
   executionMode: "project",
   sendKey: "enter",
   theme: "system",
+  intelligentUiMode: DEFAULT_INTELLIGENT_UI_MODE,
   contextMaxChars: 64000,
   piContextPolicy: { contextWindow: null, autoCompactTokens: null, autoCompactRatio: null, keepRecentTokens: null, autoCompactEnabled: true },
   piCachePolicy: DEFAULT_PI_CACHE_POLICY,
@@ -509,6 +511,7 @@ function normalizeSettings(raw, spaces, previousTeams) {
   else out.sendKey = "enter";
   if (src.theme === "light" || src.theme === "dark") out.theme = src.theme;
   else out.theme = "system";
+  out.intelligentUiMode = normalizeIntelligentUiMode(src.intelligentUiMode);
   const chars = Number(src.contextMaxChars);
   if (Number.isFinite(chars)) {
     out.contextMaxChars = Math.max(1024, Math.min(1_000_000, Math.floor(chars)));
@@ -932,10 +935,15 @@ function isLaneMirror(state, parent, msg) {
     state.tasks?.[msg.taskId]?.sessionId === lane.id;
 }
 
+function couldBeUnstartedPlaceholder(msg) {
+  // Older turns may lack startedAt and turnId. A real approval or tool
+  // rules out a queue placeholder, even on a second recovery pass.
+  return msg?.role === "agent" && !msg.startedAt && !msg.laneMessageId && !msg.turnId && !msg.nativeRun
+    && !msg.approvals?.length && !msg.execution?.items?.length;
+}
+
 function isUnstartedQueuedPlaceholder(state, msg) {
-  if (!msg || msg.role !== "agent" || msg.startedAt || msg.laneMessageId || msg.turnId || msg.nativeRun) {
-    return false;
-  }
+  if (!couldBeUnstartedPlaceholder(msg)) return false;
   const task = msg.taskId && state.tasks ? state.tasks[msg.taskId] : null;
   return msg.deliveryState === "queued"
     || msg.deliveryState === "not_delivered"
@@ -945,7 +953,7 @@ function isUnstartedQueuedPlaceholder(state, msg) {
 
 function isCorruptedUnstartedPlaceholder(msg) {
   return Boolean(
-    msg && msg.role === "agent" && !msg.startedAt && !msg.laneMessageId && !msg.turnId && !msg.nativeRun
+    couldBeUnstartedPlaceholder(msg) && msg.laneSessionId
     && msg.status === "interrupted"
     && (msg.executionEnded === null || msg.nativeExecutionEvidence?.state === "unverified_after_restart")
   );
@@ -1695,6 +1703,7 @@ function createStore(dataDir, options) {
     persistenceHealth() { return { status, writable: status === "healthy", retryable: status === "failed", ...(lastError ? { lastError: { ...lastError } } : {}) }; },
     assertWritable,
     saveDeferred,
+    hasPendingDeferred() { return Boolean(deferredDirty || deferredTask); },
     flushDeferred() { return deferredTask || Promise.resolve({ persisted: false, unchanged: true }); },
     async closeDeferred() {
       deferredClosed = true; snapshotEpoch++; deferredDirty = false;

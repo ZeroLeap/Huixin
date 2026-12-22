@@ -22,8 +22,9 @@ const keyPath = (value) => process.platform === "win32" ? path.resolve(value).to
 function within(root, target) { const rel = path.relative(root, target); return !rel || (rel !== ".." && !rel.startsWith(".." + path.sep) && !path.isAbsolute(rel)); }
 function trusted(target, roots) { return roots.some(root => within(location(root, "dir"), target)); }
 function isEngineCatalogSource(source, engine) {
-  return source === engine || source.startsWith(engine + "-") || source === "agents" || source === "mh"
-    || source === "mh-plugin" || source === "cua-driver"
+  return source === engine || source.startsWith(engine + "-") || source === "agents"
+    || source === "huixin" || source.startsWith("huixin-")
+    || source === "mh" || source === "mh-plugin" || source === "cua-driver"
     || source.startsWith("mh-custom-") || source.includes("-project");
 }
 function scanErrorMessage(err, fallback) {
@@ -156,7 +157,8 @@ function discoverRoots(options = {}, projects = []) {
   if (dshBuiltinDir) add("dsh-builtin", "DSH 内置", dshBuiltinDir);
   add("opencode", "OpenCode", path.join(home, ".config", "opencode", "skills"));
   add("agents", "共享 .agents · DSH/Codex/Kimi/Qwen", path.join(home, ".agents", "skills"));
-  add("mh", "彗心用户技能", path.join(home, ".mh", "skills"));
+  add("huixin", "彗心用户技能", path.join(home, ".huixin", "skills"));
+  add("mh", "彗心用户技能（旧 .mh 兼容）", path.join(home, ".mh", "skills"));
   add("antigravity", "Antigravity", path.join(home, ".gemini", "config", "skills"));
   add("antigravity-cli", "Antigravity CLI", path.join(home, ".gemini", "antigravity-cli", "skills"));
   add("antigravity-builtin", "Antigravity 内置", path.join(home, ".gemini", "antigravity-cli", "builtin", "skills"), {readOnly:true});
@@ -214,7 +216,8 @@ function discoverRoots(options = {}, projects = []) {
   for (const project of projects.slice(0, 100)) {
     const cwd = project && (project.cwd || project.path || project.rootPath);
     if (typeof cwd !== "string" || !path.isAbsolute(cwd)) continue;
-    add("mh-project", "彗心项目技能", path.join(cwd, ".mh", "skills"));
+    add("huixin-project", "彗心项目技能", path.join(cwd, ".huixin", "skills"));
+    add("mh-project", "彗心项目技能（旧 .mh 兼容）", path.join(cwd, ".mh", "skills"));
     add("antigravity-project", "Antigravity 项目（兼容目录）", path.join(cwd, ".agent", "skills"));
     for (const [source, folder, label] of [["claude", ".claude", "Claude"], ["codex", ".codex", "Codex"], ["grok", ".grok", "Grok"], ["dsh", ".dsh", "DSH"], ["kimi", ".kimi-code", "Kimi Code"], ["pi", ".pi", "Pi"], ["gemini", ".gemini", "Gemini"], ["qwen", ".qwen", "Qwen"], ["copilot", ".github", "Copilot"], ["opencode", ".opencode", "OpenCode"], ["agents", ".agents", "共享 .agents · DSH/Codex/Kimi/Qwen/OpenCode"]]) add(source + "-project", label + " 项目", path.join(cwd, folder, "skills"));
   }
@@ -226,6 +229,7 @@ function discoverMcpSources(options = {}, projects = []) {
   const env = options.libraryEnv || (options.libraryHome ? {} : process.env);
   const sources = [];
   const add = (source, label, kind, file, schema) => sources.push({ source, label, kind, file: () => file, schema });
+  add("huixin", "彗心用户 MCP", "json", path.join(home, ".huixin", "mcp.json"));
   add("claude", "Claude", "json", path.join(home, ".claude.json"));
   add("codex", "Codex", "toml", path.join(env.CODEX_HOME || path.join(home, ".codex"), "config.toml"));
   add("antigravity", "Antigravity", "json", path.join(home, ".gemini", "config", "mcp_config.json"));
@@ -242,6 +246,7 @@ function discoverMcpSources(options = {}, projects = []) {
   for (const project of projects.slice(0, 100)) {
     const cwd = project && (project.cwd || project.path || project.rootPath);
     if (typeof cwd !== "string" || !path.isAbsolute(cwd)) continue;
+    add("huixin-project", "彗心项目 MCP", "json", path.join(cwd, ".huixin", "mcp.json"));
     add("claude-project", "Claude 项目", "json", path.join(cwd, ".mcp.json"));
     add("antigravity-project", "Antigravity 项目", "json", path.join(cwd, ".agents", "mcp_config.json"));
     add("codex-project", "Codex 项目", "toml", path.join(cwd, ".codex", "config.toml"));

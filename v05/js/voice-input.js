@@ -351,6 +351,8 @@
   function friendlyApiError(err) {
     if (!err) return '语音服务暂时不可用';
     if (err.status === 404) return '后端语音接口尚未就绪，请确认本机彗心后端已更新并重启。';
+    if (err.code === 'LOCAL_REQUEST_TIMEOUT') return '本机语音服务响应超时，请稍后重试或检查语音设置。';
+    if (err.code === 'LOCAL_REQUEST_CANCELLED' || err.name === 'AbortError') return '语音请求已超时或取消，请重试。';
     if (err.code === 'VOICE_LOCAL_NOT_INSTALLED') return '本地离线流式语音插件尚未安装。';
     if (err.code === 'VOICE_NOT_CONFIGURED') return '请先在设置中完成语音服务配置。';
     return err.message || '语音识别请求失败';
@@ -1108,16 +1110,26 @@
           return;
         }
         const failedErr = job && job.state === 'error' && job.error ? job.error : '';
-        const downloadSize = store.config.local.mirror === 'github' ? '约 1 GB，GitHub 完整包' : '约 257 MB';
+        const partialManaged = Boolean(store.localStatus && store.localStatus.managedInstalled && !store.localStatus.usingCustomPaths);
+        const needRuntime = !store.localStatus || !store.localStatus.runtimeInstalled;
+        const needModel = !store.localStatus || !store.localStatus.modelInstalled;
+        const downloadSize = (needRuntime && !needModel)
+          ? '约 31 MB'
+          : (!needRuntime && needModel)
+            ? (store.config.local.mirror === 'github' ? '约 1 GB，GitHub 完整包' : '约 226 MB')
+            : (store.config.local.mirror === 'github' ? '约 1 GB，GitHub 完整包' : '约 257 MB');
         const installText = failedErr
           ? '离线插件安装失败：' + failedErr
-          : (message || '本地离线流式语音插件尚未安装（' + downloadSize + '，下载后可离线使用）。');
+          : (message || (partialManaged
+            ? '本地离线语音插件缺少部分文件（' + downloadSize + '），点击右侧按钮可一键自动补齐。'
+            : '本地离线流式语音插件尚未安装（' + downloadSize + '，下载后可离线使用）。'));
+        const actionLabel = failedErr ? '重试安装' : (partialManaged ? '一键修复下载' : '一键下载安装');
         barEl.innerHTML =
           '<span class="cmp-voice-dot" aria-hidden="true"></span>' +
-          '<span class="cmp-voice-badge">离线插件</span>' +
+          '<span class="cmp-voice-badge">' + (partialManaged ? '需修复' : '离线插件') + '</span>' +
           '<span class="cmp-voice-msg">' + esc(installText) + '</span>' +
           '<span class="cmp-voice-actions">' +
-          '<button type="button" class="cmp-voice-act is-primary" data-voice-act="install-local">' + (failedErr ? '重试安装' : '一键下载安装') + '</button>' +
+          '<button type="button" class="cmp-voice-act is-primary" data-voice-act="install-local">' + actionLabel + '</button>' +
           '<button type="button" class="cmp-voice-act" data-voice-act="open-settings">前往设置配置语音</button>' +
           '<button type="button" class="cmp-voice-act" data-voice-act="dismiss">关闭</button>' +
           '</span>';
@@ -1125,7 +1137,7 @@
       }
 
       // error（麦克风权限被拒 / 未配置 / 超时 / 识别失败等异常态）
-      const canRestartLocal = !retryCache && /^(?:VOICE_LOCAL_TIMEOUT|WS_CONNECT_TIMEOUT|WS_CLOSED|VOICE_LOCAL_STOPPED|VOICE_LOCAL_FAILED)$/.test(errorCode);
+      const canRestartLocal = !retryCache && /^(?:LOCAL_REQUEST_TIMEOUT|VOICE_LOCAL_TIMEOUT|WS_CONNECT_TIMEOUT|WS_CLOSED|VOICE_LOCAL_STOPPED|VOICE_LOCAL_FAILED)$/.test(errorCode);
       barEl.innerHTML =
         '<span class="cmp-voice-dot" aria-hidden="true"></span>' +
         '<span class="cmp-voice-msg">' + esc(message || '语音识别失败') + '</span>' +
@@ -1588,7 +1600,7 @@
 
       if (cfg.provider === 'sherpa-paraformer') {
         if (!store.localStatus.installed) {
-          if (store.localStatus.managedInstalled || store.localStatus.platformSupported === false) {
+          if (store.localStatus.platformSupported === false || store.localStatus.usingCustomPaths) {
             setErrorState(store.localStatus.lastError || '离线语音插件不可用，请在语音设置中检查路径或重新安装。', 'VOICE_LOCAL_UNAVAILABLE');
             return;
           }
@@ -1597,7 +1609,9 @@
           message = '';
           render();
           if (!barEl && typeof MH.toast === 'function') {
-            MH.toast('本地离线流式语音插件尚未安装，可前往设置一键安装', {
+            MH.toast(store.localStatus.managedInstalled
+              ? '本地离线语音插件文件不完整，可前往设置一键修复下载'
+              : '本地离线流式语音插件尚未安装，可前往设置一键安装', {
               tone: 'info',
               duration: 5200,
               action: { label: '前往设置配置语音', run: () => { if (typeof MH.go === 'function') MH.go('#/settings/voice'); } }

@@ -30,7 +30,10 @@ class SecureStore implements KeyValueStore {
 abstract final class StoreKeys {
   static const server = 'mh.server';
   static const mode = 'mh.mode';
+  static const fingerprint = 'mh.fingerprint256';
   static const theme = 'mh.theme';
   static const deviceName = 'mh.deviceName';
   static const appToken = 'mh.appToken';
+  static const agentPrefs = 'mh.agentPrefs';
+  static const selectedProject = 'mh.project';
 }

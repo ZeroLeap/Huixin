@@ -1,4 +1,4 @@
-/* 彗心（Huixin）· 管理本机 Sidecar 和网页插件。 */
+/* 彗心（Huixin）· 通用侧栏扩展宿主 UI：管理右侧栏可停靠的桌面小工具与网页扩展。 */
 (function () {
   'use strict';
   const MH = window.MH;
@@ -19,6 +19,12 @@
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/>',
     plug: '<path d="M9 3v5M15 3v5M7 8h10v3.5a5 5 0 01-10 0V8zM12 16.5V21"/>',
     restart: '<path d="M13 3L4 14h7l-1 7 9-11h-7l1-7z"/>',
+    sliders: '<path d="M4 6.5h4.5M12.5 6.5H20M4 12h9.5M17.5 12H20M4 17.5h3.5M11.5 17.5H20"/><circle cx="10.5" cy="6.5" r="2"/><circle cx="15.5" cy="12" r="2"/><circle cx="9.5" cy="17.5" r="2"/>',
+    'close-window': '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/>',
+    'arrow-up-right': '<path d="M7.5 16.5l9-9M8.5 7.5h8v8"/>',
+    search: '<circle cx="10.8" cy="10.8" r="6.5"/><path d="M15.8 15.8L20.5 20.5"/>',
+    folder: '<path d="M3.75 7.25A2.25 2.25 0 016 5h3.17a2 2 0 011.42.59l1.07 1.07a2 2 0 001.42.59H18a2.25 2.25 0 012.25 2.25v7.25A2.25 2.25 0 0118 19H6a2.25 2.25 0 01-2.25-2.25z"/>',
+    layers: '<path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8z"/><path d="M3.5 12.5l8.5 4.5 8.5-4.5M3.5 16.5l8.5 4.5 8.5-4.5"/>',
   };
 
   function extIcon(name, cls) {
@@ -43,6 +49,7 @@
 
   const S = {
     list: [],
+    meta: { bundledDir: '', huixinExtensionsDir: '', antigravityPluginsDir: '', scanDirs: [] },
     loaded: false,
     loading: null,
     open: false,
@@ -104,6 +111,12 @@
     S.loading = apiReq('GET', '/api/extensions')
       .then((data) => {
         S.list = Array.isArray(data && data.extensions) ? data.extensions : [];
+        S.meta = {
+          bundledDir: (data && data.bundledDir) || '',
+          huixinExtensionsDir: (data && data.huixinExtensionsDir) || '',
+          antigravityPluginsDir: (data && data.antigravityPluginsDir) || '',
+          scanDirs: Array.isArray(data && data.scanDirs) ? data.scanDirs : [],
+        };
         S.loaded = true;
         const enabled = new Set(enabledList().map(ext => ext.id));
         for (const id of S.frames.keys()) if (!enabled.has(id)) removeFrame(id);
@@ -215,7 +228,7 @@
           '<div class="ext-head-acts">' +
             '<button class="ext-act-btn" type="button" data-ext-act="reload" title="刷新当前插件界面">' + extIcon('refresh') + '</button>' +
             '<button class="ext-act-btn" type="button" data-ext-act="restart" title="重启当前插件后台服务">' + extIcon('restart') + '</button>' +
-            '<button class="ext-act-btn" type="button" data-ext-act="manage" title="管理与新增拓展插件">' + extIcon('plus') + '</button>' +
+            '<button class="ext-act-btn" type="button" data-ext-act="manage" title="管理侧栏扩展">' + extIcon('sliders') + '</button>' +
             '<button class="ext-act-btn" type="button" data-ext-act="close" title="收起拓展插件栏">' + extIcon('x') + '</button>' +
           '</div>' +
         '</header>' +
@@ -390,8 +403,13 @@
   async function open(id) {
     ensureShellMounted();
     if (!S.loaded) await refresh();
-    const enabled = enabledList();
-    const target = id ? enabled.find(ext => ext.id === id) : enabled[0];
+    let enabled = enabledList();
+    let target = id ? enabled.find(ext => ext.id === id) : enabled[0];
+    if (id && !target) {
+      await refresh();
+      enabled = enabledList();
+      target = enabled.find(ext => ext.id === id);
+    }
     if (!target) {
       if (!id) openManager();
       return;
@@ -463,15 +481,21 @@
     if (enabled.length && S.open) {
       items.push({
         id: 'ext-close',
-        title: '收起拓展插件栏',
+        title: '收起侧栏扩展面板',
         icon: ic('close-window'),
         run: () => close(),
       });
     }
     items.push({
+      id: 'ext-market',
+      title: '前往插件与生态市场…',
+      icon: ic('puzzle'),
+      run: () => { if (typeof MH.go === 'function') MH.go('#/integrations'); },
+    });
+    items.push({
       id: 'ext-manage',
-      title: '管理与新增拓展插件…',
-      icon: ic('plus'),
+      title: '管理侧栏扩展…',
+      icon: ic('sliders'),
       run: () => openManager(),
     });
     return items;
@@ -494,7 +518,7 @@
       }
       MH.menu.open(btn, {
         items: getMenuItems(),
-        width: 266,
+        width: 286,
         gap: 5,
         className: 'mh-compact dk-pop',
         label: '拓展插件',
@@ -505,105 +529,177 @@
     syncMenuIndicator();
   }
 
-  // ==================== 管理与新增拓展插件弹窗 ====================
+  function sourceLabel(src) {
+    switch (src) {
+      case 'bundled': return '内置工具';
+      case 'huixin': return '彗心扩展';
+      case 'huixin-plugin': return '彗心插件';
+      case 'custom-sidecar': return '本地扩展';
+      case 'custom-web': return '网页工具';
+      case 'antigravity': return 'Antigravity';
+      case 'claude': return 'Claude';
+      case 'codex': return 'Codex';
+      default: return '本地扩展';
+    }
+  }
+
+  function sourceBadgeClass(src) {
+    if (src === 'huixin' || src === 'huixin-plugin') return 'ext-mgr-badge is-huixin';
+    if (src === 'bundled') return 'ext-mgr-badge is-bundled';
+    return 'ext-mgr-badge is-source';
+  }
+
+  // ==================== 侧栏扩展管理弹窗 ====================
   function openManager() {
     if (typeof MH.modal !== 'function') return;
     let addMode = 'sidecar'; // 'sidecar' | 'web'
     let scanned = null;
+    let scanning = false;
 
     MH.modal({
-      title: '拓展插件管理与新增',
-      desc: '在这里管理已接入的插件，或导入本机插件目录、添加网页插件。',
-      width: 580,
-      body: '<div class="ext-mgr" id="extMgrRoot"><div class="ext-mgr-hint">正在读取拓展插件列表…</div></div>',
-      foot: '<button class="btn btn-secondary" type="button" data-ext-scan>扫描本机反重力插件</button>' +
+      title: '侧栏扩展管理',
+      desc: '此处管理右侧栏可停靠的桌面小工具与网页扩展；支持多平台目录扫描、本地扩展导入与网页工具接入。',
+      width: 640,
+      body: '<div class="ext-mgr" id="extMgrRoot"><div class="ext-mgr-hint">正在读取侧栏扩展列表…</div></div>',
+      foot: '<button class="btn btn-secondary" type="button" data-ext-scan>' + extIcon('search') + '<span>扫描本机扩展</span></button>' +
             '<button class="btn btn-primary" type="button" data-close>完成</button>',
       onMount: (dlg) => {
         const rootEl = dlg.querySelector('#extMgrRoot');
         const scanBtn = dlg.querySelector('[data-ext-scan]');
 
         const paint = () => {
-          const sourceLabel = (src) =>
-            src === 'bundled' ? '本机目录' : src === 'custom-sidecar' ? '本机导入' : '自定义网页';
+          const huixinDirText = S.meta.huixinExtensionsDir || '~/.huixin/extensions';
+
           const statusBadge = (ext) => {
             if (!ext.enabled) return '<span class="ext-mgr-badge">已停用</span>';
-            if (ext.status === 'running') return '<span class="ext-mgr-badge is-live">运行中</span>';
-            if (ext.status === 'ready') return '<span class="ext-mgr-badge is-live">就绪</span>';
+            if (ext.status === 'running') return '<span class="ext-mgr-badge is-live"><span class="ext-badge-dot"></span>运行中</span>';
+            if (ext.status === 'ready') return '<span class="ext-mgr-badge is-live"><span class="ext-badge-dot"></span>就绪</span>';
             if (ext.status === 'error') return '<span class="ext-mgr-badge is-err">异常</span>';
             if (ext.status === 'missing') return '<span class="ext-mgr-badge is-err">目录缺失</span>';
             return '<span class="ext-mgr-badge">待机</span>';
           };
 
+          const ecoBannerHtml =
+            '<div class="ext-mgr-banner">' +
+              '<div class="ext-mgr-banner-top">' +
+                '<div class="ext-mgr-banner-ic">' + extIcon('layers') + '</div>' +
+                '<div class="ext-mgr-banner-body">' +
+                  '<div class="ext-mgr-banner-title">右侧栏可停靠工具与网页扩展</div>' +
+                  '<div class="ext-mgr-banner-desc">此处仅管理右侧停靠面板内的桌面小工具与网页扩展。需要安装 Skill 技能、MCP 服务或浏览开源精选，请前往统一插件与生态市场。</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="ext-mgr-banner-foot">' +
+                '<button class="btn btn-secondary btn-sm ext-mgr-market-btn" type="button" data-m-go-market>' +
+                  '<span>前往插件与生态市场（Skill / MCP / 市场）</span>' +
+                  extIcon('arrow-up-right') +
+                '</button>' +
+              '</div>' +
+            '</div>';
+
           const cardsHtml = S.list.length
             ? S.list.map((ext) =>
                 '<div class="ext-mgr-card' + (ext.enabled ? '' : ' is-disabled') + '">' +
+                  '<div class="ext-mgr-ic">' + extIcon(ext.icon || (ext.kind === 'web' ? 'globe' : 'plug')) + '</div>' +
                   '<div class="ext-mgr-info">' +
                     '<div class="ext-mgr-title-row">' +
                       '<span class="ext-mgr-name">' + esc(ext.displayName) + '</span>' +
-                      '<span class="ext-mgr-badge">' + esc(sourceLabel(ext.source)) + '</span>' +
+                      '<span class="' + sourceBadgeClass(ext.source) + '">' + esc(sourceLabel(ext.source)) + '</span>' +
                       (ext.version && ext.version !== 'web' ? '<span class="ext-mgr-badge">v' + esc(ext.version) + '</span>' : '') +
                       statusBadge(ext) +
                     '</div>' +
-                    '<div class="ext-mgr-desc">' + esc(ext.description || ext.dir || ext.url || '') + '</div>' +
+                    '<div class="ext-mgr-desc" title="' + esc(ext.description || ext.dir || ext.url || '') + '">' + esc(ext.description || ext.dir || ext.url || '') + '</div>' +
                   '</div>' +
                   '<div class="ext-mgr-acts">' +
                     (ext.enabled && !ext.missing ? '<button class="btn btn-secondary btn-xs" type="button" data-m-open="' + esc(ext.id) + '">打开</button>' : '') +
                     (ext.enabled && ext.kind === 'sidecar' && ext.running ? '<button class="btn btn-ghost btn-xs" type="button" data-m-restart="' + esc(ext.id) + '">重启</button>' : '') +
                     '<button class="btn btn-ghost btn-xs" type="button" data-m-toggle="' + esc(ext.id) + '" data-next="' + (ext.enabled ? '0' : '1') + '">' + (ext.enabled ? '停用' : '启用') + '</button>' +
-                    (ext.removable ? '<button class="btn btn-ghost btn-xs" type="button" data-m-del="' + esc(ext.id) + '" style="color:var(--err,#ef4444);">移除</button>' : '') +
+                    (ext.removable ? '<button class="btn btn-ghost btn-danger btn-xs" type="button" data-m-del="' + esc(ext.id) + '">移除</button>' : '') +
                   '</div>' +
                 '</div>'
               ).join('')
-            : '<div class="ext-mgr-hint">尚未发现拓展插件。</div>';
+            : '<div class="ext-mgr-empty">' +
+                '<div class="ext-mgr-empty-ic">' + extIcon('plug') + '</div>' +
+                '<div class="ext-mgr-empty-text">尚未接入侧栏扩展。点击左下角「扫描本机扩展」发现多平台目录，或将含 <code>huixin-ext.json</code> 的工具放入 <code>' + esc(huixinDirText) + '</code> 自动加载。</div>' +
+              '</div>';
 
           let scanHtml = '';
           if (scanned) {
-            const avail = scanned.plugins || [];
+            const avail = Array.isArray(scanned.plugins) ? scanned.plugins : [];
+            const dirs = Array.isArray(scanned.dirs) ? scanned.dirs : [];
+            const dirListHtml = dirs.length
+              ? '<div class="ext-dir-list">' + dirs.map((d) =>
+                  '<div class="ext-dir-row">' +
+                    '<span class="ext-dir-ic">' + extIcon('folder') + '</span>' +
+                    '<span class="ext-dir-label">' + esc(d.label || sourceLabel(d.source)) + '</span>' +
+                    '<code class="ext-dir-path" title="' + esc(d.dir || '') + '">' + esc(d.dir || '') + '</code>' +
+                    '<span class="ext-mgr-badge' + (d.exists ? ' is-live' : '') + '">' + (d.exists ? '已就绪' : '未创建') + '</span>' +
+                  '</div>'
+                ).join('') + '</div>'
+              : '';
+
             scanHtml = '<div class="ext-mgr-sec">' +
-              '<div class="ext-mgr-sec-head"><span class="ext-mgr-sec-title">本机 Antigravity 目录扫描（' + esc(scanned.dir || '') + '）</span></div>' +
+              '<div class="ext-mgr-sec-head">' +
+                '<span class="ext-mgr-sec-title">本机多平台扩展扫描</span>' +
+                '<span class="ext-mgr-sec-meta">共扫描 ' + dirs.length + ' 个目录 · 发现 ' + avail.length + ' 项</span>' +
+              '</div>' +
               (avail.length
                 ? '<div class="ext-scan-list">' + avail.map((p) =>
                     '<div class="ext-scan-row">' +
-                      '<div style="min-width:0;flex:1;"><strong>' + esc(p.displayName) + '</strong> <span style="opacity:.65;">v' + esc(p.version) + '</span></div>' +
+                      '<div class="ext-scan-main">' +
+                        '<div class="ext-scan-head">' +
+                          '<strong class="ext-scan-name">' + esc(p.displayName) + '</strong>' +
+                          '<span class="' + sourceBadgeClass(p.source) + '">' + esc(p.sourceLabel || sourceLabel(p.source)) + '</span>' +
+                          (p.kind === 'web' ? '<span class="ext-mgr-badge">网页</span>' : '') +
+                          (p.version ? '<span class="ext-mgr-badge">v' + esc(p.version) + '</span>' : '') +
+                        '</div>' +
+                        '<div class="ext-scan-sub" title="' + esc(p.dir || '') + '">' + esc(p.description || p.dir || '') + '</div>' +
+                      '</div>' +
                       (p.alreadyInstalled
-                        ? '<span class="ext-mgr-badge is-live">已接入</span>'
+                        ? '<span class="ext-mgr-badge is-live">' + (p.autoLoaded ? '自动加载' : '已接入') + '</span>'
                         : '<button class="btn btn-secondary btn-xs" type="button" data-m-import-dir="' + esc(p.dir) + '">一键导入</button>') +
                     '</div>'
                   ).join('') + '</div>'
-                : '<div class="ext-mgr-hint">未扫描到其他带 Web 界面的 Antigravity Sidecar 插件。</div>') +
+                : '<div class="ext-mgr-hint">已扫描全部支持目录，暂未发现带 Web 界面的可导入扩展。</div>') +
+              dirListHtml +
+              '<div class="ext-mgr-hint">提示：把包含 <code>huixin-ext.json</code> 或 <code>sidecar.json</code> 的自定义侧栏工具放入 <code>' + esc(scanned.dir || huixinDirText) + '</code>，彗心会自动发现并加载。</div>' +
             '</div>';
           }
 
           const addFormHtml = addMode === 'sidecar'
             ? '<div class="ext-form-row">' +
-                '<input class="ext-input" id="extDirInput" placeholder="输入插件绝对路径（含 plugin.json 或 sidecar.json）">' +
+                '<input class="ext-input" id="extDirInput" placeholder="输入本地扩展绝对路径（含 huixin-ext.json 或 sidecar.json）">' +
                 '<button class="btn btn-secondary btn-sm" type="button" data-m-pick-dir>浏览…</button>' +
               '</div>' +
               '<div class="ext-form-row">' +
-                '<input class="ext-input" id="extDirTitle" placeholder="自定义显示名称（留空则自动读取插件名）">' +
-                '<button class="btn btn-primary btn-sm" type="button" data-m-add-sidecar>导入插件</button>' +
-              '</div>'
+                '<input class="ext-input" id="extDirTitle" placeholder="自定义显示名称（留空则自动读取扩展清单）">' +
+                '<button class="btn btn-primary btn-sm" type="button" data-m-add-sidecar>导入扩展</button>' +
+              '</div>' +
+              '<div class="ext-mgr-hint">兼容彗心轻量声明 <code>huixin-ext.json</code>（支持本地 Sidecar 服务或安全网页入口）及通用 <code>sidecar.json</code>（<code>has_web_ui: true</code>）；也可直接放入 <code>' + esc(huixinDirText) + '</code> 自动发现。</div>'
             : '<div class="ext-form-row">' +
-                '<input class="ext-input" id="extWebTitle" placeholder="插件显示名称（如 看板 / 文档）">' +
+                '<input class="ext-input" id="extWebTitle" placeholder="工具显示名称（如 文档 / 看板 / 白板）">' +
                 '<input class="ext-input" id="extWebUrl" placeholder="https:// 或 http://127.0.0.1:端口">' +
-                '<button class="btn btn-primary btn-sm" type="button" data-m-add-web>添加</button>' +
-              '</div>';
+                '<button class="btn btn-primary btn-sm" type="button" data-m-add-web>添加工具</button>' +
+              '</div>' +
+              '<div class="ext-mgr-hint">支持安全的 <code>http://</code> 或 <code>https://</code> 入口地址（不含内嵌凭据），将在隔离沙箱中停靠显示于右侧栏。</div>';
 
           rootEl.innerHTML =
+            ecoBannerHtml +
             '<div class="ext-mgr-sec">' +
-              '<div class="ext-mgr-sec-head"><span class="ext-mgr-sec-title">已接入拓展插件（顶部「拓展插件」菜单实时同步）</span></div>' +
+              '<div class="ext-mgr-sec-head">' +
+                '<span class="ext-mgr-sec-title">已接入侧栏扩展</span>' +
+                '<span class="ext-mgr-sec-meta">与顶部「拓展插件」菜单实时同步</span>' +
+              '</div>' +
               '<div class="ext-mgr-list">' + cardsHtml + '</div>' +
             '</div>' +
             scanHtml +
             '<div class="ext-mgr-sec">' +
-              '<div class="ext-mgr-sec-head"><span class="ext-mgr-sec-title">新增拓展插件</span></div>' +
+              '<div class="ext-mgr-sec-head"><span class="ext-mgr-sec-title">新增侧栏扩展</span></div>' +
               '<div class="ext-add-box">' +
-                '<div class="ext-add-tabs">' +
-                  '<button class="ext-add-tab' + (addMode === 'sidecar' ? ' is-active' : '') + '" type="button" data-m-mode="sidecar">导入反重力插件目录</button>' +
-                  '<button class="ext-add-tab' + (addMode === 'web' ? ' is-active' : '') + '" type="button" data-m-mode="web">添加自定义网页插件</button>' +
+                '<div class="ext-add-tabs" role="tablist">' +
+                  '<button class="ext-add-tab' + (addMode === 'sidecar' ? ' is-active' : '') + '" type="button" role="tab" aria-selected="' + (addMode === 'sidecar') + '" data-m-mode="sidecar">导入本地扩展目录</button>' +
+                  '<button class="ext-add-tab' + (addMode === 'web' ? ' is-active' : '') + '" type="button" role="tab" aria-selected="' + (addMode === 'web') + '" data-m-mode="web">添加网页工具</button>' +
                 '</div>' +
                 addFormHtml +
-                '<div class="ext-mgr-hint">兼容 Antigravity Sidecar 规范（sidecar.json 声明 has_web_ui: true），添加后自动出现在顶部「拓展插件」菜单与右侧面板。</div>' +
               '</div>' +
             '</div>';
         };
@@ -612,18 +708,41 @@
         refreshAndPaint();
 
         scanBtn.addEventListener('click', async () => {
+          if (scanning) return;
+          scanning = true;
           scanBtn.disabled = true;
+          const labelSpan = scanBtn.querySelector('span');
+          if (labelSpan) labelSpan.textContent = '正在扫描…';
           try {
             scanned = await apiReq('GET', '/api/extensions/scan');
             paint();
           } catch (err) {
             if (typeof MH.toast === 'function') MH.toast(err.message || '扫描失败');
           } finally {
+            scanning = false;
             scanBtn.disabled = false;
+            if (labelSpan) labelSpan.textContent = '扫描本机扩展';
           }
         });
 
+        rootEl.addEventListener('keydown', (e) => {
+          if (e.key !== 'Enter' || e.isComposing) return;
+          const inp = e.target;
+          if (!inp || !inp.classList || !inp.classList.contains('ext-input')) return;
+          e.preventDefault();
+          const submitBtn = addMode === 'sidecar'
+            ? rootEl.querySelector('[data-m-add-sidecar]')
+            : rootEl.querySelector('[data-m-add-web]');
+          if (submitBtn) submitBtn.click();
+        });
+
         rootEl.addEventListener('click', async (e) => {
+          if (e.target.closest('[data-m-go-market]')) {
+            const closeBtn = dlg.querySelector('[data-close]');
+            if (closeBtn) closeBtn.click();
+            if (typeof MH.go === 'function') MH.go('#/integrations');
+            return;
+          }
           const modeBtn = e.target.closest('[data-m-mode]');
           if (modeBtn) {
             addMode = modeBtn.dataset.mMode;
@@ -644,7 +763,7 @@
             try {
               removeFrame(id);
               await apiReq('POST', '/api/extensions/' + encodeURIComponent(id) + '/restart', {});
-              if (typeof MH.toast === 'function') MH.toast('插件服务已重启');
+              if (typeof MH.toast === 'function') MH.toast('扩展服务已重启');
               await refreshAndPaint();
             } catch (err) {
               if (typeof MH.toast === 'function') MH.toast(err.message || '重启失败');
@@ -678,7 +797,7 @@
               await apiReq('DELETE', '/api/extensions/' + encodeURIComponent(id));
               removeFrame(id);
               if (S.activeId === id) close();
-              if (typeof MH.toast === 'function') MH.toast('已移除拓展插件');
+              if (typeof MH.toast === 'function') MH.toast('已移除侧栏扩展');
               await refreshAndPaint();
             } catch (err) {
               if (typeof MH.toast === 'function') MH.toast(err.message || '移除失败');
@@ -690,7 +809,7 @@
             const dir = importBtn.dataset.mImportDir;
             try {
               const res = await apiReq('POST', '/api/extensions/register', { kind: 'sidecar', dir });
-              if (typeof MH.toast === 'function') MH.toast('已导入「' + (res.extension?.displayName || '插件') + '」');
+              if (typeof MH.toast === 'function') MH.toast('已导入「' + (res.extension?.displayName || '扩展') + '」');
               scanned = await apiReq('GET', '/api/extensions/scan').catch(() => scanned);
               await refreshAndPaint();
             } catch (err) {
@@ -702,7 +821,7 @@
             try {
               let chosen = '';
               if (window.mhDesktop && typeof window.mhDesktop.pickFolder === 'function') {
-                const res = await window.mhDesktop.pickFolder({ title: '选择 Antigravity 拓展插件目录' });
+                const res = await window.mhDesktop.pickFolder({ title: '选择本地扩展目录' });
                 chosen = (res && res.path) || '';
               } else {
                 const res = await apiReq('POST', '/api/system/browse-folder', {});
@@ -717,12 +836,12 @@
             const dir = (rootEl.querySelector('#extDirInput')?.value || '').trim();
             const displayName = (rootEl.querySelector('#extDirTitle')?.value || '').trim();
             if (!dir) {
-              if (typeof MH.toast === 'function') MH.toast('请先选择或填写插件目录路径');
+              if (typeof MH.toast === 'function') MH.toast('请先选择或填写本地扩展目录路径');
               return;
             }
             try {
               const res = await apiReq('POST', '/api/extensions/register', { kind: 'sidecar', dir, displayName });
-              if (typeof MH.toast === 'function') MH.toast('已导入「' + (res.extension?.displayName || '插件') + '」');
+              if (typeof MH.toast === 'function') MH.toast('已导入「' + (res.extension?.displayName || '扩展') + '」');
               await refreshAndPaint();
             } catch (err) {
               if (typeof MH.toast === 'function') MH.toast(err.message || '导入失败');
@@ -733,7 +852,7 @@
             const displayName = (rootEl.querySelector('#extWebTitle')?.value || '').trim();
             const url = (rootEl.querySelector('#extWebUrl')?.value || '').trim();
             if (!displayName || !url) {
-              if (typeof MH.toast === 'function') MH.toast('请填写插件名称与有效网址');
+              if (typeof MH.toast === 'function') MH.toast('请填写工具名称与有效网址');
               return;
             }
             try {
@@ -755,7 +874,7 @@
     attributeFilter: ['data-theme'],
   });
 
-  // Listen to messages posted from embedded Antigravity sidecar iframes
+  // Listen to messages posted from embedded sidecar iframes
   window.addEventListener('message', (event) => {
     if (event.origin !== window.location.origin) return;
     const msg = event.data;
@@ -794,6 +913,7 @@
     toggle,
     openManager,
     getMenuItems,
+    sourceLabel,
     icon: extIcon,
     isOpen: () => Boolean(S.open),
     activeId: () => S.activeId,
@@ -809,5 +929,7 @@
   else boot();
   if (typeof MH.on === 'function') {
     MH.on('route', () => setTimeout(ensureBrowserMenuButton, 0));
+    MH.on('integrations:changed', () => refresh());
+    MH.on('library:changed', () => refresh());
   }
 })();

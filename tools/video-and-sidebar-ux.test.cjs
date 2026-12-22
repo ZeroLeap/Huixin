@@ -192,16 +192,19 @@ test('Wave 17 Chrome E2E (Light & Dark): clean Linear/Apple team sidebar archite
   const stageChecks = await page.evaluate(() => {
     const stage = document.querySelector('.pv-stage.is-video');
     const fab = stage.querySelector('.pf-video-expand-fab');
-    const footBtn = document.querySelector('.pv-foot [data-action="pn-video-expand"]');
+    const foot = document.querySelector('.pv-foot.pf-video-foot');
+    const revealBtn = document.querySelector('.pf-bar [data-action="pn-reveal-file"]');
     return {
       contain: getComputedStyle(stage).contain,
       hasFab: !!fab,
-      hasFootBtn: !!footBtn,
+      hasFoot: !!foot,
+      hasTopRevealBtn: !!revealBtn,
     };
   });
   assert.equal(stageChecks.contain, 'none', '.pv-stage.is-video sets contain: none for fullscreen readiness');
   assert.equal(stageChecks.hasFab, true, 'floating expand button renders inside .pv-stage.is-video');
-  assert.equal(stageChecks.hasFootBtn, true, '放大播放 button renders in .pv-foot');
+  assert.equal(stageChecks.hasFoot, false, 'redundant bottom video footer bar is removed');
+  assert.equal(stageChecks.hasTopRevealBtn, true, 'compact reveal icon button renders in top .pf-bar');
 
   // Wait for initial panel open-targets probe to finish so <video> is stable, then seek & play inline video at 1.2s
   await page.waitForTimeout(150);
@@ -217,7 +220,7 @@ test('Wave 17 Chrome E2E (Light & Dark): clean Linear/Apple team sidebar archite
       await v2.play();
     }
   });
-  await page.locator('.pv-foot [data-action="pn-video-expand"]').click();
+  await page.locator('.pv-stage.is-video .pf-video-expand-fab').click({ force: true });
   await page.locator('.modal.pf-video-modal .pf-video-lightbox').waitFor({ state: 'visible' });
   await page.waitForFunction(() => {
     const lb = document.querySelector('.modal.pf-video-modal .pf-video-lightbox');

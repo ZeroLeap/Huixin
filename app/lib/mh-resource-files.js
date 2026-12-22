@@ -13,6 +13,8 @@ const maxEntries = 4096;
 const token = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const reserved = /^(?:con|prn|nul|aux|com[1-9]|lpt[1-9])$/i;
 const fail = (statusCode, message) => Object.assign(new Error(message), { statusCode });
+const huixinUserRoot = (options = {}) => path.join(options.libraryHome || os.homedir(), ".huixin");
+const huixinProjectRoot = project => path.join(project, ".huixin");
 const mhUserRoot = (options = {}) => path.join(options.libraryHome || os.homedir(), ".mh");
 const mhProjectRoot = project => path.join(project, ".mh");
 
@@ -115,31 +117,32 @@ function writeRevision(root, file, kind, name, content, expectedRevision, before
 function attachMhResourceFiles(relay, options = {}) {
   function scopeFor(query) {
     const scope = query?.scope || "user";
-    let root;
+    let root, legacyRoot;
     if (scope === "project") {
       const project = relay.listProjects().projects.find(p => p.id === query.projectId && !p.archived && !p.trashedAt && !p.purgedAt);
       if (!project || typeof project.path !== "string" || !path.isAbsolute(project.path)) throw fail(404, "项目未登记或不可用");
-      // Dereference only the project explicitly registered in MH. All children
-      // are then inspected beneath the canonical directory, including .mh.
+      // Dereference only the project explicitly registered in Huixin. All children
+      // are then inspected beneath the canonical directory, including .huixin and legacy .mh.
       let canonical;
       try { canonical = fs.realpathSync(project.path); }
       catch (error) { if (error.code === "ENOENT") throw fail(404, "项目目录不存在"); throw error; }
-      root = mhProjectRoot(canonical);
-    } else if (scope === "user" && !query?.projectId) root = mhUserRoot(options);
-    else throw fail(400, "资源范围无效");
+      root = huixinProjectRoot(canonical);
+      legacyRoot = mhProjectRoot(canonical);
+    } else if (scope === "user" && !query?.projectId) {
+      root = huixinUserRoot(options);
+      legacyRoot = mhUserRoot(options);
+    } else throw fail(400, "资源范围无效");
     const parent = path.dirname(root);
     if (!checkedDirectory(parent, false)) throw fail(404, "资源目录的上级目录不存在");
     if (path.relative(parent, fs.realpathSync(parent)) !== "") throw fail(409, "不能通过目录链接访问资源");
-    return { root, scope, projectId: scope === "project" ? query.projectId : null };
+    return { root, legacyRoot, scope, projectId: scope === "project" ? query.projectId : null };
   }
-  relay.listMhResources = (query = {}) => {
-    const location = scopeFor(query);
-    const items = [];
+  const publicLocation = location => ({ root: location.root, scope: location.scope, projectId: location.projectId });
+  function scanRoot(root, queryKind, seen, items) {
     let partial = false;
-    if (query.kind) checkKind(query.kind);
-    if (!checkedDirectory(location.root, false)) return { ...location, items, partial };
-    for (const kind of query.kind ? [query.kind] : kinds) {
-      const dir = path.join(location.root, kind);
+    if (!checkedDirectory(root, false)) return partial;
+    for (const kind of queryKind ? [queryKind] : kinds) {
+      const dir = path.join(root, kind);
       if (!checkedDirectory(dir, false)) continue;
       const stream = fs.opendirSync(dir);
       try {
@@ -150,19 +153,36 @@ function attachMhResourceFiles(relay, options = {}) {
           if (kind === "skills" ? !entry.isDirectory() : !entry.isFile() || !entry.name.endsWith(ext)) continue;
           const name = kind === "skills" ? entry.name : entry.name.slice(0, -ext.length);
           if (!validName(name, kind)) continue;
-          const file = locate(location.root, kind, name);
-          try { if (file && safeStat(file)) items.push({ kind, name, path: file }); }
+          const key = kind + "\0" + name;
+          if (seen.has(key)) continue;
+          const file = locate(root, kind, name);
+          try {
+            if (file && safeStat(file)) {
+              seen.add(key);
+              items.push({ kind, name, path: file });
+            }
+          }
           catch (error) { if (![409, 413].includes(error.statusCode)) throw error; }
         }
       } finally { stream.closeSync(); }
     }
-    return { ...location, items: items.sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name)), partial };
+    return partial;
+  }
+  relay.listMhResources = (query = {}) => {
+    const location = scopeFor(query);
+    const items = [];
+    const seen = new Set();
+    if (query.kind) checkKind(query.kind);
+    const primaryPartial = scanRoot(location.root, query.kind, seen, items);
+    const legacyPartial = scanRoot(location.legacyRoot, query.kind, seen, items);
+    return { ...publicLocation(location), items: items.sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name)), partial: primaryPartial || legacyPartial };
   };
   relay.readMhResource = query => {
     const location = scopeFor(query);
-    const item = readItem(locate(location.root, query.kind, query.name), query.kind, query.name);
+    const primary = readItem(locate(location.root, query.kind, query.name), query.kind, query.name);
+    const item = primary || readItem(locate(location.legacyRoot, query.kind, query.name), query.kind, query.name);
     if (!item) throw fail(404, "资源不存在");
-    return { ...location, item };
+    return { ...publicLocation(location), item };
   };
   relay.writeMhResource = query => {
     const location = scopeFor(query);
@@ -170,10 +190,18 @@ function attachMhResourceFiles(relay, options = {}) {
     checkKind(kind);
     validateContent(kind, content, name);
     if (expectedRevision !== null && !(typeof expectedRevision === "string" && /^[a-f0-9]{64}$/.test(expectedRevision))) throw fail(400, "创建时须传空版本，修改时须提供读取到的版本");
-    const file = locate(location.root, kind, name, true);
-    const item = writeRevision(location.root, file, kind, name, content, expectedRevision);
+    let targetRoot = location.root;
+    if (expectedRevision !== null) {
+      const primaryExisting = readItem(locate(location.root, kind, name), kind, name);
+      if (!primaryExisting) {
+        const legacyExisting = readItem(locate(location.legacyRoot, kind, name), kind, name);
+        if (legacyExisting) targetRoot = location.legacyRoot;
+      }
+    }
+    const file = locate(targetRoot, kind, name, true);
+    const item = writeRevision(targetRoot, file, kind, name, content, expectedRevision);
     relay.invalidateCapabilityCatalog?.();
-    return { ...location, item };
+    return { ...publicLocation(location), root: targetRoot, item };
   };
   relay.revealMhResources = async query => {
     const location = scopeFor(query);
@@ -193,4 +221,4 @@ function attachMhResourceFiles(relay, options = {}) {
   };
 }
 
-module.exports = { attachMhResourceFiles, mhUserRoot, mhProjectRoot, checkedDirectory, safeStat, readItem, writeRevision };
+module.exports = { attachMhResourceFiles, huixinUserRoot, huixinProjectRoot, mhUserRoot, mhProjectRoot, checkedDirectory, safeStat, readItem, writeRevision };

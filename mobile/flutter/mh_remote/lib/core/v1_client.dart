@@ -127,6 +127,9 @@ class V1Client extends RemoteClient {
   Future<RemoteMeta?> loadMeta() async => null;
 
   @override
+  Future<RemoteWorkbench?> loadWorkbench() async => null;
+
+  @override
   Future<CommandReceipt> sendCommand(CommandRequest request) async {
     if (!const {'send', 'stop', 'respondApproval', 'respondInteraction'}.contains(request.type)) {
       throw const RemoteException('requires_v2');

@@ -128,6 +128,7 @@ function planApplication(options = {}) {
   tree(path.join(backend, 'probes/adapters'), 'resources/app/backend/probes/adapters', name => /\.(js|cjs|mjs|ps1)$/i.test(name));
   tree(path.join(backend, 'probes/lib'), 'resources/app/backend/probes/lib', name => /\.(js|cjs|mjs|ps1)$/i.test(name));
   add(workspace, 'remote/bridge.cjs', 'resources/app/remote/bridge.cjs');
+  add(workspace, 'remote/server.cjs', 'resources/app/remote/server.cjs');
   tree(path.join(workspace, 'remote/lib'), 'resources/app/remote/lib', name => /\.(js|cjs|mjs)$/i.test(name));
   for (const file of ['package.json', 'package-lock.json']) add(workspace, 'runtime/pi/' + file, `resources/app/runtime/pi/${file}`);
   tree(path.join(pi, 'node_modules'), 'resources/app/runtime/pi/node_modules', name =>

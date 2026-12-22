@@ -1319,6 +1319,14 @@ function attachSkillsMcp(relay, opts) {
       // Viewing registry metadata never marks an existing managed entry missing or scans source files.
       available: list[index].available !== false, reason: list[index].reason || "" }));
   }
+  // Only registered resource counts. Don't scan source directories, hydrate
+  // custom applications or resolve executable paths for mobile refreshes.
+  relay.librarySummary = function librarySummary() {
+    return {
+      skills: library.summary(registeredView("skills", readImportedSkills())),
+      mcp: library.summary(registeredView("mcp", allServers())),
+    };
+  };
   relay.listLibrary = function listLibrary() {
     const skillMeta = metadata(skillStoreFile); const mcpMeta = metadata(storeFile);
     const skills = registeredView("skills", readImportedSkills());
@@ -1337,8 +1345,12 @@ function attachSkillsMcp(relay, opts) {
       syncProgress: activeProgress(),
     };
   };
+  relay._libraryOptions = opts;
   relay.syncLibrary = function syncLibrary(body) {
-    if (body && (typeof body !== "object" || Array.isArray(body) || Object.keys(body).length)) throw httpError(400, "库同步不接受外部路径或配置");
+    const isPlain = body && typeof body === "object" && !Array.isArray(body);
+    const keys = isPlain ? Object.keys(body) : null;
+    const isAutoOnly = keys && keys.length === 1 && keys[0] === "auto" && typeof body.auto === "boolean";
+    if (body && (!isPlain || (keys.length && !isAutoOnly))) throw httpError(400, "库同步不接受外部路径或配置");
     activeProgress(true);
     const budget = library.createBudget(opts.libraryLimits);
     if (!sweep) {
@@ -1409,7 +1421,9 @@ function attachSkillsMcp(relay, opts) {
       throw err;
     }
     sweep = null;
-    return relay.listLibrary();
+    const view = relay.listLibrary();
+    try { relay._onLibrarySynced?.(view, { auto: Boolean(body && body.auto) }); } catch (_) {}
+    return view;
   };
   relay.patchLibraryEntry = function patchLibraryEntry(kind, id, body) {
     if (!["skills", "mcp"].includes(kind) || !body || typeof body.enabled !== "boolean" || Object.keys(body).some(key => key !== "enabled")) throw httpError(400, "仅允许修改库条目的 enabled 布尔值");

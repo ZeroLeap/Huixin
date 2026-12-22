@@ -323,7 +323,16 @@
       if (ls.installed && ls.running) return '<span class="vs-pill is-ok">本机运行中</span>';
       if (ls.installed && ls.starting) return '<span class="vs-pill is-accent">启动中…</span>';
       if (ls.installed) return '<span class="vs-pill is-ok">已安装 · 按需自启</span>';
+      if (ls.managedInstalled && !ls.usingCustomPaths) return '<span class="vs-pill is-warn">文件不完整</span>';
       return '<span class="vs-pill is-warn">未安装</span>';
+    }
+
+    function downloadEstimateLabel(ls, mirror) {
+      const needRuntime = !ls.runtimeInstalled;
+      const needModel = !ls.modelInstalled;
+      if (needRuntime && !needModel) return '约 31 MB';
+      if (!needRuntime && needModel) return mirror === 'github' ? '约 1 GB' : '约 226 MB';
+      return mirror === 'github' ? '约 1 GB' : '约 257 MB';
     }
 
     function renderInner() {
@@ -348,6 +357,13 @@
           '</div>'
         ) : (job.state === 'error' && job.error ? '<p class="vs-alert" role="alert">上次下载未完成：' + esc(job.error) + '</p>' : '');
 
+        const isPartialManaged = !ls.installed && Boolean(ls.managedInstalled) && !ls.usingCustomPaths;
+        const missingHint = isPartialManaged && !installing
+          ? '<p class="vs-alert" role="status">检测到本地托管语音插件文件不完整（' +
+            (!ls.runtimeInstalled && !ls.modelInstalled ? '缺少推理引擎与流式模型' : !ls.runtimeInstalled ? '缺少推理引擎运行库（如 onnxruntime.dll）' : '缺少流式模型文件') +
+            '），点击右上角「一键修复下载」即可自动补齐，已就绪的文件会通过校验复用。</p>'
+          : '';
+
         let actionsHtml = '';
         if (installing) {
           actionsHtml = '<button type="button" class="btn btn-secondary btn-sm" data-vs-act="local-cancel"' + (state.actionBusy ? ' disabled' : '') + '>取消下载</button>';
@@ -358,9 +374,12 @@
               : '<button type="button" class="btn btn-primary btn-sm" data-vs-act="local-start"' + (state.actionBusy || ls.starting ? ' disabled' : '') + '>立即启动</button>') +
               '<button type="button" class="btn btn-secondary btn-sm" data-vs-act="test">' + (state.testing ? '检查中…' : '状态自检') + '</button>';
           } else {
-            if (!ls.managedInstalled) {
+            if (!ls.usingCustomPaths) {
+              const btnLabel = isPartialManaged
+                ? '一键修复下载（' + downloadEstimateLabel(ls, d.local.mirror) + '）'
+                : '一键下载安装（' + downloadEstimateLabel(ls, d.local.mirror) + '）';
               actionsHtml = '<button type="button" class="btn btn-primary btn-sm" data-vs-act="local-install"' + (state.actionBusy || ls.platformSupported === false ? ' disabled' : '') + '>' +
-                (MH.icon ? MH.icon('download', 'ic-sm') : '') + ' 一键下载安装（约 ' + (d.local.mirror === 'github' ? '1 GB' : '257 MB') + '）</button>';
+                (MH.icon ? MH.icon('download', 'ic-sm') : '') + ' ' + btnLabel + '</button>';
             }
             actionsHtml += '<button type="button" class="btn btn-secondary btn-sm" data-vs-act="local-refresh"' + (state.loading ? ' disabled' : '') + '>刷新状态</button>';
           }
@@ -380,6 +399,7 @@
           '<div class="vs-plugin-actions">' + actionsHtml + '</div>' +
           '</div>' +
           progressHtml +
+          missingHint +
           (ls.lastError ? '<p class="vs-alert" role="alert">' + esc(ls.lastError) + '</p>' : '') +
           '<div class="vs-specs">' +
           '<div class="vs-spec"><div class="vs-spec-k">推理引擎</div><div class="vs-spec-v">' + (ls.runtimeInstalled ? '已就绪 · v2.0.4' : '待下载（~31 MB）') + '</div></div>' +
@@ -693,6 +713,12 @@
           if (!alive) return;
           if (!state.dirty && nextSnap && nextSnap.config) {
             state.draft = cloneConfig(nextSnap.config);
+          }
+          const nextJobState = nextSnap && nextSnap.localStatus && nextSnap.localStatus.installJob && nextSnap.localStatus.installJob.state;
+          if (nextJobState === 'done') {
+            state.notice = '本地离线流式语音插件已就绪，点击麦克风即可边说边逐字上屏。';
+          } else if (nextJobState === 'error' || nextJobState === 'cancelled') {
+            if (state.notice && state.notice.includes('已开始下载')) state.notice = '';
           }
           repaint();
         });

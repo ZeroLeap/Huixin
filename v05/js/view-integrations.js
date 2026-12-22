@@ -1,11 +1,11 @@
-/* Huixin（彗心）· 统一插件中心与插件市场（插件 / 应用生态 / MCP / 技能）。
-   支持开放式插件插拔（自定义插件、本地目录/清单导入、自定义桌面软件与 Web 应用），
-   内容分组和可用性以后端登记为准；不改各 Agent 原文件。
-   打开页面或手动刷新 POST /api/library/sync；任务只读取已登记清单。 */
+/* Huixin（彗心）· 统一插件中心与精选市场（插件 / 应用生态 / 发现市场 / MCP / 技能）。
+   支持开放式插件插拔（自定义插件、本地目录/清单导入、自定义桌面软件与 Web 应用）、精选开源市场一键安装，
+   内容分组和可用性以后端登记为准；默认写入 ~/.huixin 目录并向后兼容旧 .mh，不改各 Agent 原文件。
+   打开页面或手动刷新 POST /api/library/sync；窗口切回自动增量感知；任务只读取已登记清单。 */
 (function () {
   const MH = window.MH, esc = MH.esc, A = MH.actions, enc = encodeURIComponent;
   const kit = () => MH.stKit || {};
-  const TABS = ['plugins', 'apps', 'mcp', 'skills'];
+  const TABS = ['plugins', 'apps', 'market', 'mcp', 'skills'];
   const D = {
     skills: { groups: [], roots: [], summary: {}, imported: [] },
     mcp: { groups: [], sources: [], summary: {}, imported: [] },
@@ -14,16 +14,36 @@
     diagnostics: null,
     status: 'idle', error: '', scannedAt: null, partial: false, syncProgress: null
   };
+  const MKT = {
+    status: 'idle',
+    refreshing: false,
+    source: 'builtin',
+    manifestUrl: '',
+    updatedAt: null,
+    offlineReason: '',
+    error: '',
+    items: [],
+    loadedAt: 0
+  };
+  const MARKET_CATEGORIES = [
+    { id: 'all', label: '全部' },
+    { id: 'skill', label: 'Skill 技能', matchKind: 'skill' },
+    { id: 'mcp', label: 'MCP 服务', matchKind: 'mcp' },
+    { id: 'dev', label: '开发与工程', matchCat: 'dev' },
+    { id: 'office', label: '办公与效率', matchCat: 'office' },
+    { id: 'design', label: '设计与工具', matchCat: 'design' },
+    { id: 'web-ext', label: '侧栏网页', matchKind: 'web-ext' }
+  ];
   const UI = {
-    tab: 'plugins', catalog: false, cat: 'all', q: '', filterOpen: false, appScope: null,
+    tab: 'plugins', catalog: false, cat: 'all', marketCat: 'all', q: '', filterOpen: false, appScope: null,
     pluginFilter: '', appFilter: '',
     diagOpen: false, diagDismissed: '',
     engine: { skills: null, mcp: null },
     src: { skills: null, mcp: null },
     state: { skills: '', mcp: '' },
     open: {},
-    page: { plugins: 1, apps: 1, skills: 1, mcp: 1 },
-    sig: { plugins: '', apps: '', skills: '', mcp: '' },
+    page: { plugins: 1, apps: 1, market: 1, skills: 1, mcp: 1 },
+    sig: { plugins: '', apps: '', market: '', skills: '', mcp: '' },
     size: 20
   };
   try {
@@ -99,13 +119,13 @@
     github: { bg: '#18181b', fg: '#ffffff', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5A9.5 9.5 0 009 21c.48.09.65-.21.65-.46v-1.62c-2.64.57-3.2-1.27-3.2-1.27-.43-1.1-1.06-1.39-1.06-1.39-.87-.59.07-.58.07-.58.96.07 1.46.98 1.46.98.85 1.46 2.24 1.04 2.78.79.09-.62.33-1.04.61-1.28-2.11-.24-4.33-1.06-4.33-4.7 0-1.04.37-1.89.98-2.55-.1-.24-.42-1.21.09-2.52 0 0 .8-.26 2.62.97a9.1 9.1 0 014.76 0c1.82-1.23 2.62-.97 2.62-.97.51 1.31.19 2.28.09 2.52.61.66.98 1.51.98 2.55 0 3.65-2.22 4.46-4.34 4.69.34.3.65.88.65 1.77v2.62c0 .25.17.55.66.46A9.5 9.5 0 0012 2.5z"/></svg>' },
     figma: { bg: '#1e1e22', fg: '#ffffff', svg: '<svg viewBox="0 0 24 24" fill="none"><path d="M9 3.5h3v5.5H9a2.75 2.75 0 010-5.5z" fill="#f24e1e"/><path d="M12 3.5h3a2.75 2.75 0 010 5.5h-3V3.5z" fill="#ff7262"/><path d="M9 9h3v5.5H9A2.75 2.75 0 019 9z" fill="#a259ff"/><circle cx="14.75" cy="11.75" r="2.75" fill="#1abcfe"/><path d="M9 14.5h3v2.75a2.75 2.75 0 11-2.75-2.75H9z" fill="#0acf83"/></svg>' },
     cloudflare: { bg: '#f6821f', fg: '#ffffff', svg: '<svg viewBox="0 0 24 24" fill="none"><path d="M16.8 16.5H6.4a2.8 2.8 0 01-.4-5.57A4.6 4.6 0 0114.9 9.5a3.5 3.5 0 011.9 7z" fill="#fff"/><path d="M17.6 11.2a2.6 2.6 0 012.8 2.6c0 1.4-1.1 2.7-2.6 2.7h-1.6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>' },
-    canvas: { bg: 'linear-gradient(135deg,#6366f1,#ec4899)', fg: '#ffffff', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="14" rx="2.5"/><path d="M8 20h8M12 18v2M7.5 13l2.8-3 2.5 2.2 3.7-4.2"/></svg>' },
+    canvas: { bg: '#262523', fg: '#ffffff', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="14" rx="2.5"/><path d="M8 20h8M12 18v2M7.5 13l2.8-3 2.5 2.2 3.7-4.2"/></svg>' },
     notion: { bg: '#ffffff', fg: '#191919', svg: '<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="2.5" stroke="#191919" stroke-width="1.8"/><path d="M8.5 16V8.5l6.8 7.5V8.5" stroke="#191919" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
-    linear: { bg: '#5e6ad2', fg: '#ffffff', svg: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="#fff" stroke-width="1.8"/><path d="M6.8 14.8l8-8M9.5 17.5l8-8" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>' },
+    linear: { bg: '#3f4756', fg: '#ffffff', svg: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="#fff" stroke-width="1.8"/><path d="M6.8 14.8l8-8M9.5 17.5l8-8" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>' },
     slack: { bg: '#4a154b', fg: '#ffffff', svg: '<svg viewBox="0 0 24 24" fill="none"><rect x="6" y="10.2" width="4.2" height="2" rx="1" fill="#36c5f0"/><rect x="10.2" y="6" width="2" height="4.2" rx="1" fill="#2eb67d"/><rect x="13.8" y="11.8" width="4.2" height="2" rx="1" fill="#ecb22e"/><rect x="11.8" y="13.8" width="2" height="4.2" rx="1" fill="#e01e5a"/><circle cx="8" cy="8" r="1.1" fill="#36c5f0"/><circle cx="16" cy="8" r="1.1" fill="#2eb67d"/><circle cx="16" cy="16" r="1.1" fill="#ecb22e"/><circle cx="8" cy="16" r="1.1" fill="#e01e5a"/></svg>' },
     remotion: { bg: '#0b84f3', fg: '#ffffff', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 5.8a1.2 1.2 0 011.85-1l9.2 6.2a1.2 1.2 0 010 2l-9.2 6.2a1.2 1.2 0 01-1.85-1V5.8z"/></svg>' },
-    'product-design': { bg: 'linear-gradient(135deg,#a855f7,#ec4899)', fg: '#ffffff', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="9" y="14" width="6" height="6" rx="1.5"/><path d="M10 7h4M12 10v4"/></svg>' },
-    'creative-production': { bg: 'linear-gradient(135deg,#8b5cf6,#60a5fa)', fg: '#ffffff', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 100 17c1.4 0 2.2-.8 2.2-1.8 0-.5-.2-1-.5-1.4-.3-.4-.1-1 .4-1h1.6a4.8 4.8 0 004.8-4.8C20.5 6.8 16.7 3.5 12 3.5z"/><circle cx="8" cy="10" r="1" fill="currentColor"/><circle cx="11.5" cy="7.5" r="1" fill="currentColor"/><circle cx="15.5" cy="9.5" r="1" fill="currentColor"/></svg>' },
+    'product-design': { bg: '#b85a32', fg: '#ffffff', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="9" y="14" width="6" height="6" rx="1.5"/><path d="M10 7h4M12 10v4"/></svg>' },
+    'creative-production': { bg: '#3f4b56', fg: '#ffffff', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 100 17c1.4 0 2.2-.8 2.2-1.8 0-.5-.2-1-.5-1.4-.3-.4-.1-1 .4-1h1.6a4.8 4.8 0 004.8-4.8C20.5 6.8 16.7 3.5 12 3.5z"/><circle cx="8" cy="10" r="1" fill="currentColor"/><circle cx="11.5" cy="7.5" r="1" fill="currentColor"/><circle cx="15.5" cy="9.5" r="1" fill="currentColor"/></svg>' },
     supabase: { bg: '#1c1c1c', fg: '#3ecf8e', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 3.5L5.2 13.8h6.3l-1 6.7 8.3-10.3h-6.3l1-6.7z"/></svg>' },
     sentry: { bg: '#362d59', fg: '#ffffff', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5l8 14h-4.5a5.5 5.5 0 00-5.5-5.5M4 18.5h4.2a2.5 2.5 0 00-2.5-2.5"/></svg>' },
     playwright: { bg: '#2ead33', fg: '#ffffff', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M3.5 9.5h17M9.5 14l2 2 3.5-3.5"/></svg>' },
@@ -333,10 +353,12 @@
   }
 
   let syncing = false;
-  function loadLibrary(sync) {
+  function loadLibrary(sync, opts) {
+    opts = opts || {};
+    const silent = Boolean(opts.silent);
     if (loading) return sync && !syncing ? loading.then(() => loadLibrary(true)) : loading;
     syncing = sync;
-    D.status = 'loading'; D.error = ''; run();
+    if (!silent) { D.status = 'loading'; D.error = ''; run(); }
     loading = (async () => {
       let snap = { plgGen: customPluginsGen, appGen: customAppsGen };
       let result = sync ? await MH.api.post('/api/library/sync', {}) : await MH.api.get('/api/library');
@@ -360,11 +382,15 @@
       }
       if (sync) { lastSyncAt = Date.now(); UI.diagDismissed = ''; }
       D.syncProgress = null;
-      D.status = 'ready'; changed();
+      D.status = 'ready';
+      if (silent) MH.emit('integrations');
+      else changed();
     })().catch(e => {
       D.syncProgress = null;
-      D.status = 'error';
-      D.error = (e && e.message) || '读取插件库失败';
+      if (!silent) {
+        D.status = 'error';
+        D.error = (e && e.message) || '读取插件库失败';
+      }
     }).finally(() => {
       loading = null;
       syncing = false;
@@ -373,9 +399,57 @@
     return loading;
   }
   // An in-flight sync or GET may hold a snapshot taken before this mutation.
-  async function loadMcp() {
+  async function loadMcp(opts) {
     if (loading) await loading;
-    return loadLibrary(false);
+    return loadLibrary(false, opts);
+  }
+
+  /* ================= 精选开源市场数据加载 ================= */
+  let marketLoading = null;
+  function loadMarketCatalog(refresh, opts) {
+    opts = opts || {};
+    const silent = Boolean(opts.silent);
+    if (marketLoading && !refresh) return marketLoading;
+    if (refresh) MKT.refreshing = true;
+    else if (!silent && MKT.status !== 'ready') MKT.status = 'loading';
+    MKT.error = '';
+    if (!silent) run();
+    const api = igApi();
+    const req = api && typeof api.marketCatalog === 'function'
+      ? api.marketCatalog({ refresh: Boolean(refresh) })
+      : MH.api.get('/api/market/catalog' + (refresh ? '?refresh=1' : ''));
+    const p = Promise.resolve(req)
+      .then((res) => {
+        if (!res || !Array.isArray(res.items)) throw new Error('精选市场目录格式不完整');
+        const items = res.items.filter(it =>
+          it && ['skill', 'mcp', 'web-ext'].includes(it.kind) &&
+          !/intelligent[-_\s]?ui/i.test(String(it.id || '') + ' ' + String(it.category || '') + ' ' + String(it.kind || ''))
+        );
+        MKT.items = items;
+        MKT.source = res.source === 'remote' ? 'remote' : 'builtin';
+        MKT.manifestUrl = res.manifestUrl || '';
+        MKT.updatedAt = res.updatedAt || null;
+        MKT.offlineReason = res.offlineReason || '';
+        MKT.status = 'ready';
+        MKT.error = '';
+        MKT.loadedAt = Date.now();
+      })
+      .catch((e) => {
+        if (MKT.items.length) {
+          MKT.offlineReason = (e && e.message) || '在线清单暂不可达，已继续展示内置精选目录';
+          MKT.status = 'ready';
+        } else {
+          MKT.status = 'error';
+          MKT.error = (e && e.message) || '读取精选市场目录失败';
+        }
+      })
+      .finally(() => {
+        if (marketLoading === p) marketLoading = null;
+        MKT.refreshing = false;
+        run();
+      });
+    marketLoading = p;
+    return p;
   }
 
   // 每个后端 group 已由内容指纹分组。同名异内容保留独立 id/name。
@@ -387,12 +461,36 @@
   function stateOf(g) { return g.available === false ? 'missing' : g.runtimeBlocked ? 'blocked' : g.enabled === false ? 'disabled' : 'enabled'; }
   function usable(g) { return g.available !== false && !g.runtimeBlocked; }
   function isActiveConflict(g) { return !!g && (g.activeConflict !== undefined ? !!g.activeConflict : !!g.conflict); }
-  function isManualManagedMcp(g) { return !!g && !g.builtin && (!!g.revision || (g.manual && !g.managed) || (g.source === 'mh' && !g.managed)); }
+  function isLegacyMhSource(src, pathStr) {
+    const s = String(src || '').toLowerCase();
+    if (s === 'mh' || s === 'mh-project') return true;
+    const p = String(pathStr || '').replace(/\\/g, '/').toLowerCase();
+    return /(?:^|\/)\.mh(?:\/|$)/.test(p);
+  }
+  function sourceDisplayLabel(source, sourceLabel) {
+    if (sourceLabel) return sourceLabel;
+    const s = String(source || '').toLowerCase();
+    if (s === 'huixin') return '彗心用户技能（~/.huixin）';
+    if (s === 'huixin-project') return '彗心项目技能（.huixin）';
+    if (s === 'mh') return '彗心用户技能（旧 .mh 兼容）';
+    if (s === 'mh-project') return '彗心项目技能（旧 .mh 兼容）';
+    return kit().srcName ? kit().srcName(source) : (source || '未知来源');
+  }
+  function sourceTileHtml(source, size) {
+    const s = String(source || '').toLowerCase();
+    const mapped = (s === 'huixin' || s.startsWith('huixin-')) ? 'mh' : source;
+    return kit().srcTile ? kit().srcTile(mapped, size) : '';
+  }
+  function isManualManagedMcp(g) { return !!g && !g.builtin && (!!g.revision || (g.manual && !g.managed) || ((g.source === 'huixin' || g.source === 'mh') && !g.managed)); }
   function editableMcp(g) { return isManualManagedMcp(g); }
   function isCustomSourceItem(g) {
     if (!g) return false;
-    if (g.manual || g.source === 'mh' || String(g.source || '').startsWith('mh-custom-')) return true;
-    return copies(g).some(c => c.source === 'mh' || c.source === 'mh-project' || String(c.source || '').startsWith('mh-custom-'));
+    const gs = String(g.source || '');
+    if (g.manual || gs === 'huixin' || gs === 'huixin-project' || gs.startsWith('huixin-custom-') || gs === 'mh' || gs === 'mh-project' || gs.startsWith('mh-custom-')) return true;
+    return copies(g).some(c => {
+      const cs = String(c.source || '');
+      return cs === 'huixin' || cs === 'huixin-project' || cs.startsWith('huixin-custom-') || cs === 'mh' || cs === 'mh-project' || cs.startsWith('mh-custom-');
+    });
   }
   function anyPending(mcp, skills) {
     return mcp ? pending.has('mcp:' + mcp.id) : skills.some(g => pending.has('skills:' + g.id));
@@ -404,8 +502,8 @@
   function matchesEngineScope(source, engine) {
     const s = String(source || '').toLowerCase();
     if (!engine) return true;
-    if (engine === 'shared') return s === 'agents' || s === 'mh' || s.startsWith('mh-') || s.includes('-project');
-    return s === engine || s.startsWith(engine + '-') || s === 'agents' || s === 'mh' || s.startsWith('mh-custom-') || s.includes('-project');
+    if (engine === 'shared') return s === 'agents' || s === 'huixin' || s.startsWith('huixin-') || s === 'mh' || s.startsWith('mh-') || s.includes('-project');
+    return s === engine || s.startsWith(engine + '-') || s === 'agents' || s === 'huixin' || s.startsWith('huixin-custom-') || s === 'mh' || s.startsWith('mh-custom-') || s.includes('-project');
   }
   function engineDisplayName(id) {
     if (id === 'shared') return '共享与彗心';
@@ -789,7 +887,8 @@
     const title = inCatalog ? '插件市场' : '插件';
     const sub = inCatalog
       ? '浏览开放插件、本地软件接入、MCP 模板与工作流'
-      : '自由插拔自定义插件、桌面软件、Web 应用、MCP 与技能';
+      : '自由插拔自定义插件、精选市场、桌面软件、MCP 与技能（~/.huixin）';
+    const extBtn = '<button class="plg-btn-ext" type="button" data-action="ig-open-extensions">' + MH.icon('panel-right') + '<span>侧栏扩展管理</span></button>';
     const leftBtn = inCatalog
       ? '<button class="plg-btn-catalog is-active" type="button" data-action="ig-market-toggle">' + MH.icon('arrow-left') + '<span>返回插件</span></button>'
       : '<button class="plg-btn-catalog" type="button" data-action="ig-market-toggle">' + MH.icon('layers') + '<span>浏览目录</span></button>';
@@ -800,7 +899,7 @@
       : '<span class="sym is-mod-integrations" aria-hidden="true">' + MH.icon(iconName) + '</span>';
     return {
       key: 'head',
-      html: '<header class="plg-head" data-g="head"><div class="plg-head-lead">' + tileHtml + '<div class="plg-head-main"><div class="plg-head-title-row"><h1 class="plg-h1">' + esc(title) + '</h1></div><p class="plg-sub">' + esc(sub) + '</p></div></div><div class="plg-head-acts">' + leftBtn + addBtn + '</div></header>'
+      html: '<header class="plg-head" data-g="head"><div class="plg-head-lead">' + tileHtml + '<div class="plg-head-main"><div class="plg-head-title-row"><h1 class="plg-h1">' + esc(title) + '</h1></div><p class="plg-sub">' + esc(sub) + '</p></div></div><div class="plg-head-acts">' + extBtn + leftBtn + addBtn + '</div></header>'
     };
   }
 
@@ -821,14 +920,27 @@
     const counts = {
       plugins: installedPlugins().length,
       apps: customApps().length + ECOSYSTEM_APPS.length,
+      market: MKT.items.length,
       mcp: D.mcp.groups.length,
       skills: D.skills.groups.length
     };
-    const labels = { plugins: '插件', apps: '应用', mcp: 'MCP', skills: '技能' };
-    const placeholders = { plugins: '搜索插件或自定义指令', apps: '搜索软件、Web 应用或生态模板', mcp: '搜索 MCP 服务器', skills: '搜索技能名称或来源' };
-    const tabBtn = (id) =>
-      '<button class="plg-tab" type="button" role="tab" id="ig-tab-' + id + '" aria-controls="ig-panel" aria-selected="' + (UI.tab === id) + '" tabindex="' + (UI.tab === id ? 0 : -1) + '" data-action="ig-tab" data-tab="' + id + '" data-k="tab-' + id + '">' +
-      '<span>' + labels[id] + '</span><span class="plg-tab-count">' + counts[id] + '</span></button>';
+    const labels = { plugins: '插件', apps: '应用', market: '发现市场', mcp: 'MCP', skills: '技能' };
+    const placeholders = {
+      plugins: '搜索插件或自定义指令',
+      apps: '搜索软件、Web 应用或生态模板',
+      market: '搜索 Skill、MCP 或侧栏工具',
+      mcp: '搜索 MCP 服务器',
+      skills: '搜索技能名称或来源'
+    };
+    const tabBtn = (id) => {
+      if (id === 'market') {
+        const badge = counts.market > 0 ? '<span class="plg-tab-count">' + counts.market + '</span>' : '';
+        return '<button class="plg-tab-discover" type="button" role="tab" id="ig-tab-market" aria-controls="ig-panel" aria-selected="' + (UI.tab === 'market') + '" tabindex="' + (UI.tab === 'market' ? 0 : -1) + '" data-action="ig-tab" data-tab="market" data-k="tab-market">' +
+          MH.icon('sparkles', 'ic-xs') + '<span>' + labels.market + '</span>' + badge + '</button>';
+      }
+      return '<button class="plg-tab" type="button" role="tab" id="ig-tab-' + id + '" aria-controls="ig-panel" aria-selected="' + (UI.tab === id) + '" tabindex="' + (UI.tab === id ? 0 : -1) + '" data-action="ig-tab" data-tab="' + id + '" data-k="tab-' + id + '">' +
+        '<span>' + labels[id] + '</span><span class="plg-tab-count">' + counts[id] + '</span></button>';
+    };
     return {
       key: 'bar',
       html: '<div class="plg-toolbar" data-g="bar"><div class="plg-tabs ig-tabs" role="tablist" aria-label="插件分类" data-glide="pill" data-glide-key="plg-tabs">' +
@@ -841,7 +953,7 @@
   }
 
   function filterAndStatusGroup() {
-    if (UI.catalog) return null;
+    if (UI.catalog || UI.tab === 'market') return null;
     const tab = UI.tab;
     const isLibTab = tab === 'skills' || tab === 'mcp';
     const busy = D.status === 'loading';
@@ -950,12 +1062,12 @@
         : '';
       const chip = (id, label, n) =>
         '<button class="ig-src' + (cur === id ? ' is-on' : '') + (!id ? ' is-all' : '') + '" type="button" data-action="' + (id ? 'ig-src' : 'ig-src-clear') + '" data-src="' + esc(id || '') + '" data-k="src-' + esc(id || 'all') + '" aria-pressed="' + (cur === id) + '">' +
-        (id && kit().srcTile ? kit().srcTile(id, 18) : '') + '<span>' + esc(label) + '</span><span class="ig-src-n">' + n + '</span></button>';
+        (id ? sourceTileHtml(id, 18) : '') + '<span>' + esc(label) + '</span><span class="ig-src-n">' + n + '</span></button>';
       const extraFilters = [['disabled', '已停用'], ['duplicates', '多处镜像']];
       drawerHtml = '<div class="plg-filter-drawer">' + scopeBar +
         '<div class="ig-srcs" role="group" aria-label="按来源筛选">' +
         chip(null, eng ? engineDisplayName(eng) + ' 全部来源' : '全部来源', scopedGroups.length) +
-        Array.from(counts.values()).map(r => chip(r.source, r.label || (kit().srcName ? kit().srcName(r.source) : r.source), r.n)).join('') +
+        Array.from(counts.values()).map(r => chip(r.source, sourceDisplayLabel(r.source, r.label), r.n)).join('') +
         '</div><div class="ig-library-filters" role="group" aria-label="更多状态筛选">' +
         extraFilters.map(([value, label]) => '<button class="btn btn-plain btn-sm" type="button" data-action="ig-state" data-state="' + value + '" aria-pressed="' + (st === value) + '">' + label + '</button>').join('') +
         ((activeAdvFilters || st) ? '<button class="btn btn-ghost btn-sm" type="button" data-action="ig-clear">重置筛选</button>' : '') +
@@ -985,11 +1097,14 @@
 
   function copyRow(s) {
     const k = kit(), path = s.path || s.file || '';
-    const srcTile = k.srcTile ? k.srcTile(s.source, 24) : '';
-    const srcName = s.sourceLabel || (k.srcName ? k.srcName(s.source) : s.source);
+    const srcTile = sourceTileHtml(s.source, 24);
+    const srcName = sourceDisplayLabel(s.source, s.sourceLabel);
     const tilde = k.tilde ? k.tilde(path) : path;
     const copyBtn = path && k.copyBtn ? k.copyBtn(path, '复制路径') : '';
-    return '<div class="ig-copy">' + srcTile + '<span class="ig-copy-main"><span class="ig-copy-name">' + esc(srcName) + '</span><span class="ig-copy-path">' + esc(tilde || '未提供路径') + '</span></span><span class="ig-copy-acts">' + copyBtn + '</span></div>';
+    const legacyTag = isLegacyMhSource(s.source, path) && !String(srcName).includes('旧 .mh')
+      ? ' <span class="plg-row-pill is-subtle">旧 .mh 兼容</span>'
+      : '';
+    return '<div class="ig-copy">' + srcTile + '<span class="ig-copy-main"><span class="ig-copy-name">' + esc(srcName) + legacyTag + '</span><span class="ig-copy-path">' + esc(tilde || '未提供路径') + '</span></span><span class="ig-copy-acts">' + copyBtn + '</span></div>';
   }
 
   /* ---------- 行渲染：MCP 与 技能（精简徽标降噪 + 一键配置/解冲突/清失效） ---------- */
@@ -1000,8 +1115,7 @@
     const state = stateOf(g);
     const cs = copies(g);
     const bid = 'ig-b-' + tab + '-' + i;
-    const k = kit();
-    const sourceNames = Array.from(new Set(cs.map(s => s.sourceLabel || (k.srcName ? k.srcName(s.source) : s.source))));
+    const sourceNames = Array.from(new Set(cs.map(s => sourceDisplayLabel(s.source, s.sourceLabel))));
     const title = tab === 'mcp' ? friendlyMcpName(g) : (g.displayName || g.name);
     const details = g.description
       ? cleanDesc(g.description)
@@ -1361,6 +1475,239 @@
     return { key: 'list', html: '<div data-g="list">' + banner + '<div class="plg-grid">' + cards + '</div></div>' };
   }
 
+  /* ---------- 精选开源市场视图（发现市场 tab: 'market'） ---------- */
+  function safeHttpsUrl(raw) {
+    const s = String(raw || '').trim();
+    if (!/^https:\/\//i.test(s)) return '';
+    try {
+      const u = new URL(s);
+      return u.protocol === 'https:' ? u.href : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function marketIconHtml(item) {
+    const id = String((item && item.id) || '').toLowerCase();
+    const kind = String((item && item.kind) || 'skill');
+    const brandKeys = ['github', 'cloudflare', 'figma', 'playwright', 'notion', 'linear', 'slack', 'supabase', 'sentry', 'remotion'];
+    for (let i = 0; i < brandKeys.length; i++) {
+      const bk = brandKeys[i];
+      if (id === bk || id.startsWith(bk + '-') || id.startsWith(bk + '_')) {
+        const hit = BRAND_ICONS[bk];
+        if (hit) {
+          return '<span class="plg-mkt-ic is-brand" style="--plg-ic-bg:' + hit.bg + ';--plg-ic-fg:' + hit.fg + '" aria-hidden="true">' + hit.svg + '</span>';
+        }
+      }
+    }
+    let ic = 'layers';
+    let tone = 'is-kind-skill';
+    if (kind === 'mcp') {
+      tone = 'is-kind-mcp';
+      if (/file|fs|dir/.test(id)) ic = 'folder';
+      else if (/fetch|web|http/.test(id)) ic = 'globe';
+      else if (/context|doc|lib/.test(id)) ic = 'library';
+      else if (/think|reason|seq/.test(id)) ic = 'bulb';
+      else if (/sql|db|postgres|sqlite/.test(id)) ic = 'database';
+      else ic = 'plug';
+    } else if (kind === 'web-ext') {
+      tone = 'is-kind-web';
+      if (/draw|board|canvas|excali/.test(id)) ic = 'pencil';
+      else if (/mdn|doc|devdoc/.test(id)) ic = 'file-code';
+      else if (/json|regex|tool/.test(id)) ic = 'code';
+      else ic = 'panel-right';
+    } else {
+      tone = 'is-kind-skill';
+      if (/review|diff|pr/.test(id)) ic = 'git-diff';
+      else if (/git|release|branch/.test(id)) ic = 'branch';
+      else if (/sql|query|db/.test(id)) ic = 'database';
+      else if (/api|contract|arch/.test(id)) ic = 'layers';
+      else if (/debug|bug|root|cause/.test(id)) ic = 'bug';
+      else if (/doc|readme|write/.test(id)) ic = 'file-text';
+      else ic = 'sparkles';
+    }
+    return '<span class="plg-mkt-ic ' + tone + '" aria-hidden="true">' + MH.icon(ic) + '</span>';
+  }
+
+  function marketCategoryMatches(item, catId) {
+    if (!catId || catId === 'all') return true;
+    const cat = MARKET_CATEGORIES.find(c => c.id === catId);
+    if (!cat) return true;
+    if (cat.matchKind) return item.kind === cat.matchKind;
+    if (cat.matchCat) return String(item.category || '').toLowerCase() === cat.matchCat;
+    return true;
+  }
+
+  function marketFilteredItems(catId, query) {
+    const q = String(query || '').trim().toLowerCase();
+    return MKT.items.filter(it => {
+      if (!marketCategoryMatches(it, catId)) return false;
+      if (!q) return true;
+      const hay = [
+        it.name, it.id, it.publisher, it.category, it.kind,
+        it.summary, it.description, it.installTarget
+      ].concat(Array.isArray(it.tags) ? it.tags : [], Array.isArray(it.permissions) ? it.permissions : [it.permissions]);
+      return hay.some(v => matches(v, q));
+    });
+  }
+
+  function marketDefaultTarget(item) {
+    if (item && item.installTarget) return item.installTarget;
+    if (item && item.kind === 'mcp') return '~/.huixin/mcp.json';
+    if (item && item.kind === 'web-ext') return '右侧拓展插件栏';
+    return '~/.huixin/skills/' + ((item && item.id) || '');
+  }
+
+  function marketPermissionsText(item) {
+    const perms = item && item.permissions;
+    if (Array.isArray(perms) && perms.length) return perms.filter(Boolean).join(' · ');
+    if (typeof perms === 'string' && perms.trim()) return perms.trim();
+    if (item && item.kind === 'mcp') return '按任务显式启用，凭据通过环境变量引用读取';
+    if (item && item.kind === 'web-ext') return '独立沙箱 iframe 加载公开 HTTPS 网页工具';
+    return '仅写入本地 SKILL.md 提示词规范，不自动执行命令';
+  }
+
+  function marketKindLabel(kind) {
+    if (kind === 'mcp') return 'MCP';
+    if (kind === 'web-ext') return '侧栏工具';
+    return 'Skill';
+  }
+
+  function marketCardHtml(item) {
+    const busy = pending.has('mkt:' + item.id);
+    const installed = item.installed === true;
+    const isOfficial = item.trust === 'official';
+    const target = marketDefaultTarget(item);
+    const targetIcon = item.kind === 'mcp' ? 'plug' : item.kind === 'web-ext' ? 'panel-right' : 'folder';
+    const permText = marketPermissionsText(item);
+    const homeHref = safeHttpsUrl(item.homepage);
+    const legacyInstalled = installed && isLegacyMhSource(item.installedSource, target);
+    const verRaw = String(item.version || '').trim();
+    const verLabel = verRaw && verRaw.toLowerCase() !== 'web'
+      ? (/^v?\d/i.test(verRaw) ? 'v' + verRaw.replace(/^v/i, '') : verRaw)
+      : '';
+    const maxTags = installed && item.kind === 'web-ext' ? 1 : 2;
+    const tags = Array.isArray(item.tags) ? item.tags.filter(Boolean).slice(0, maxTags) : [];
+
+    let actHtml = '';
+    if (installed) {
+      const openBtn = item.kind === 'web-ext'
+        ? '<button class="btn btn-secondary btn-sm plg-mkt-open" type="button" data-action="ig-mkt-open-ext" data-id="' + esc(item.id) + '"' + (busy ? ' disabled' : '') + '>' + MH.icon('external', 'ic-xs') + '<span>立即打开</span></button>'
+        : '';
+      const uninstBtn = '<button class="btn btn-plain btn-sm plg-mkt-uninst" type="button" data-action="ig-mkt-uninstall" data-id="' + esc(item.id) + '"' + (busy ? ' disabled' : '') + '>' +
+        (busy ? '<span class="spinner spinner-sm"></span><span>卸载中…</span>' : '<span>卸载</span>') + '</button>';
+      actHtml = openBtn + uninstBtn;
+    } else if (item.kind === 'mcp') {
+      actHtml = '<button class="btn btn-primary btn-sm plg-mkt-act" type="button" data-action="ig-mkt-mcp-preview" data-id="' + esc(item.id) + '"' + (busy ? ' disabled' : '') + '>' +
+        (busy ? '<span class="spinner spinner-sm"></span><span>安装中…</span>' : MH.icon('sliders', 'ic-xs') + '<span>查看配置并安装</span>') + '</button>';
+    } else {
+      actHtml = '<button class="btn btn-primary btn-sm plg-mkt-act" type="button" data-action="ig-mkt-install" data-id="' + esc(item.id) + '"' + (busy ? ' disabled' : '') + '>' +
+        (busy ? '<span class="spinner spinner-sm"></span><span>安装中…</span>' : MH.icon('download', 'ic-xs') + '<span>一键安装</span>') + '</button>';
+    }
+
+    return '<article class="plg-mkt-card' + (installed ? ' is-installed' : '') + '" data-mkt-id="' + esc(item.id) + '" data-mkt-kind="' + esc(item.kind) + '">' +
+      '<div class="plg-mkt-card-top">' +
+        marketIconHtml(item) +
+        '<div class="plg-mkt-card-head">' +
+          '<div class="plg-mkt-name-row">' +
+            '<h3 class="plg-mkt-name">' + esc(item.name) + '</h3>' +
+            (verLabel ? '<span class="plg-mkt-ver">' + esc(verLabel) + '</span>' : '') +
+            (installed ? '<span class="plg-mkt-installed-pill">' + MH.icon('check-circle', 'ic-xs') + '<span>已安装</span></span>' : '') +
+          '</div>' +
+          '<div class="plg-mkt-pub-row">' +
+            '<span class="plg-mkt-pub">' + esc(item.publisher || '开源社区') + '</span>' +
+            '<span class="plg-mkt-badge ' + (isOfficial ? 'is-official' : 'is-curated') + '">' +
+              MH.icon(isOfficial ? 'badge-check' : 'shield-check', 'ic-xs') +
+              '<span>' + (isOfficial ? '官方' : '精选开源') + '</span>' +
+            '</span>' +
+            '<span class="plg-mkt-badge is-kind is-kind-' + esc(item.kind) + '">' + esc(marketKindLabel(item.kind)) + '</span>' +
+            (legacyInstalled ? '<span class="plg-mkt-badge is-legacy">旧 .mh 兼容</span>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<p class="plg-mkt-desc">' + esc(item.summary || item.description || '') + '</p>' +
+      '<div class="plg-mkt-meta-box">' +
+        '<div class="plg-mkt-meta-row">' +
+          MH.icon(targetIcon, 'ic-xs') +
+          '<span class="plg-mkt-meta-k">安装目标</span>' +
+          '<code class="plg-mkt-meta-code" title="' + esc(target) + '">' + esc(target) + '</code>' +
+        '</div>' +
+        '<div class="plg-mkt-meta-row">' +
+          MH.icon('shield', 'ic-xs') +
+          '<span class="plg-mkt-meta-k">权限说明</span>' +
+          '<span class="plg-mkt-meta-v" title="' + esc(permText) + '">' + esc(permText) + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="plg-mkt-foot">' +
+        '<div class="plg-mkt-foot-left">' +
+          tags.map(t => '<span class="plg-mkt-tag">' + esc(t) + '</span>').join('') +
+          (homeHref ? '<a class="plg-mkt-home" href="' + esc(homeHref) + '" target="_blank" rel="noopener noreferrer" title="打开项目主页"><span>主页</span>' + MH.icon('external', 'ic-xs') + '</a>' : '') +
+        '</div>' +
+        '<div class="plg-mkt-acts">' + actHtml + '</div>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function marketTabView() {
+    const busy = MKT.status === 'loading' || MKT.refreshing;
+    const isRemote = MKT.source === 'remote';
+    const sourceBadge = isRemote
+      ? '<span class="plg-mkt-source is-remote" title="' + esc(MKT.manifestUrl || '远端精选清单') + '">' + MH.icon('globe', 'ic-xs') + '<span>在线清单已同步</span></span>'
+      : '<span class="plg-mkt-source is-builtin">' + MH.icon('layers', 'ic-xs') + '<span>内置精选目录</span></span>';
+    const updatedHtml = MKT.updatedAt && typeof MH.clockTime === 'function'
+      ? '<span class="plg-mkt-updated">更新于 ' + esc(MH.clockTime(MKT.updatedAt)) + '</span>'
+      : '';
+    const offlineNotice = !isRemote && MKT.offlineReason
+      ? '<div class="plg-mkt-offline" role="status">' + MH.icon('info', 'ic-xs') + '<span>离线或未启用远端清单，已温和回退至内置精选目录（' + esc(MKT.offlineReason) + '）</span></div>'
+      : '';
+
+    const headHtml = '<div class="plg-mkt-head">' +
+      '<div class="plg-mkt-head-main">' +
+        '<div class="plg-mkt-title-row"><h2 class="plg-mkt-title">精选开源市场</h2>' + sourceBadge + updatedHtml + '</div>' +
+        '<p class="plg-mkt-sub">一键安装精选 Skill 到 <code>~/.huixin/skills</code>、透明预览配置接入 MCP，或即刻添加侧栏网页工具</p>' +
+        offlineNotice +
+      '</div>' +
+      '<div class="plg-mkt-head-acts">' +
+        '<button class="btn btn-secondary btn-sm plg-mkt-refresh" type="button" data-action="ig-market-refresh"' + (busy ? ' disabled' : '') + '>' +
+          (busy ? '<span class="spinner spinner-sm"></span><span>同步中…</span>' : MH.icon('refresh', 'ic-xs') + '<span>刷新清单</span>') +
+        '</button>' +
+      '</div>' +
+    '</div>';
+
+    const catsHtml = '<div class="plg-mkt-cats" role="group" aria-label="精选市场分类" data-glide="pill" data-glide-key="plg-mkt-cats">' +
+      MARKET_CATEGORIES.map(c => {
+        const count = marketFilteredItems(c.id, '').length;
+        return '<button class="plg-mkt-cat" type="button" data-action="ig-mkt-cat" data-cat="' + c.id + '" aria-pressed="' + (UI.marketCat === c.id) + '">' +
+          '<span>' + esc(c.label) + '</span><span class="plg-mkt-cat-n">' + count + '</span></button>';
+      }).join('') +
+    '</div>';
+
+    let contentHtml = '';
+    if (MKT.status === 'loading' && !MKT.items.length) {
+      contentHtml = '<div class="plg-mkt-grid">' + Array.from({ length: 6 }, () =>
+        '<div class="plg-mkt-card is-skeleton" aria-hidden="true"><div class="plg-mkt-skel-hd"></div><div class="plg-mkt-skel-line"></div><div class="plg-mkt-skel-line is-short"></div><div class="plg-mkt-skel-ft"></div></div>'
+      ).join('') + '</div>';
+    } else if (MKT.status === 'error' && !MKT.items.length) {
+      contentHtml = '<div class="plg-list-card">' + (kit().empty
+        ? kit().empty('alert-circle', '未能读取精选市场目录', MKT.error || '请确认彗心本机服务正常运行后重试。',
+            '<button class="btn btn-primary btn-sm" type="button" data-action="ig-market-refresh">重新加载</button>', { compact: true })
+        : '<p role="alert">' + esc(MKT.error) + '</p>') + '</div>';
+    } else {
+      const list = marketFilteredItems(UI.marketCat, UI.q);
+      if (!list.length) {
+        contentHtml = '<div class="plg-list-card">' + (kit().empty
+          ? kit().empty('search', '没有匹配的精选条目', '尝试切换分类或清空搜索关键词。',
+              '<button class="btn btn-secondary btn-sm" type="button" data-action="ig-mkt-clear">查看全部精选</button>', { compact: true })
+          : '<p>没有匹配的精选条目</p>') + '</div>';
+      } else {
+        contentHtml = '<div class="plg-mkt-grid">' + list.map(marketCardHtml).join('') + '</div>';
+      }
+    }
+
+    const syncBar = busy ? '<div class="plg-sync-bar" aria-hidden="true"></div>' : '';
+    return '<div class="plg-mkt-wrap">' + syncBar + headHtml + catsHtml + contentHtml + '</div>';
+  }
+
   function importedServers() {
     const list = D.mcp.imported || [];
     if (!list.length) return null;
@@ -1414,6 +1761,10 @@
       return gs;
     }
     const tab = UI.tab;
+    if (tab === 'market') {
+      gs.push({ key: 'list', html: '<div class="ig-panel" id="ig-panel" role="tabpanel" aria-labelledby="ig-tab-market" data-g="list">' + marketTabView() + '</div>' });
+      return gs;
+    }
     const list = filtered(tab);
     const pg = pageOf(list, tab);
     let bodyHtml;
@@ -1486,6 +1837,9 @@
     if (tabsBar && MH.motion && typeof MH.motion.captureGlide === 'function') MH.motion.captureGlide(tabsBar);
     UI.appScope = null;
     UI.tab = tab; UI.q = '';
+    if (tab === 'market' && (MKT.status === 'idle' || Date.now() - MKT.loadedAt > 60000)) {
+      loadMarketCatalog(false);
+    }
     if (!paintNow()) return;
     swapIntegrationsList(dir);
     if (focus) {
@@ -1495,7 +1849,7 @@
   }
 
   MH.views.integrations = {
-    title: () => (UI.catalog ? '插件市场' : '插件'),
+    title: () => (UI.catalog ? '插件市场' : UI.tab === 'market' ? '发现市场' : '插件'),
     canUpdate() {
       return Boolean(ctx && ctx.alive && ctx.host && ctx.host.isConnected);
     },
@@ -1508,7 +1862,21 @@
     mount(host) {
       paint = kit().painter(); sched = kit().scheduler(repaint); paint.seed(seed);
       ctx = { host, alive: true, offs: [], menuTimer: null };
-      let qTimer;
+      let qTimer, lastAutoSyncAt = 0;
+      const onExternalLibraryChanged = () => {
+        if (!ctx || !ctx.alive) return;
+        const now = Date.now();
+        if (now - lastAutoSyncAt < 1500) return;
+        lastAutoSyncAt = now;
+        loadLibrary(false, { silent: true }).then(() => {
+          if (MKT.status === 'ready' || UI.tab === 'market') {
+            loadMarketCatalog(false, { silent: true });
+          }
+          if (ctx && ctx.alive && MH.toast) {
+            MH.toast('已自动同步本机新增的技能与 MCP', { icon: 'check-circle', duration: 2400 });
+          }
+        });
+      };
       const onInput = e => {
         if (!e.target.matches('[data-ig-q]')) return;
         UI.q = e.target.value;
@@ -1541,14 +1909,25 @@
       host.addEventListener('input', onInput);
       host.addEventListener('keydown', onKey);
       host.addEventListener('focusout', onOut);
-      ctx.offs.push(() => {
-        clearTimeout(qTimer);
-        host.removeEventListener('input', onInput);
-        host.removeEventListener('keydown', onKey);
-        host.removeEventListener('focusout', onOut);
-      }, MH.on('theme', run), MH.on('resourceFilesChanged', () => loadLibrary(true)));
+      ctx.offs.push(
+        () => {
+          clearTimeout(qTimer);
+          host.removeEventListener('input', onInput);
+          host.removeEventListener('keydown', onKey);
+          host.removeEventListener('focusout', onOut);
+        },
+        MH.on('theme', run),
+        MH.on('resourceFilesChanged', () => loadLibrary(true)),
+        MH.on('library:changed', onExternalLibraryChanged),
+        MH.on('integrations:changed', (detail) => {
+          if (detail && detail.external) onExternalLibraryChanged(detail);
+        })
+      );
       if (MH.motion && typeof MH.motion.syncGliders === 'function') MH.motion.syncGliders(host, { instant: true });
       if (!D.scannedAt || Date.now() - lastSyncAt > 60000) loadLibrary(true);
+      if (UI.tab === 'market' && (MKT.status === 'idle' || Date.now() - MKT.loadedAt > 60000)) {
+        loadMarketCatalog(false);
+      }
     },
     unmount() {
       if (!ctx) return;
@@ -1645,7 +2024,226 @@
 
   /* ================= 交互动作 ================= */
   A['ig-tab'] = el => switchTab(el.dataset.tab);
+  A['ig-open-extensions'] = () => {
+    if (MH.extensions && typeof MH.extensions.openManager === 'function') {
+      MH.extensions.openManager();
+    } else if (MH.toast) {
+      MH.toast('侧栏扩展管理仅在完整工作台窗口中可用');
+    }
+  };
   A['ig-market-toggle'] = () => { UI.catalog = !UI.catalog; UI.q = ''; if (paintNow()) swapIntegrationsList(UI.catalog ? 1 : -1); pageTop(); };
+  A['ig-market-refresh'] = () => loadMarketCatalog(true);
+  A['ig-mkt-cat'] = el => {
+    const next = el.dataset.cat || 'all';
+    if (UI.marketCat === next) return;
+    const ids = MARKET_CATEGORIES.map(c => c.id);
+    const dir = ids.indexOf(next) > ids.indexOf(UI.marketCat) ? 1 : -1;
+    if (MH.motion && typeof MH.motion.captureGlide === 'function') MH.motion.captureGlide(el);
+    UI.marketCat = next;
+    if (paintNow()) swapIntegrationsList(dir);
+  };
+  A['ig-mkt-clear'] = () => {
+    UI.marketCat = 'all';
+    UI.q = '';
+    const inp = ctx && ctx.host && ctx.host.querySelector('[data-ig-q]');
+    if (inp) inp.value = '';
+    const x = ctx && ctx.host && ctx.host.querySelector('[data-action="ig-clear-q"]');
+    if (x) x.hidden = true;
+    run();
+  };
+
+  async function installMarketItem(item, opts) {
+    if (!item || !item.id) return false;
+    const key = 'mkt:' + item.id;
+    if (pending.has(key)) return false;
+    pending.add(key);
+    run();
+    try {
+      const api = igApi();
+      const body = { id: item.id, confirm: true };
+      const res = api && typeof api.marketInstall === 'function'
+        ? await api.marketInstall(body)
+        : await MH.api.post('/api/market/install', body);
+      item.installed = true;
+      if (res && res.item && typeof res.item === 'object') {
+        Object.assign(item, res.item, { installed: true });
+      }
+      if (item.kind === 'web-ext' && MH.extensions && typeof MH.extensions.refresh === 'function') {
+        await MH.extensions.refresh().catch(() => {});
+      }
+      await Promise.all([
+        loadMcp({ silent: true }),
+        loadMarketCatalog(false, { silent: true })
+      ]);
+      changed();
+      if (MH.toast) {
+        const dest = res && res.installedPath ? '（' + res.installedPath + '）' : '';
+        const msg = item.kind === 'web-ext'
+          ? '已添加侧栏网页工具「' + item.name + '」'
+          : item.kind === 'mcp'
+            ? '已安装 MCP 服务「' + item.name + '」'
+            : '已安装技能「' + item.name + '」' + dest;
+        MH.toast(msg, { icon: 'check-circle' });
+      }
+      return true;
+    } catch (e) {
+      if (opts && opts.rethrow) throw e;
+      if (MH.toast) MH.toast((e && e.message) || '安装「' + item.name + '」失败');
+      return false;
+    } finally {
+      pending.delete(key);
+      run();
+    }
+  }
+
+  function openMarketMcpPreviewModal(item) {
+    if (!item) return;
+    const preview = (item.mcpPreview && typeof item.mcpPreview === 'object') ? item.mcpPreview : {};
+    const transport = preview.transport || (preview.url ? 'http' : 'stdio');
+    const isRemote = transport === 'http' || transport === 'sse';
+    const cmdLine = [preview.command].concat(Array.isArray(preview.args) ? preview.args : []).filter(Boolean).join(' ');
+    const envRefs = preview.envRefs && typeof preview.envRefs === 'object' ? Object.entries(preview.envRefs) : [];
+    const headerRefs = preview.headerRefs && typeof preview.headerRefs === 'object' ? Object.entries(preview.headerRefs) : [];
+    const refs = isRemote ? headerRefs : envRefs;
+    const refTitle = isRemote ? '请求头环境变量引用（headerRefs）' : '环境变量引用（envRefs）';
+    const permText = marketPermissionsText(item);
+    const target = marketDefaultTarget(item);
+    const isOfficial = item.trust === 'official';
+    const homeHref = safeHttpsUrl(item.homepage);
+
+    const refsHtml = refs.length
+      ? '<div class="plg-mkt-ref-list">' + refs.map(([k, v]) =>
+          '<span class="plg-mkt-ref-chip"><code>' + esc(k) + '</code><span class="plg-mkt-ref-arrow" aria-hidden="true">' + MH.icon('arrow-right', 'ic-xs') + '</span><code>' + esc(v) + '</code></span>'
+        ).join('') + '</div>'
+      : '<span class="plg-mkt-pv-muted">无需额外密钥或环境变量引用</span>';
+
+    MH.modal({
+      title: '查看配置并安装 · ' + item.name,
+      width: 600,
+      desc: '请核对下方连接配置与权限说明；认证仅使用环境变量名引用，绝不写入明文密钥。',
+      body:
+        '<div class="plg-mkt-pv">' +
+          '<div class="plg-mkt-pv-head">' +
+            marketIconHtml(item) +
+            '<div class="plg-mkt-pv-head-info">' +
+              '<div class="plg-mkt-name-row"><strong>' + esc(item.name) + '</strong>' +
+                (item.version && String(item.version).trim().toLowerCase() !== 'web'
+                  ? '<span class="plg-mkt-ver">' + esc(/^v?\d/i.test(String(item.version).trim()) ? 'v' + String(item.version).trim().replace(/^v/i, '') : String(item.version).trim()) + '</span>'
+                  : '') +
+                '<span class="plg-mkt-badge ' + (isOfficial ? 'is-official' : 'is-curated') + '">' +
+                  MH.icon(isOfficial ? 'badge-check' : 'shield-check', 'ic-xs') + '<span>' + (isOfficial ? '官方' : '精选开源') + '</span></span>' +
+              '</div>' +
+              '<span class="plg-mkt-pub">' + esc(item.publisher || '开源社区') +
+                (homeHref ? ' · <a class="plg-mkt-home-inline" href="' + esc(homeHref) + '" target="_blank" rel="noopener noreferrer">项目主页</a>' : '') +
+              '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="plg-mkt-pv-grid">' +
+            '<div class="plg-mkt-pv-row"><span class="plg-mkt-pv-k">传输方式</span><code class="plg-mkt-pv-v">' + esc(transport.toUpperCase()) + '</code></div>' +
+            '<div class="plg-mkt-pv-row"><span class="plg-mkt-pv-k">' + (isRemote ? '服务地址（URL）' : '启动命令（Command）') + '</span><code class="plg-mkt-pv-v is-block">' + esc(isRemote ? (preview.url || '未提供地址') : (cmdLine || '未提供命令')) + '</code></div>' +
+            '<div class="plg-mkt-pv-row"><span class="plg-mkt-pv-k">' + refTitle + '</span><div class="plg-mkt-pv-v">' + refsHtml + '</div></div>' +
+            '<div class="plg-mkt-pv-row"><span class="plg-mkt-pv-k">安装目标</span><code class="plg-mkt-pv-v">' + esc(target) + '</code></div>' +
+            '<div class="plg-mkt-pv-row"><span class="plg-mkt-pv-k">权限说明</span><span class="plg-mkt-pv-v">' + esc(permText) + '</span></div>' +
+          '</div>' +
+          '<p class="field-error" role="alert" data-mkt-mcp-err hidden></p>' +
+        '</div>',
+      foot:
+        '<button class="btn btn-secondary" type="button" data-close>取消</button>' +
+        '<button class="btn btn-primary" type="button" data-mkt-mcp-confirm>' + MH.icon('download', 'ic-xs') + '<span>确认并安装</span></button>',
+      onMount: (dlg, close) => {
+        const confirmBtn = dlg.querySelector('[data-mkt-mcp-confirm]');
+        const errEl = dlg.querySelector('[data-mkt-mcp-err]');
+        let busy = false;
+        confirmBtn.addEventListener('click', async () => {
+          if (busy) return;
+          busy = true;
+          errEl.hidden = true;
+          confirmBtn.disabled = true;
+          confirmBtn.innerHTML = '<span class="spinner spinner-sm"></span><span>安装中…</span>';
+          try {
+            await installMarketItem(item, { rethrow: true });
+            close();
+          } catch (e) {
+            errEl.textContent = (e && e.message) || '安装 MCP 服务失败';
+            errEl.hidden = false;
+            confirmBtn.disabled = false;
+            confirmBtn.innerHTML = MH.icon('download', 'ic-xs') + '<span>确认并安装</span>';
+          } finally {
+            busy = false;
+          }
+        });
+      }
+    });
+  }
+
+  A['ig-mkt-install'] = el => {
+    const item = MKT.items.find(x => x.id === el.dataset.id);
+    if (!item || item.installed) return;
+    if (item.kind === 'mcp') { openMarketMcpPreviewModal(item); return; }
+    installMarketItem(item);
+  };
+
+  A['ig-mkt-mcp-preview'] = el => {
+    const item = MKT.items.find(x => x.id === el.dataset.id);
+    if (!item || item.installed) return;
+    openMarketMcpPreviewModal(item);
+  };
+
+  A['ig-mkt-open-ext'] = async el => {
+    const id = el.dataset.id;
+    if (!id) return;
+    if (MH.extensions && typeof MH.extensions.open === 'function') {
+      if (typeof MH.extensions.refresh === 'function') await MH.extensions.refresh().catch(() => {});
+      MH.extensions.open(id);
+    } else if (MH.toast) {
+      MH.toast('侧栏扩展栏仅在完整工作台窗口中可用');
+    }
+  };
+
+  A['ig-mkt-uninstall'] = el => {
+    const item = MKT.items.find(x => x.id === el.dataset.id);
+    if (!item || !item.installed) return;
+    const key = 'mkt:' + item.id;
+    if (pending.has(key)) return;
+    const target = marketDefaultTarget(item);
+    const desc = item.kind === 'skill'
+      ? '将安全删除 ' + target + ' 并自动刷新技能列表，不影响其他 Agent 原文件。'
+      : item.kind === 'mcp'
+        ? '将从彗心 MCP 配置移除该服务登记并同步能力目录。'
+        : '将从右侧拓展插件栏移除该侧栏网页工具。';
+    MH.confirm({
+      title: '卸载「' + item.name + '」？',
+      desc,
+      ok: '确认卸载',
+      danger: true,
+      onOk: async () => {
+        if (pending.has(key)) return;
+        pending.add(key);
+        run();
+        try {
+          const api = igApi();
+          if (api && typeof api.marketUninstall === 'function') await api.marketUninstall({ id: item.id });
+          else await MH.api.post('/api/market/uninstall', { id: item.id });
+          item.installed = false;
+          item.installedSource = null;
+          if (item.kind === 'web-ext' && MH.extensions && typeof MH.extensions.refresh === 'function') {
+            await MH.extensions.refresh().catch(() => {});
+          }
+          await Promise.all([
+            loadMcp({ silent: true }),
+            loadMarketCatalog(false, { silent: true })
+          ]);
+          changed();
+          if (MH.toast) MH.toast('已卸载「' + item.name + '」', { icon: 'check-circle' });
+        } catch (e) {
+          if (MH.toast) MH.toast((e && e.message) || '卸载失败');
+        } finally {
+          pending.delete(key);
+          run();
+        }
+      }
+    });
+  };
   A['ig-cat'] = el => {
     const next = el.dataset.cat || 'all';
     if (UI.cat === next) return;
@@ -1726,7 +2324,7 @@
         { type: 'sep' },
         { title: '添加 MCP 服务器', desc: '手动填写 stdio 命令或 HTTP/SSE 端点', icon: MH.icon('plug'), run: () => editServer(null) },
         { title: '粘贴 JSON 快速导入 MCP', desc: '兼容 Claude / Codex / Cursor 的 mcpServers 配置', icon: MH.icon('code'), run: () => openJsonImportModal() },
-        { title: '新建本地技能 / 彗心资源', desc: '在彗心资源库创建共享或项目 SKILL.md', icon: MH.icon('file-plus'), run: () => A['ig-resources']() },
+        { title: '新建本地技能 / 彗心资源', desc: '在 ~/.huixin/skills 或项目 .huixin/skills 创建 SKILL.md', icon: MH.icon('file-plus'), run: () => A['ig-resources']() },
         { title: '管理技能来源目录', desc: '添加或移除自定义本地技能扫描目录', icon: MH.icon('folder'), run: () => A['mh-skill-folders'] && A['mh-skill-folders']() },
         { type: 'sep' },
         { title: '刷新插件与能力库', desc: '重新扫描本机各智能体插件、MCP 与技能', icon: MH.icon('refresh'), run: () => loadLibrary(true) },
@@ -3159,7 +3757,8 @@
     const kinds = { skills: '技能', agents: '角色', prompts: '提示词', mcp: 'MCP 连接引用' };
     const projects = (MH.model.projects || []).filter(p => p.id && !p.archived && !p.trashedAt);
     MH.modal({
-      title: '彗心资源库', width: 660,
+      title: '彗心资源库（~/.huixin）', width: 660,
+      desc: '默认写入 ~/.huixin（或项目 .huixin）目录，自动兼容读取旧 .mh 资源。',
       body: '<div class="row gap-8" style="margin-bottom:10px">' +
         '<label class="field grow" style="margin:0"><span class="field-label">范围</span><select class="select" data-r-scope><option value="">本机共享</option>' +
         projects.map(p => '<option value="' + esc(p.id) + '">' + esc(p.label || p.path) + '</option>').join('') + '</select></label>' +

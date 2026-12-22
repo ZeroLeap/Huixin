@@ -51,9 +51,9 @@ function inProject(origin,project) {
   if (!String(origin.source).includes("-project")) return true;
   if (!project || !(origin.path || origin.file)) return false;
   const parts = path.relative(project,origin.path || origin.file).split(path.sep);
-  if (origin.path) return parts.length === 3 && /^[.](agents?|mh|codex|claude|dsh|grok|kimi-code|pi|gemini|github|qwen|opencode)$/.test(parts[0]) && parts[1] === "skills";
+  if (origin.path) return parts.length === 3 && /^[.](agents?|huixin|mh|codex|claude|dsh|grok|kimi-code|pi|gemini|github|qwen|opencode)$/.test(parts[0]) && parts[1] === "skills";
   return parts.length === 1 ? [".mcp.json","opencode.json","opencode.jsonc"].includes(parts[0])
-    : parts.length === 2 && /^[.](agents?|codex|kimi-code|gemini|qwen)$/.test(parts[0]);
+    : parts.length === 2 && /^[.](agents?|huixin|codex|kimi-code|gemini|qwen)$/.test(parts[0]);
 }
 function visibleEntry(row, project, customIds, pluginRoots) {
   // Origins in merged groups can belong to several projects. Only use a local

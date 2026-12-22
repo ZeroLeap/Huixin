@@ -26,17 +26,31 @@ final secureStoreProvider = Provider<KeyValueStore>((ref) => SecureStore());
 class RemoteGateway {
   const RemoteGateway();
   http.Client httpClient() => http.Client();
-  Future<ProtocolMode> probe(Uri server) => probeProtocol(server, httpClient: null);
-  Future<({RemoteClient client, String? token})> pair(Uri server, ProtocolMode mode, String code) async {
+  Future<ProtocolMode> probe(Uri server, {String? fingerprint256}) =>
+      probeProtocol(server, fingerprint256: fingerprint256, httpClient: null);
+  Future<({RemoteClient client, String? token})> pair(
+    Uri server,
+    ProtocolMode mode,
+    String code, {
+    String? fingerprint256,
+  }) async {
     if (mode == ProtocolMode.v1) {
+      if (fingerprint256 != null) throw const RemoteException('requires_v2');
       return (client: await V1Client.pair(server, code), token: null);
     }
     final name = !kIsWeb && Platform.isIOS ? 'iPhone' : 'Android 手机';
-    final r = await V2Client.pair(server, code, deviceName: name, platform: !kIsWeb && Platform.isIOS ? 'ios' : 'android');
+    final r = await V2Client.pair(
+      server,
+      code,
+      deviceName: name,
+      platform: !kIsWeb && Platform.isIOS ? 'ios' : 'android',
+      fingerprint256: fingerprint256,
+    );
     return (client: r.client as RemoteClient, token: r.result.appToken);
   }
 
-  RemoteClient restoreV2(Uri server, String token) => V2Client(server, token);
+  RemoteClient restoreV2(Uri server, String token, {String? fingerprint256}) =>
+      V2Client(server, token, fingerprint256: fingerprint256);
 }
 
 final gatewayProvider = Provider<RemoteGateway>((ref) => const RemoteGateway());
@@ -95,6 +109,7 @@ class ConnState {
     required this.phase,
     this.server,
     this.mode,
+    this.fingerprint256,
     this.client,
     this.notice,
     this.busy = false,
@@ -103,6 +118,9 @@ class ConnState {
   final ConnPhase phase;
   final Uri? server;
   final ProtocolMode? mode;
+
+  /// 局域网直连扫码锁定的自签证书 SHA-256 指纹；云端中继为 null。
+  final String? fingerprint256;
   final RemoteClient? client;
 
   /// 进入配对页时的提示（例如“配对已过期，请重新配对”）。
@@ -110,10 +128,13 @@ class ConnState {
   final bool busy;
   final String? error;
 
+  bool get isLanPinned => fingerprint256 != null && fingerprint256!.isNotEmpty;
+
   ConnState copyWith({
     ConnPhase? phase,
     Uri? server,
     ProtocolMode? mode,
+    String? fingerprint256,
     RemoteClient? client,
     String? notice,
     bool? busy,
@@ -121,11 +142,13 @@ class ConnState {
     bool clearError = false,
     bool clearClient = false,
     bool clearNotice = false,
+    bool clearFingerprint = false,
   }) =>
       ConnState(
         phase: phase ?? this.phase,
         server: server ?? this.server,
         mode: mode ?? this.mode,
+        fingerprint256: clearFingerprint ? null : (fingerprint256 ?? this.fingerprint256),
         client: clearClient ? null : (client ?? this.client),
         notice: clearNotice ? null : (notice ?? this.notice),
         busy: busy ?? this.busy,
@@ -144,18 +167,74 @@ class ConnectionController extends Notifier<ConnState> {
   KeyValueStore get _secure => ref.read(secureStoreProvider);
   RemoteGateway get _gw => ref.read(gatewayProvider);
 
-  /// 令牌与签发它的服务器 origin 绑在一起保存，换服务器时绝不会把旧令牌发给新地址。
-  Future<void> _saveToken(Uri server, String? token) =>
-      _secure.write(StoreKeys.appToken, token == null ? null : jsonEncode({'origin': server.origin, 'token': token}));
-
-  Future<String?> _tokenFor(Uri server) async {
+  Future<Map<String, Map<String, dynamic>>> _readVault() async {
     final raw = await _secure.read(StoreKeys.appToken);
-    if (raw == null) return null;
+    if (raw == null || raw.isEmpty) return {};
     try {
       final j = jsonDecode(raw);
-      if (j is Map && j['origin'] == server.origin && isAppToken(j['token'] as String?)) return j['token'] as String;
+      if (j is Map) {
+        if (j['byOrigin'] is Map) {
+          final out = <String, Map<String, dynamic>>{};
+          for (final e in (j['byOrigin'] as Map).entries) {
+            if (e.key is String && e.value is Map) out[e.key as String] = (e.value as Map).cast<String, dynamic>();
+          }
+          return out;
+        }
+        // 兼容旧单条格式 {origin, token}
+        if (j['origin'] is String && j['token'] is String) {
+          return {
+            j['origin'] as String: {'token': j['token'], if (j['fingerprint256'] is String) 'fingerprint256': j['fingerprint256']},
+          };
+        }
+      }
     } on FormatException {
-      // 旧格式或损坏：当作没有令牌。
+      // 忽略损坏存储
+    }
+    return {};
+  }
+
+  /// 令牌与证书指纹严格按 origin 隔离保存，换端点绝不复用其他来源的令牌或指纹。
+  Future<void> _saveCredential(Uri server, String? token, {String? fingerprint256}) async {
+    final vault = await _readVault();
+    if (token == null) {
+      vault.remove(server.origin);
+    } else {
+      vault[server.origin] = {
+        'token': token,
+        'fingerprint256': ?fingerprint256,
+      };
+    }
+    if (vault.isEmpty) {
+      await _secure.write(StoreKeys.appToken, null);
+    } else {
+      await _secure.write(StoreKeys.appToken, jsonEncode({'byOrigin': vault}));
+    }
+  }
+
+  Future<({String token, String? fingerprint256})?> _credentialFor(Uri server) async {
+    final vault = await _readVault();
+    final entry = vault[server.origin];
+    if (entry == null) return null;
+    final tok = entry['token'];
+    if (tok is! String || !isAppToken(tok)) return null;
+    final fp = entry['fingerprint256'];
+    if (fp != null && (fp is! String || !isValidFingerprint256(fp))) return null;
+    return (token: tok, fingerprint256: fp as String?);
+  }
+
+  Future<void> _saveActiveFingerprint(Uri server, String? fp) =>
+      _prefs.write(StoreKeys.fingerprint, fp == null ? null : jsonEncode({'origin': server.origin, 'fingerprint256': fp}));
+
+  Future<String?> _activeFingerprintFor(Uri server) async {
+    final raw = await _prefs.read(StoreKeys.fingerprint);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final j = jsonDecode(raw);
+      if (j is Map && j['origin'] == server.origin && isValidFingerprint256(j['fingerprint256'] as String?)) {
+        return j['fingerprint256'] as String;
+      }
+    } on FormatException {
+      // 忽略损坏的指纹缓存
     }
     return null;
   }
@@ -175,31 +254,47 @@ class ConnectionController extends Notifier<ConnState> {
       state = const ConnState(phase: ConnPhase.needServer);
       return;
     }
-    // 启动时重新探测，服务器升级后自动切到 v2。探测失败（离线）沿用上次的模式。
+    final cred = await _credentialFor(server);
+    final fp = cred?.fingerprint256 ?? await _activeFingerprintFor(server);
+    if (!ref.mounted) return;
+    // 启动时重新探测，服务器升级后自动切到 v2。探测失败（离线）沿用上次的模式；TLS 指纹不匹配提示重新扫码。
     var mode = savedMode;
+    String? tlsNotice;
     try {
-      mode = await _gw.probe(server);
+      mode = await _gw.probe(server, fingerprint256: fp);
+    } on RemoteException catch (e) {
+      if (e.tlsError && fp != null) {
+        tlsNotice = commandErrors['tls_handshake'];
+      }
+      mode ??= ProtocolMode.v2;
     } on Object {
       mode ??= ProtocolMode.v2;
     }
     if (!ref.mounted) return;
-    if (mode == ProtocolMode.v2) {
-      final token = await _tokenFor(server);
-      if (!ref.mounted) return;
-      if (token != null) {
-        state = ConnState(phase: ConnPhase.connected, server: server, mode: mode, client: _gw.restoreV2(server, token));
-        return;
-      }
+    if (tlsNotice != null) {
+      state = ConnState(phase: ConnPhase.needServer, server: server, notice: tlsNotice);
+      return;
+    }
+    if (mode == ProtocolMode.v2 && cred != null) {
+      state = ConnState(
+        phase: ConnPhase.connected,
+        server: server,
+        mode: mode,
+        fingerprint256: cred.fingerprint256,
+        client: _gw.restoreV2(server, cred.token, fingerprint256: cred.fingerprint256),
+      );
+      return;
     }
     state = ConnState(
       phase: ConnPhase.needCode,
       server: server,
       mode: mode,
+      fingerprint256: fp,
       notice: savedMode == ProtocolMode.v1 ? '兼容模式的登录只在本次打开期间有效，请重新输入配对码。' : null,
     );
   }
 
-  /// 第一步：填写服务器地址并探测协议。
+  /// 第一步：手动填写服务器地址并探测协议（云端中继，不使用局域网证书指纹）。
   Future<void> submitServer(String input) async {
     Uri server;
     try {
@@ -208,20 +303,125 @@ class ConnectionController extends Notifier<ConnState> {
       state = state.copyWith(error: e.message);
       return;
     }
-    state = state.copyWith(busy: true, clearError: true);
+    state = state.copyWith(busy: true, clearError: true, clearNotice: true);
     try {
       final mode = await _gw.probe(server);
       if (!ref.mounted) return;
       final previous = await _prefs.read(StoreKeys.server);
-      if (previous != server.toString()) await _saveToken(server, null);
+      if (previous != null && previous != server.toString()) {
+        final prevUri = Uri.tryParse(previous);
+        if (prevUri != null) await _saveCredential(prevUri, null);
+        await _saveCredential(server, null);
+      }
+      await _saveActiveFingerprint(server, null);
       await _prefs.write(StoreKeys.server, server.toString());
       await _prefs.write(StoreKeys.mode, mode.id);
       state = ConnState(phase: ConnPhase.needCode, server: server, mode: mode);
     } on RemoteException catch (e) {
       state = state.copyWith(
-          busy: false, error: e.network ? '连不上这个地址，请检查地址和网络。' : '这个地址不像彗心远控服务器（${e.status ?? e.code}）。');
+        busy: false,
+        error: e.tlsError
+            ? 'TLS 证书校验未通过。如连接局域网直连，请使用“扫码配对”绑定证书指纹。'
+            : e.network
+                ? '连不上这个地址，请检查地址和网络。'
+                : '这个地址不像彗心远控服务器（${e.status ?? e.code}）。',
+      );
     } on Object {
       state = state.copyWith(busy: false, error: '连不上这个地址，请检查地址和网络。');
+    }
+  }
+
+  /// 扫码或粘贴桌面端二维码 JSON：`{v:2, url, code, fingerprint256?}`。
+  /// 在发送配对码前即绑定 HTTPS origin 与可选证书 SHA-256 指纹。
+  Future<bool> submitQr(String raw) async {
+    PairingQrPayload qr;
+    try {
+      qr = parsePairingQr(raw, allowInsecureLocal: ref.read(allowInsecureLocalProvider));
+    } on PairingQrError catch (e) {
+      state = state.copyWith(error: e.message);
+      return false;
+    }
+    state = state.copyWith(
+      busy: true,
+      clearError: true,
+      clearNotice: true,
+      server: qr.url,
+      fingerprint256: qr.fingerprint256,
+      clearFingerprint: qr.fingerprint256 == null,
+    );
+    try {
+      final mode = qr.fingerprint256 != null
+          ? ProtocolMode.v2
+          : await _gw.probe(qr.url);
+      if (!ref.mounted) return false;
+      final r = await _gw.pair(qr.url, mode, qr.code, fingerprint256: qr.fingerprint256);
+      if (!ref.mounted) return false;
+      await _saveCredential(qr.url, r.token, fingerprint256: qr.fingerprint256);
+      await _saveActiveFingerprint(qr.url, qr.fingerprint256);
+      await _prefs.write(StoreKeys.server, qr.url.toString());
+      await _prefs.write(StoreKeys.mode, mode.id);
+      state = ConnState(
+        phase: ConnPhase.connected,
+        server: qr.url,
+        mode: mode,
+        fingerprint256: qr.fingerprint256,
+        client: r.client,
+      );
+      return true;
+    } on RemoteException catch (e) {
+      state = state.copyWith(
+        busy: false,
+        error: e.tlsError
+            ? commandErrors['tls_handshake']
+            : e.network
+                ? (qr.isLanPinned ? '连不上该局域网地址，请确认手机与电脑在同一局域网且防火墙放行端口。' : '暂时连不上服务器，请检查网络后重试。')
+                : (pairingErrors[e.code] ?? e.message),
+      );
+      return false;
+    } on Object {
+      state = state.copyWith(busy: false, error: '配对失败，请确认二维码未过期后重试。');
+      return false;
+    }
+  }
+
+  /// 已连接状态下直接扫码切换到另一台电脑或新证书：新配对成功后才替换并关闭旧连接，失败保留原连接。
+  Future<String?> switchByQr(String raw) async {
+    PairingQrPayload qr;
+    try {
+      qr = parsePairingQr(raw, allowInsecureLocal: ref.read(allowInsecureLocalProvider));
+    } on PairingQrError catch (e) {
+      return e.message;
+    }
+    final previousClient = state.client;
+    try {
+      final mode = qr.fingerprint256 != null ? ProtocolMode.v2 : await _gw.probe(qr.url);
+      if (!ref.mounted) return null;
+      final r = await _gw.pair(qr.url, mode, qr.code, fingerprint256: qr.fingerprint256);
+      if (!ref.mounted) {
+        r.client.close();
+        return null;
+      }
+      await _saveCredential(qr.url, r.token, fingerprint256: qr.fingerprint256);
+      await _saveActiveFingerprint(qr.url, qr.fingerprint256);
+      await _prefs.write(StoreKeys.server, qr.url.toString());
+      await _prefs.write(StoreKeys.mode, mode.id);
+      previousClient?.close();
+      state = ConnState(
+        phase: ConnPhase.connected,
+        server: qr.url,
+        mode: mode,
+        fingerprint256: qr.fingerprint256,
+        client: r.client,
+      );
+      return null;
+    } on RemoteException catch (e) {
+      return e.tlsError
+          ? commandErrors['tls_handshake']
+          : e.network
+              ? (qr.isLanPinned ? '连不上该局域网地址，请确认手机与电脑在同一局域网且防火墙放行端口。' : '暂时连不上服务器，请检查网络后重试。')
+              : (pairingErrors[e.code] ?? e.message);
+    } on Object {
+      return '配对失败，请确认二维码未过期后重试。';
     }
   }
 
@@ -229,7 +429,7 @@ class ConnectionController extends Notifier<ConnState> {
 
   /// 第二步：配对码换凭据。
   Future<bool> submitCode(String code) async {
-    final server = state.server, mode = state.mode;
+    final server = state.server, mode = state.mode, fp = state.fingerprint256;
     if (server == null || mode == null) return false;
     if (!isValidPairingCode(code)) {
       state = state.copyWith(error: pairingErrors['invalid_pairing_code']);
@@ -237,14 +437,22 @@ class ConnectionController extends Notifier<ConnState> {
     }
     state = state.copyWith(busy: true, clearError: true);
     try {
-      final r = await _gw.pair(server, mode, code);
+      final r = await _gw.pair(server, mode, code, fingerprint256: fp);
       if (!ref.mounted) return false;
-      await _saveToken(server, r.token);
+      await _saveCredential(server, r.token, fingerprint256: fp);
+      await _saveActiveFingerprint(server, fp);
       await _prefs.write(StoreKeys.mode, mode.id);
-      state = ConnState(phase: ConnPhase.connected, server: server, mode: mode, client: r.client);
+      state = ConnState(phase: ConnPhase.connected, server: server, mode: mode, fingerprint256: fp, client: r.client);
       return true;
     } on RemoteException catch (e) {
-      state = state.copyWith(busy: false, error: e.network ? '暂时连不上服务器，请检查网络后重试。' : (pairingErrors[e.code] ?? e.message));
+      state = state.copyWith(
+        busy: false,
+        error: e.tlsError
+            ? commandErrors['tls_handshake']
+            : e.network
+                ? '暂时连不上服务器，请检查网络后重试。'
+                : (pairingErrors[e.code] ?? e.message),
+      );
       return false;
     }
   }
@@ -258,12 +466,13 @@ class ConnectionController extends Notifier<ConnState> {
       phase: ConnPhase.needCode,
       server: s.server,
       mode: s.mode,
+      fingerprint256: s.fingerprint256,
       notice: s.mode == ProtocolMode.v2 ? '这台手机已在电脑端被移除，请重新配对。' : '登录已过期（兼容模式 8 小时有效），请重新配对。',
     );
-    if (s.mode == ProtocolMode.v2 && s.server != null) await _saveToken(s.server!, null);
+    if (s.mode == ProtocolMode.v2 && s.server != null) await _saveCredential(s.server!, null);
   }
 
-  /// 取消配对：v1 退出会话；v2 丢弃本机令牌。保留服务器地址。
+  /// 取消配对：v1 退出会话；v2 丢弃当前端点本机令牌。保留服务器地址。
   Future<void> unpair() async {
     final s = state;
     try {
@@ -272,8 +481,11 @@ class ConnectionController extends Notifier<ConnState> {
       // 离线时也允许本机取消配对。
     }
     s.client?.close();
-    state = ConnState(phase: ConnPhase.needCode, server: s.server, mode: s.mode);
-    if (s.server != null) await _saveToken(s.server!, null);
+    state = ConnState(phase: s.isLanPinned ? ConnPhase.needServer : ConnPhase.needCode, server: s.server, mode: s.mode);
+    if (s.server != null) {
+      await _saveCredential(s.server!, null);
+      await _saveActiveFingerprint(s.server!, null);
+    }
   }
 
   /// 设置页“重新检测”：重新探测协议，模式变化时要求重新配对。
@@ -281,15 +493,16 @@ class ConnectionController extends Notifier<ConnState> {
     final s = state;
     if (s.server == null) return null;
     try {
-      final mode = await _gw.probe(s.server!);
+      final mode = await _gw.probe(s.server!, fingerprint256: s.fingerprint256);
       if (mode != s.mode) {
         await _prefs.write(StoreKeys.mode, mode.id);
         s.client?.close();
-        await _saveToken(s.server!, null);
+        await _saveCredential(s.server!, null);
         state = ConnState(
           phase: ConnPhase.needCode,
           server: s.server,
           mode: mode,
+          fingerprint256: s.fingerprint256,
           notice: mode == ProtocolMode.v2 ? '服务器已支持 v2，请重新配对以使用完整功能。' : '服务器只支持兼容模式（v1），请重新配对。',
         );
       }

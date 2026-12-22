@@ -57,6 +57,8 @@ const { RESUME_IMAGE_INPUT } = require("./image-input");
 const { capabilityRequirements, checkCapabilityRequirements, capabilityEvidence } = require("./handoff");
 const { isLiveToken } = require("./native-integration-catalog");
 const { GROUP_PROJECT_SESSION } = require("./capability-catalog");
+const { createPluginMarket } = require("./plugin-market");
+const { createLibraryWatcher } = require("./library-watcher");
 
 const MAX_WORKFLOW_STEPS = 12;
 const ARCHIVE_MANIFEST = "__relay-archive__/manifest.json";
@@ -5152,6 +5154,67 @@ function attachBackendServices(relay, opts) {
   require("./project-menu").attachProjectMenu(relay, options.projectMenu || {});
   require("./default-workspace").attachDefaultWorkspace(relay);
   require("./pi-metadata-intake").attachPiMetadataIntake(relay);
+
+  if (typeof relay.broadcast !== "function") {
+    relay.broadcast = function broadcast(event, data) {
+      if (typeof relay.emitGlobal === "function") {
+        relay.emitGlobal(event, data && typeof data === "object" ? data : { data });
+      } else if (relay.listeners && typeof relay.listeners[Symbol.iterator] === "function") {
+        publishEvent(relay.listeners, event, { type: event, ...(data && typeof data === "object" ? data : {}) });
+      }
+    };
+  }
+
+  const pluginMarket = createPluginMarket(options.market || {});
+  const libraryWatcher = createLibraryWatcher({
+    relay,
+    options: () => ({ ...options, ...(relay._libraryOptions || {}) }),
+    minIntervalMs: options.libraryWatchMinIntervalMs ?? 10000,
+  });
+
+  function resolveMarketOptions(extra) {
+    return {
+      ...(options.libraryHome ? { libraryHome: options.libraryHome } : {}),
+      ...(relay._libraryOptions?.libraryHome ? { libraryHome: relay._libraryOptions.libraryHome } : {}),
+      ...(options.market || {}),
+      ...(relay._marketOptions || {}),
+      ...(extra || {}),
+    };
+  }
+
+  relay._libraryWatcher = libraryWatcher;
+  relay._onLibrarySynced = (view, meta = {}) => {
+    try { libraryWatcher.refreshBaseline(); } catch (_) {}
+    try {
+      relay.broadcast("library:changed", {
+        auto: Boolean(meta.auto),
+        scannedAt: view?.scannedAt || nowIso(),
+        summary: {
+          skills: view?.skills?.summary || null,
+          mcp: view?.mcp?.summary || null,
+        },
+      });
+    } catch (_) {}
+  };
+  relay.getMarketCatalog = (params = {}) => pluginMarket.getCatalog({
+    ...params,
+    relay,
+    extensionsHost: params.extensionsHost || relay._getExtensionsHost?.(),
+    options: resolveMarketOptions(params.options),
+  });
+  relay.installMarketItem = (params = {}) => pluginMarket.installItem({
+    ...params,
+    relay,
+    extensionsHost: params.extensionsHost || relay._getExtensionsHost?.(),
+    options: resolveMarketOptions(params.options),
+  });
+  relay.uninstallMarketItem = (params = {}) => pluginMarket.uninstallItem({
+    ...params,
+    relay,
+    extensionsHost: params.extensionsHost || relay._getExtensionsHost?.(),
+    options: resolveMarketOptions(params.options),
+  });
+  relay.checkLibraryChanges = (params = {}) => libraryWatcher.checkForChanges(params);
   relay.revealProject = async (id, body) => {
     require("./project-menu").emptyBody(body);
     const project = Object.hasOwn(store.state.projects, id) && store.state.projects[id];

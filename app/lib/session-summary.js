@@ -36,12 +36,13 @@ function copyScalars(out, source, fields) {
   return out;
 }
 
-function countPending(cards, pending, key, blockingKey) {
+function countPending(cards, pending, key, blockingKey, onPending) {
   if (!Array.isArray(cards)) return;
   for (const card of cards) {
     if (card?.status !== "pending") continue;
     pending[key]++;
     if (blockingKey && card.isBlocking !== false) pending[blockingKey]++;
+    if (onPending) onPending(card);
   }
 }
 
@@ -49,12 +50,19 @@ function remoteSessionSummary(session) {
   const cold = coldSummaries.get(session);
   const messages = !cold && Array.isArray(session.messages) ? session.messages : [];
   const pending = { approvals: 0, inputs: 0, interactions: 0 };
+  let firstApproval = Infinity;
+  function observeApproval(card) {
+    const at = optionalString(card.approvalRequestedAt);
+    if (!at || at.length > 40 || !/^\d{4}-\d\d-\d\dT/.test(at)) return;
+    const ms = Date.parse(at);
+    if (ms < firstApproval) firstApproval = ms;
+  }
   let last = cold?.last, lastIndex = cold?.lastIndex ?? -1;
   for (let i = 0; i < messages.length; i++) {
     const message = messages[i];
     if (!message) continue;
     if (message.role === "agent") { last = message; lastIndex = i; }
-    countPending(message.approvals, pending, "approvals");
+    countPending(message.approvals, pending, "approvals", null, observeApproval);
     countPending(message.userInputs, pending, "inputs");
     countPending(message.interactionRequests, pending, "interactions");
   }
@@ -69,6 +77,8 @@ function remoteSessionSummary(session) {
   const summary = {id: text(session.id, 160), generation, pending, rev: Number.isSafeInteger(session.rev) && session.rev >= 0 ? session.rev : 0,
     spaceId: optionalString(session.spaceId), memberId: optionalString(session.memberId),
     archived: session.archived === true, pinned: session.pinned === true, busy: session.busy === true,
+    runStartedAt: ["running", "streaming", "stopping"].includes(last?.status) ? text(last.startedAt, 50) || null : null,
+    approvalRequestedAt: Number.isFinite(firstApproval) ? new Date(firstApproval).toISOString() : null,
     messages: last ? [{id: text(last.id, 160), role: "agent", text: preview, status: text(last.status, 50),
       error: Boolean(last.error), engine: text(last.engine, 50), createdAt: text(last.createdAt, 50)}] : []};
   for (const [key, max] of REMOTE_TEXT_FIELDS) {

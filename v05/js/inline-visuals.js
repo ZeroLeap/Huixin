@@ -16,6 +16,7 @@
 
   const WIDGET_TAGS = new Set(['widget', 'huixin-widget', 'html-preview', 'interactive', 'mh-widget', 'mh-canvas']);
   const CHART_TAGS  = new Set(['chart', 'huixin-chart', 'mh-chart']);
+  const UI_TAGS     = new Set(['ui', 'huixin-ui', 'mh-ui']);
 
   let uidSeq = 0;
   const nextUid = (p) => (p || 'miv') + '_' + (++uidSeq).toString(36) + '_' + Math.random().toString(36).slice(2, 6);
@@ -978,7 +979,11 @@
     const bridgeScript = `(function(){` +
       `var fid=${JSON.stringify(frameId)};` +
       `function postH(){try{var b=document.body,d=document.documentElement;if(!b)return;var h=Math.ceil(Math.max(b.scrollHeight,b.offsetHeight,d?d.scrollHeight:0));parent.postMessage({type:'mh-widget-resize',id:fid,height:h},'*');}catch(_){}}` +
-      `window.addEventListener('message',function(e){var m=e.data;if(!m||m.type!=='mh-widget-theme'||!m.tokens)return;var t=m.tokens,r=document.documentElement;r.dataset.theme=t.theme;r.style.colorScheme=t.theme;var map={bg:'--bg',bgCard:'--bg-card',bgInset:'--bg-inset',text:'--text',text2:'--text-2',text3:'--text-3',line:'--line',lineStrong:'--line-strong',accent:'--accent',accentSoft:'--accent-soft',ok:'--ok',err:'--err'};for(var k in map){if(t[k])r.style.setProperty(map[k],t[k]);}r.style.setProperty('--text-1',t.text||'');postH();});` +
+      `function postAct(act,text,label){try{var s=String(text==null?'':text).trim();if(!s)return;var msg={type:'huixin-ui:action',frameId:fid,action:act,text:s};if(label!=null&&String(label).trim())msg.label=String(label).trim().slice(0,80);parent.postMessage(msg,'*');}catch(_){}}` +
+      `var sdk={fill:function(t,l){postAct('fill',t,l);},prompt:function(t,l){postAct('prompt',t,l);},toast:function(t){postAct('toast',t);}};` +
+      `Object.defineProperty(sdk,'theme',{enumerable:true,get:function(){return document.documentElement.dataset.theme||'dark';}});` +
+      `window.HuixinUI=Object.freeze(sdk);window.huixinUi=window.HuixinUI;` +
+      `window.addEventListener('message',function(e){var m=e.data;if(!m||m.type!=='mh-widget-theme'||!m.tokens)return;var t=m.tokens,r=document.documentElement;r.dataset.theme=t.theme;r.style.colorScheme=t.theme;var map={bg:'--bg',bgCard:'--bg-card',bgInset:'--bg-inset',text:'--text',text2:'--text-2',text3:'--text-3',line:'--line',lineStrong:'--line-strong',accent:'--accent',accentSoft:'--accent-soft',ok:'--ok',err:'--err'};for(var k in map){if(t[k])r.style.setProperty(map[k],t[k]);}r.style.setProperty('--text-1',t.text||'');try{window.dispatchEvent(new CustomEvent('huixin:themechange',{detail:{theme:t.theme,tokens:t}}));}catch(_){}postH();});` +
       `if(typeof ResizeObserver==='function'){var ro=new ResizeObserver(postH);document.addEventListener('DOMContentLoaded',function(){if(document.body)ro.observe(document.body);postH();});if(document.body)ro.observe(document.body);}` +
       `window.addEventListener('load',postH);setTimeout(postH,60);setTimeout(postH,240);` +
       `})();`;
@@ -1015,21 +1020,48 @@
     return frameId;
   }
 
-  // Receive auto-height messages strictly matched to registered iframes
+  // Receive auto-height and safe fill-only action messages strictly matched to registered iframes
   window.addEventListener('message', (e) => {
     const m = e && e.data;
-    if (!m || m.type !== 'mh-widget-resize' || typeof m.id !== 'string') return;
-    const entry = frameRegistry.get(m.id);
-    if (!entry || !entry.iframe || !entry.iframe.isConnected) {
-      if (entry) frameRegistry.delete(m.id);
+    if (!m || typeof m !== 'object') return;
+    if (m.type === 'mh-widget-resize' && typeof m.id === 'string') {
+      const entry = frameRegistry.get(m.id);
+      if (!entry || !entry.iframe || !entry.iframe.isConnected) {
+        if (entry) frameRegistry.delete(m.id);
+        return;
+      }
+      if (entry.iframe.contentWindow !== e.source) return;
+      const rawH = Number(m.height);
+      if (!Number.isFinite(rawH) || rawH <= 0) return;
+      const clamped = Math.max(entry.minH, Math.min(entry.maxH, Math.ceil(rawH)));
+      if (entry.iframe.style.height !== clamped + 'px') {
+        entry.iframe.style.height = clamped + 'px';
+      }
       return;
     }
-    if (entry.iframe.contentWindow !== e.source) return;
-    const rawH = Number(m.height);
-    if (!Number.isFinite(rawH) || rawH <= 0) return;
-    const clamped = Math.max(entry.minH, Math.min(entry.maxH, Math.ceil(rawH)));
-    if (entry.iframe.style.height !== clamped + 'px') {
-      entry.iframe.style.height = clamped + 'px';
+    if (m.type === 'huixin-ui:action' && typeof m.frameId === 'string') {
+      const entry = frameRegistry.get(m.frameId);
+      if (!entry || !entry.iframe || !entry.iframe.isConnected) {
+        if (entry) frameRegistry.delete(m.frameId);
+        return;
+      }
+      if (entry.iframe.contentWindow !== e.source) return;
+      // Strict security guardrail: sandboxed widgets may ONLY fill/prompt composer text or show info toast — never auto-send
+      if ((m.action !== 'fill' && m.action !== 'prompt' && m.action !== 'toast') || typeof m.text !== 'string') return;
+      const text = m.text.trim();
+      const maxLen = m.action === 'toast' ? 160 : 4000;
+      if (!text || text.length > maxLen) return;
+      const now = Date.now();
+      if (now - (entry.lastActionAt || 0) < 500) return;
+      entry.lastActionAt = now;
+      if (m.action === 'toast') {
+        if (typeof MH.toast === 'function') MH.toast(text, { tone: 'info' });
+        return;
+      }
+      const label = typeof m.label === 'string' ? m.label.trim().slice(0, 80) : '';
+      if (MH.intelligentUi && typeof MH.intelligentUi.fillComposer === 'function') {
+        MH.intelligentUi.fillComposer(text, { intent: 'fill', source: 'widget', label });
+      }
     }
   });
 
@@ -1058,6 +1090,7 @@
   /* ==================== 5. Markdown 渲染钩子 & 卡片外壳 ==================== */
   function detectVisualKind(tag, text) {
     const t = String(tag || '').toLowerCase();
+    if (UI_TAGS.has(t)) return 'ui';
     if (CHART_TAGS.has(t)) return 'chart';
     if (WIDGET_TAGS.has(t)) return 'widget';
     if (t === 'html' || t === 'htm' || t === 'xhtml') {
@@ -1078,18 +1111,19 @@
   }
 
   const KIND_BADGE = {
+    ui: '智能交互界面',
     chart: '交互图表',
     widget: '交互视图',
     svg: '矢量图',
     mermaid: '结构图',
   };
 
-  function buildSourceHtml(text, kind) {
-    const lang = kind === 'chart' ? 'json' : kind === 'mermaid' ? '' : 'html';
+  function buildSourceHtml(text, kind, visible) {
+    const lang = (kind === 'chart' || kind === 'ui') ? 'json' : kind === 'mermaid' ? '' : 'html';
     const hl = MH.md && typeof MH.md.highlight === 'function' && lang
       ? MH.md.highlight(text, lang)
       : esc(text);
-    return '<div class="miv-src" hidden><pre><code>' + hl + '</code></pre></div>';
+    return '<div class="miv-src"' + (visible ? '' : ' hidden') + '><pre><code>' + hl + '</code></pre></div>';
   }
 
   /** Called synchronously from markdown.js codeBlockHtml(). Returns HTML string or null to fall back to normal code block. */
@@ -1110,25 +1144,35 @@
         '<em class="tnum">' + lines + ' 行</em></div></div>';
     }
 
-    // Validate chart JSON before committing to visual card; invalid JSON falls back to normal code block
+    // Validate JSON/SVG before committing to visual card; invalid payloads fall back cleanly to normal code block
+    if (kind === 'ui' && !(MH.intelligentUi && MH.intelligentUi.parseSpec(b.text))) return null;
     if (kind === 'chart' && !parseChartSpec(b.text)) return null;
     if (kind === 'svg' && !/<svg[\s>][\s\S]*<\/svg>/i.test(b.text)) return null;
 
     const srcKey = rememberSource(kind, b.text);
-    return '<div class="miv-card" data-miv-kind="' + kind + '" data-miv-key="' + esc(srcKey) + '" data-miv-mode="preview">' +
+    const uiMeta = kind === 'ui' && MH.intelligentUi && typeof MH.intelligentUi.getHeaderMeta === 'function'
+      ? MH.intelligentUi.getHeaderMeta(b.text) : null;
+    const plainMode = kind === 'ui' && MH.model && MH.model.settings && MH.model.settings.intelligentUiMode === 'plain';
+    const initMode = plainMode ? 'code' : 'preview';
+    const tagInner = uiMeta ? (icon(uiMeta.icon, 'ic-xs') + '<span>' + esc(uiMeta.label) + '</span>') : esc(KIND_BADGE[kind] || '交互视图');
+    const segHtml = plainMode
+      ? '<button type="button" class="miv-plain-expand" data-action="miv-mode" data-mode="preview">' + icon('eye', 'ic-xs') + '<span>以交互界面展开</span></button>'
+      : '<div class="miv-mode-seg">' +
+          '<button type="button" class="is-on" data-action="miv-mode" data-mode="preview">' + (kind === 'ui' ? '界面' : '预览') + '</button>' +
+          '<button type="button" data-action="miv-mode" data-mode="code">源码</button>' +
+        '</div>';
+
+    return '<div class="miv-card" data-miv-kind="' + kind + '" data-miv-key="' + esc(srcKey) + '" data-miv-mode="' + initMode + '" data-miv-init="' + initMode + '">' +
       '<div class="miv-head">' +
-        '<span class="miv-kind-tag">' + esc(KIND_BADGE[kind] || '交互视图') + '</span>' +
+        '<span class="miv-kind-tag">' + tagInner + '</span>' +
         '<div class="miv-toolbar" role="toolbar" aria-label="视图操作">' +
-          '<div class="miv-mode-seg">' +
-            '<button type="button" class="is-on" data-action="miv-mode" data-mode="preview">预览</button>' +
-            '<button type="button" data-action="miv-mode" data-mode="code">源码</button>' +
-          '</div>' +
+          segHtml +
           '<button type="button" class="icon-btn icon-btn-xs" data-action="miv-expand" aria-label="放大查看" data-tip="放大查看">' + icon('expand', 'ic-sm') + '</button>' +
           '<button type="button" class="icon-btn icon-btn-xs" data-action="miv-copy" aria-label="复制源码" data-tip="复制源码">' + icon('copy', 'ic-sm') + '</button>' +
         '</div>' +
       '</div>' +
-      '<div class="miv-stage" data-miv-kind="' + kind + '"></div>' +
-      buildSourceHtml(b.text, kind) +
+      '<div class="miv-stage" data-miv-kind="' + kind + '"' + (plainMode ? ' hidden' : '') + '></div>' +
+      buildSourceHtml(b.text, kind, plainMode) +
     '</div>';
   }
 
@@ -1141,7 +1185,9 @@
     if (!src) return;
     card.dataset.mivHydrated = '1';
 
-    if (kind === 'chart') {
+    if (kind === 'ui') {
+      if (MH.intelligentUi && typeof MH.intelligentUi.mount === 'function' && MH.intelligentUi.mount(stage, src)) return;
+    } else if (kind === 'chart') {
       const spec = parseChartSpec(src);
       if (spec) { mountInteractiveChart(stage, spec); return; }
     } else if (kind === 'widget') {
@@ -1207,6 +1253,15 @@
       const srcEl = card.querySelector('.miv-src');
       if (stage) stage.hidden = mode === 'code';
       if (srcEl) srcEl.hidden = mode !== 'code';
+      // If expanded from plain-mode single button, upgrade into standard 界面|源码 segmented toggle
+      if (btn.classList && btn.classList.contains('miv-plain-expand') && mode === 'preview') {
+        const seg = document.createElement('div');
+        seg.className = 'miv-mode-seg';
+        seg.innerHTML = '<button type="button" class="is-on" data-action="miv-mode" data-mode="preview">界面</button>' +
+          '<button type="button" data-action="miv-mode" data-mode="code">源码</button>';
+        btn.replaceWith(seg);
+        return;
+      }
       card.querySelectorAll('[data-action="miv-mode"]').forEach((b) => {
         b.classList.toggle('is-on', b.dataset.mode === mode);
       });
@@ -1239,7 +1294,9 @@
           '<button type="button" class="btn btn-primary" type="button" data-close>关闭</button>',
         onMount(dlg) {
           const host = dlg.querySelector('.miv-modal-stage');
-          if (kind === 'chart') {
+          if (kind === 'ui') {
+            if (MH.intelligentUi && typeof MH.intelligentUi.mount === 'function') MH.intelligentUi.mount(host, src);
+          } else if (kind === 'chart') {
             const spec = parseChartSpec(src);
             if (spec) mountInteractiveChart(host, spec);
           } else if (kind === 'widget') {

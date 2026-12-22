@@ -83,7 +83,7 @@ test('macOS keeps one dynamic extensions menu without Windows controls or duplic
   assert.equal(f.classes.has('is-desktop'), false);
   assert.equal(f.bars.length, 1);
   assert.deepEqual(f.menuNames(), ['extensions']);
-  assert.deepEqual(Array.from(f.open('extensions'), item => item.id), ['ext-manage']);
+  assert.deepEqual(Array.from(f.open('extensions'), item => item.id), ['ext-market', 'ext-manage']);
   f.bars.length = 0;
   f.route();
   assert.equal(f.bars.length, 1);

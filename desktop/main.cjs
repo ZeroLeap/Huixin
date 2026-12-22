@@ -14,6 +14,7 @@ const {
   nativeImage,
   clipboard,
   screen,
+  powerMonitor,
 } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -438,6 +439,41 @@ function probeHealth(timeoutMs = 1200) {
   });
 }
 
+function requestBackendFlush(timeoutMs = 1200) {
+  if (!appUrl) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (ok) => { if (!settled) { settled = true; resolve(ok); } };
+    try {
+      const target = new URL('/api/app/flush', appUrl);
+      const payload = JSON.stringify({});
+      const req = http.request({
+        hostname: target.hostname,
+        port: target.port || 80,
+        path: target.pathname,
+        method: 'POST',
+        timeout: timeoutMs,
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': String(payload.length),
+          'Origin': origin,
+          'Sec-Fetch-Site': 'same-origin',
+          ...(hostAuthToken ? { 'X-Huixin-Token': hostAuthToken } : {}),
+        },
+      }, (res) => {
+        res.resume();
+        res.once('end', () => done(res.statusCode >= 200 && res.statusCode < 300));
+        res.once('error', () => done(false));
+      });
+      req.once('timeout', () => { req.destroy(); done(false); });
+      req.once('error', () => done(false));
+      req.end(payload);
+    } catch {
+      done(false);
+    }
+  });
+}
+
 function requestBackendShutdown(force, timeoutMs = 800) {
   if (!appUrl) return Promise.resolve(false);
   return new Promise((resolve) => {
@@ -661,7 +697,11 @@ async function performQuit(options = {}) {
   if (browserHost) await detachBrowser();
   const stopBackend = options.stopBackend || 'none';
   if (!shotPath && (stopBackend === 'if-idle' || stopBackend === 'force')) {
-    await requestBackendShutdown(stopBackend === 'force', 800);
+    // /api/app/shutdown flushes pending chat state even when returning 409 (tasks busy),
+    // and cleanly closes + saves when idle, in a single round-trip.
+    await requestBackendShutdown(stopBackend === 'force', options.shutdownTimeoutMs || 800);
+  } else if (!shotPath && appUrl) {
+    await requestBackendFlush(options.flushTimeoutMs || 1200);
   }
   app.quit();
 }
@@ -962,9 +1002,12 @@ function create() {
   win.webContents.on('before-input-event', isMac ? handleMacInput : (event, input) => {
     if (input.type !== 'keyDown' || input.isAutoRepeat || input.alt || input.meta) return;
     const key = String(input.key || '').toLowerCase();
-    if (!(key === 'r' && input.control) && key !== 'f5') return;
+    const code = String(input.code || '').toLowerCase();
+    const isR = (key === 'r' || code === 'keyr') && input.control;
+    const isF5 = key === 'f5' || code === 'f5';
+    if (!isR && !isF5) return;
     event.preventDefault();
-    if (input.shift || key === 'f5' && input.control) reloadAppHard();
+    if (input.shift || (isF5 && input.control)) reloadAppHard();
     else if (showingRecovery) clearCacheAndLoadApp();
     else win.webContents.reload();
   });
@@ -1121,6 +1164,13 @@ function create() {
   });
   win.on('resize', scheduleBoundsSave);
   win.on('move', scheduleBoundsSave);
+  // Windows OS shutdown / logoff emits session-end on BrowserWindow (WM_ENDSESSION).
+  // Flush pending backend chat state immediately before Windows terminates processes.
+  if (typeof win.on === 'function') {
+    win.on('session-end', () => {
+      if (!isQuitting && !shotPath) performQuit({ stopBackend: 'if-idle', flushTimeoutMs: 1500, shutdownTimeoutMs: 1000 });
+    });
+  }
   win.on('close', (e) => {
     captureWindowBounds();
     if (isQuitting || shotPath) return;
@@ -1534,13 +1584,24 @@ if (ownsWindow && !appUrl) {
 } else if (ownsWindow) app.whenReady().then(create);
 app.on('second-instance', () => showMainWindow());
 if (isMac && ownsWindow && !shotPath) app.on('activate', showMainWindow);
+if (powerMonitor && typeof powerMonitor.on === 'function' && ownsWindow && !shotPath) {
+  powerMonitor.on('shutdown', (event) => {
+    if (!isQuitting && appUrl) {
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      performQuit({ stopBackend: 'if-idle', flushTimeoutMs: 1500, shutdownTimeoutMs: 1000 });
+    }
+  });
+}
 app.on('before-quit', (event) => {
-  // The Dock's Quit action bypasses our menu. Use the same idle-only request
-  // as Command+Q before allowing Electron to tear down the browser bridge.
-  if (isMac && app.isPackaged && ownsWindow && !shotPath && !isQuitting && appUrl && event?.preventDefault) {
+  // Ensure OS shutdown, Dock Quit, and menu Quit all flush pending backend state
+  // (and stop an idle packaged backend) before Electron tears down.
+  if (app.isPackaged && ownsWindow && !shotPath && !isQuitting && appUrl && event?.preventDefault) {
     event.preventDefault();
     performQuit({ stopBackend: 'if-idle' });
     return;
+  }
+  if (!isQuitting && !shotPath && appUrl) {
+    requestBackendFlush(1000);
   }
   isQuitting = true;
   detachBrowser();

@@ -39,11 +39,46 @@ function appDataDirectory(platform = process.platform, home = os.homedir(), env 
   if (platform === 'darwin') return path.posix.join(home, 'Library/Application Support');
   return env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
 }
-function resolveDataRoot(argv, appRoot, localAppData = appDataDirectory()) {
+function readConfiguredDataRoot(localAppData) {
+  if (typeof localAppData !== 'string' || !path.isAbsolute(localAppData)) return null;
+  const huixinDir = path.join(localAppData, 'Huixin');
+  const configPath = path.join(huixinDir, 'storage-config.json');
+  try {
+    const dirInfo = fs.lstatSync(huixinDir, { throwIfNoEntry: false });
+    if (!dirInfo || dirInfo.isSymbolicLink() || !dirInfo.isDirectory()) return null;
+    const fileInfo = fs.lstatSync(configPath, { throwIfNoEntry: false });
+    if (!fileInfo || fileInfo.isSymbolicLink() || !fileInfo.isFile() || fileInfo.size > 65536) return null;
+    const parsed = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    if (parsed.version !== 1 || typeof parsed.dataRoot !== 'string') return null;
+    const candidate = parsed.dataRoot.trim();
+    if (!candidate || /[\x00-\x1f]/.test(candidate) || !path.isAbsolute(candidate)) return null;
+    const resolved = path.resolve(candidate);
+    const parsedRoot = path.parse(resolved).root.replace(/[\\/]+$/, '').toLowerCase();
+    if (resolved.replace(/[\\/]+$/, '').toLowerCase() === parsedRoot) return null;
+    return resolved;
+  } catch (_) {
+    return null;
+  }
+}
+function resolveDataRoot(argv, appRoot, localAppData = appDataDirectory(), env = process.env) {
   const supplied = argument(argv, 'data-root');
   // Only Windows shipped an MH profile. Do not adopt an unrelated Mac app's data.
   const allowLegacy = !isMacBundleContents(path.resolve(appRoot, '../..'));
-  return externalDataRoot(appRoot, supplied ?? defaultDataRoot(localAppData, allowLegacy));
+  if (supplied !== undefined) return externalDataRoot(appRoot, supplied);
+  const envRoot = typeof env?.HUIXIN_DATA_ROOT === 'string' && env.HUIXIN_DATA_ROOT.trim()
+    ? env.HUIXIN_DATA_ROOT.trim()
+    : null;
+  if (envRoot) return externalDataRoot(appRoot, envRoot);
+  const configured = readConfiguredDataRoot(localAppData);
+  if (configured) {
+    try {
+      return externalDataRoot(appRoot, configured);
+    } catch (_) {
+      // Corrupt or unsafe storage-config.json falls back cleanly to the default location.
+    }
+  }
+  return externalDataRoot(appRoot, defaultDataRoot(localAppData, allowLegacy));
 }
 function parseSemverTag(name) {
   const match = String(name || '').match(/^v?(\d+)\.(\d+)\.(\d+)$/);
@@ -161,6 +196,24 @@ async function launchHost({ appRoot, dataRoot, timeoutMs = 25000, hostPath, node
     });
   });
 }
+function maybeSyncPendingRelocation(dataRoot, appRoot, localAppData = appDataDirectory()) {
+  try {
+    const candidates = [
+      path.join(appRoot, 'backend/app/lib/storage-manager.js'),
+      path.join(appRoot, 'app/lib/storage-manager.js'),
+    ];
+    const modPath = candidates.find(p => fs.existsSync(p));
+    if (!modPath) return { synced: false, reason: 'module_unavailable' };
+    const { syncPendingRelocation, storageConfigPath } = require(modPath);
+    if (typeof syncPendingRelocation !== 'function') return { synced: false, reason: 'unsupported' };
+    return syncPendingRelocation({
+      configPath: storageConfigPath(localAppData),
+      targetDataRoot: dataRoot,
+    });
+  } catch (_) {
+    return { synced: false, reason: 'sync_error' };
+  }
+}
 async function run() {
   const { app, dialog } = require('electron');
   try {
@@ -169,6 +222,9 @@ async function run() {
     // Validate before creating data directories or starting another process.
     const explicitUrl = connect === undefined ? null : localUrl(connect);
     const dataRoot = resolveDataRoot(process.argv, appRoot);
+    if (!explicitUrl && !argument(process.argv, 'shot')) {
+      maybeSyncPendingRelocation(dataRoot, appRoot);
+    }
     app.setPath('userData', path.join(dataRoot, argument(process.argv, 'shot') ? 'desktop-shot-profile' : 'desktop-profile'));
     process.argv = process.argv.filter(item => !item.startsWith('--url=') && !item.startsWith('--data-root='));
     process.argv.push(`--data-root=${dataRoot}`);
@@ -190,5 +246,5 @@ async function run() {
     app.quit();
   }
 }
-module.exports = { argument, localUrl, appDataDirectory, resolveDataRoot, hostRuntime, buildDarwinLaunchPath, discoverLatestNvmBin, launchHost };
+module.exports = { argument, localUrl, appDataDirectory, readConfiguredDataRoot, resolveDataRoot, maybeSyncPendingRelocation, hostRuntime, buildDarwinLaunchPath, discoverLatestNvmBin, launchHost };
 if (require.main === module) run();

@@ -112,8 +112,8 @@ function applyAdapterEvent(buf, event) {
   if (codexStringDelta(last) && codexStringDelta(event) && last.method === event.method) {
     const a = last.params, b = event.params;
     if (a.threadId === b.threadId && a.turnId === b.turnId && a.itemId === b.itemId && a.summaryIndex === b.summaryIndex) {
-      const nextDelta = last.method === "item/commandExecution/outputDelta" && a.delta.length >= 65536
-        ? a.delta : a.delta + b.delta;
+      const nextDelta = last.method === "item/commandExecution/outputDelta"
+        ? clipCommandOutput(a.delta + b.delta, 65536) : a.delta + b.delta;
       buf[buf.length - 1] = { ...last, params: { ...a, delta: nextDelta } };
       return buf;
     }
@@ -1100,6 +1100,14 @@ function clip(s, n) {
   return t.length > n ? t.slice(0, n) : t;
 }
 
+// Use the same split at both limits so repeated deltas keep one marker and
+// the newest terminal output survives the event buffer and the desktop view.
+function clipCommandOutput(text, max = 8000) {
+  if (text.length <= max) return text;
+  const head = 2400, marker = "\n…[中间输出已折叠]…\n";
+  return text.slice(0, head) + marker + text.slice(-(max - head - marker.length));
+}
+
 function mcpDiagnostics(item, raw, params) {
   const safeText = (value, max = 4000) => typeof value === "string" ? clip(redactString(value), max) : "";
   for (const key of ["server", "tool"]) {
@@ -1429,7 +1437,7 @@ function executionFromEvents(engine, events, scope, protocol) {
     if ((protocol === "codex" || engine === "codex") && projectPrivateCodexCall(method, params, items, byId, false, scope)) continue;
     if (method === "item/commandExecution/outputDelta") {
       const item = ensureItem(items, byId, params.itemId || "_cmd", "commandExecution");
-      item.output = clip((item.output || "") + (params.delta || ""), 8000);
+      item.output = clipCommandOutput((item.output || "") + (params.delta || ""));
     }
     if (method === "item/mcpToolCall/progress") {
       const item = ensureItem(items, byId, params.itemId || "_mcp", "mcp");
@@ -1479,7 +1487,7 @@ function executionFromEvents(engine, events, scope, protocol) {
         mergeReads(item, raw.commandActions);
         if (method === "item/completed" && Object.prototype.hasOwnProperty.call(raw, "aggregatedOutput")) {
           item.hasOutputFinal = true;
-          item.outputFinal = clip(String(raw.aggregatedOutput == null ? "" : raw.aggregatedOutput), 8000);
+          item.outputFinal = clipCommandOutput(String(raw.aggregatedOutput == null ? "" : raw.aggregatedOutput));
         }
         if (raw.exitCode != null) item.exitCode = raw.exitCode;
         if (raw.durationMs != null) item.durationMs = raw.durationMs;

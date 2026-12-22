@@ -542,6 +542,8 @@
     options = options || {};
     const generation = ++bootGeneration;
     resetTaskReads();
+    libraryCheckLastAt = 0;
+    libraryLastNoticeStamp = '';
     lastWorkflowsVersion = null; lastWorkflowsLocalRev = -1;
     M.ready = false; M.stateError = null;
     M.healthStatus = 'loading'; M.healthError = null;
@@ -2441,6 +2443,73 @@
       if (gen === pollGen) schedulePoll();
     });
   };
+  /* ---------- 外部新装 Skill / MCP 自动增量感知（切回窗口防抖节流 + SSE library:changed） ---------- */
+  const LIBRARY_CHECK_MIN_INTERVAL_MS = 15000;
+  const LIBRARY_CHECK_DEBOUNCE_MS = 220;
+  let libraryCheckLastAt = 0;
+  let libraryCheckInFlight = null;
+  let libraryCheckTimer = null;
+  let libraryLastNoticeAt = 0;
+  let libraryLastNoticeStamp = '';
+
+  function notifyLibraryChanged(payload) {
+    const data = payload && typeof payload === 'object' ? payload : {};
+    const stamp = String(data.scannedAt || data.fingerprint || '');
+    const now = Date.now();
+    if (stamp && stamp === libraryLastNoticeStamp && now - libraryLastNoticeAt < 4000) return;
+    if (!stamp && now - libraryLastNoticeAt < 1200) return;
+    libraryLastNoticeStamp = stamp;
+    libraryLastNoticeAt = now;
+    const detail = Object.assign({ external: true }, data);
+    emit('integrations:changed', detail);
+    emit('library:changed', detail);
+  }
+  M.notifyLibraryChanged = notifyLibraryChanged;
+
+  M.checkLibraryChanges = async function (opts) {
+    if (!M.ready || !M.online || MH.embed) return null;
+    opts = opts || {};
+    const force = opts.force === true;
+    const now = Date.now();
+    if (!force && !opts.bypassThrottle && libraryCheckLastAt && now - libraryCheckLastAt < LIBRARY_CHECK_MIN_INTERVAL_MS) {
+      return null;
+    }
+    if (libraryCheckInFlight) return libraryCheckInFlight;
+    libraryCheckLastAt = now;
+    const body = force ? { force: true } : {};
+    const req = (api.integrations && typeof api.integrations.checkLibraryChanges === 'function')
+      ? api.integrations.checkLibraryChanges(body)
+      : api.post('/api/library/check-changes', body);
+    libraryCheckInFlight = Promise.resolve(req)
+      .then((res) => {
+        if (res && res.changed === true) {
+          notifyLibraryChanged({
+            source: 'check-changes',
+            synced: res.synced === true,
+            scannedAt: res.scannedAt || null,
+            summary: res.summary || null
+          });
+        }
+        return res || null;
+      })
+      .catch(() => null)
+      .finally(() => {
+        libraryCheckInFlight = null;
+      });
+    return libraryCheckInFlight;
+  };
+
+  function scheduleLibraryChangeCheck() {
+    if (!M.ready || !M.online || MH.embed) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (libraryCheckLastAt && Date.now() - libraryCheckLastAt < LIBRARY_CHECK_MIN_INTERVAL_MS) return;
+    clearTimeout(libraryCheckTimer);
+    libraryCheckTimer = setTimeout(() => {
+      libraryCheckTimer = null;
+      M.checkLibraryChanges().catch(() => {});
+    }, LIBRARY_CHECK_DEBOUNCE_MS);
+  }
+
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       // Keep tracking known work. An in-flight poll can still discover a running team.
@@ -2452,8 +2521,14 @@
       if (M.appUpdate && M.appUpdate.supported && !M.appUpdate.restarting) {
         api.get('/api/app/update-status').then((u) => applyAppUpdate(u)).catch(() => {});
       }
+      scheduleLibraryChangeCheck();
     }
   });
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('focus', () => {
+      scheduleLibraryChangeCheck();
+    });
+  }
 
   /* ---------- 当前会话的实时订阅 ---------- */
   let watched = null;
@@ -2826,6 +2901,9 @@
           M.memoryPendingCount = Math.max(0, Math.floor(data.pendingCount));
         }
         emit('memory', data || { pendingCount: M.memoryPendingCount });
+      },
+      'library:changed'(data) {
+        notifyLibraryChanged(Object.assign({ source: 'sse' }, data && typeof data === 'object' ? data : {}));
       },
       // 撤销某一轮：会话本身另有 session 推送；这里补读任务（revertedAt）并通知审阅区重读产物
       revert(data) { M.refreshTasks().catch(() => {}); emit('revert', Object.assign({ sessionId: id }, data || {})); },
@@ -6383,6 +6461,9 @@
     if (appUpdateClose || typeof api.stream !== 'function' || typeof EventSource === 'undefined') return;
     appUpdateClose = api.stream('/api/app/update-events', {
       update(data) { applyAppUpdate(data); },
+      'library:changed'(data) {
+        notifyLibraryChanged(Object.assign({ source: 'sse' }, data && typeof data === 'object' ? data : {}));
+      },
     });
   }
   M.checkAppUpdate = async function () {

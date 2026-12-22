@@ -216,7 +216,7 @@ function createReleaseChecker(options = {}) {
   const apiUrl = options.apiUrl || `https://api.github.com/repos/${owner}/${repo}/releases/latest`;
   const currentVersionRaw = typeof options.currentVersion === "string" && options.currentVersion.trim()
     ? options.currentVersion.trim()
-    : "0.5.2";
+    : "0.6.0";
   const currentParsed = parseSemver(currentVersionRaw);
   const currentVersion = currentParsed ? currentParsed.version : currentVersionRaw.replace(/^v/i, "");
   const platform = options.platform || process.platform;

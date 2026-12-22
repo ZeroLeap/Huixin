@@ -173,14 +173,18 @@ function createAgentMemory({ dataDir, assertWritable = () => {}, listSessions = 
     return result;
   }
 
-  function notifyChange(next) {
-    if (typeof onChange !== "function") return;
+  function counts(next) {
     let pendingCount = 0, approvedCount = 0;
     for (const row of Object.values(next.facts)) {
       if (row.pending) pendingCount++;
       if (row.approved) approvedCount++;
     }
-    try { onChange({ pendingCount, approvedCount, revision: next.revision }); } catch (_) {}
+    return { pendingCount, approvedCount };
+  }
+
+  function notifyChange(next) {
+    if (typeof onChange !== "function") return;
+    try { onChange({ ...counts(next), revision: next.revision }); } catch (_) {}
   }
 
   async function readIndex() {
@@ -534,7 +538,7 @@ function createAgentMemory({ dataDir, assertWritable = () => {}, listSessions = 
     }
   }
 
-  return { observeTurn, dispatch, recall, proposeFromAgent, pendingCount, flush: () => queue };
+  return { observeTurn, dispatch, recall, proposeFromAgent, pendingCount, summary: async () => counts(await load()), flush: () => queue };
 }
 
 module.exports = { createAgentMemory };

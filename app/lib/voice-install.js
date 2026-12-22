@@ -28,12 +28,19 @@ const markerValue = "v2.0.4\n";
 const release = {
   runtime: { bytes: 32427158, sha256: "156c0bc9d11c2e487988af145b1884e52b407930e4fbe5f0ff16fb65c7a639a8" },
   archive: { bytes: 1047319737, sha256: "5462a1fce42693deae572af1e8c4687124b12aa85fe61ff4d3168bb5280e205f" },
+  runtimeFiles: {
+    [serverExe]: "41e02b8aa2fa271c8442dc38a31b0ecd436c290c842069ef35b00b43e94d58ff",
+    "onnxruntime.dll": "7f66f939a881baf4f46a2216496798edf4a1429878b646d12674aa62f27d8a25",
+    "onnxruntime_providers_shared.dll": "551d0e1fe4c227d8542314ba718d52f4379e0c7bfe729a37c59833a884e27b4d",
+    "sherpa-onnx-c-api.dll": "7040c4df0b2ef8aceed05e63e5ed97fc23377122b84a6b86798695f879dac57e",
+  },
   files: {
     "encoder.int8.onnx": { bytes: 165462184, sha256: "81a70226a8934e6ed92aa1d4fc486b428b5398e2f2619ed4897b7294cab90e9a" },
     "decoder.int8.onnx": { bytes: 71664561, sha256: "f3cca9f77bb9d93c8fcbfb63ae617b6b1ee96818df3aa3b151c40658fe38594f" },
     "tokens.txt": { bytes: 75756, sha256: "59aba8873a2ed1e122c25fee421e25f283b63290efbde85c1f01a853d83cb6e6" }
   }
 };
+Object.freeze(release.runtimeFiles);
 for (const item of Object.values(release.files)) Object.freeze(item);
 Object.freeze(release.files);
 const totalModelBytes = files => Object.values(files).reduce((n, item) => n + item.bytes, 0);
@@ -123,6 +130,49 @@ function safeDirectory(dir) {
   return !!info;
 }
 
+function inspectManagedLayout({ installDir, binDir, modelDir }, manifest) {
+  const stamp = path.join(installDir, marker);
+  const info = fs.lstatSync(stamp, { throwIfNoEntry: false });
+  if (!info?.isFile() || info.size !== markerValue.length || fs.readFileSync(stamp, "utf8") !== markerValue) {
+    return { managed: false };
+  }
+  const binaryNames = binaries.map(name => path.basename(name));
+  const modelNames = Object.keys(manifest.files);
+  if (fs.readdirSync(installDir).some(name => ![marker, "bin", "model"].includes(name))) {
+    return { managed: false };
+  }
+  for (const [dir, names] of [[binDir, binaryNames], [modelDir, modelNames]]) {
+    if (!safeDirectory(dir)) continue;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isFile() || !names.includes(entry.name)) return { managed: false };
+    }
+  }
+  const runtimePresent = binaryNames.every(name => {
+    const st = fs.lstatSync(path.join(binDir, name), { throwIfNoEntry: false });
+    return Boolean(st?.isFile() && st.size > 0);
+  });
+  const missingModels = [];
+  const presentModels = [];
+  for (const [name, item] of Object.entries(manifest.files)) {
+    const st = fs.lstatSync(path.join(modelDir, name), { throwIfNoEntry: false });
+    if (st?.isFile() && st.size === item.bytes) presentModels.push(name);
+    else missingModels.push(name);
+  }
+  return {
+    managed: true,
+    complete: runtimePresent && missingModels.length === 0,
+    runtimePresent,
+    presentModels,
+    missingModels,
+  };
+}
+
+async function hashFileHex(file, signal) {
+  const hash = createHash("sha256");
+  for await (const chunk of fs.createReadStream(file, { signal })) hash.update(chunk);
+  return hash.digest("hex");
+}
+
 async function removeManagedFiles({ installDir, binDir, modelDir }) {
   const stamp = path.join(installDir, marker);
   const info = fs.lstatSync(stamp, { throwIfNoEntry: false });
@@ -164,33 +214,95 @@ function createVoiceInstaller({ dataDir, fetchImpl = globalThis.fetch, manifest 
   let removing = false;
   let closed = false;
 
-  async function prepare(stage, mirror, signal) {
+  async function tryReuseRuntime(bin, signal) {
+    const binaryNames = binaries.map(name => path.basename(name));
+    const expectedHashes = manifest.runtimeFiles || null;
+    for (const name of binaryNames) {
+      signal.throwIfAborted();
+      const src = path.join(binDir, name);
+      const st = await fsp.lstat(src).catch(() => null);
+      if (!st?.isFile() || !st.size) return false;
+      if (expectedHashes && expectedHashes[name]) {
+        const digest = await hashFileHex(src, signal);
+        if (digest !== expectedHashes[name]) return false;
+      }
+      await fsp.copyFile(src, path.join(bin, name));
+    }
+    return true;
+  }
+
+  async function tryReuseModelFile(models, name, item, signal) {
+    signal.throwIfAborted();
+    const src = path.join(modelDir, name);
+    const st = await fsp.lstat(src).catch(() => null);
+    if (!st?.isFile() || st.size !== item.bytes) return false;
+    const digest = await hashFileHex(src, signal);
+    if (digest !== item.sha256) return false;
+    await fsp.copyFile(src, path.join(models, name));
+    return true;
+  }
+
+  async function prepare(stage, mirror, signal, repairPlan) {
     const bin = path.join(stage, "bin");
     const models = path.join(stage, "model");
     await fsp.mkdir(bin);
     await fsp.mkdir(models);
     const fetchFile = (url, file, item) => download(url, file, item, job, fetchImpl, signal);
-    await fetchFile(releases + "/v2.0.4/" + runtime + ".tar.bz2", path.join(stage, "runtime.tar.bz2"), manifest.runtime);
-    Object.assign(job, { state: "extracting", stageLabel: "解压 sherpa-onnx v2.0.4" });
-    await extract(stage, "runtime.tar.bz2", "bin", 2, binaries.map(name => runtime + "/" + name), signal);
-    job.state = "downloading";
-    if (mirror === "github") {
-      job.stageLabel = "下载 GitHub 完整模型包（约 1 GB）";
-      await fetchFile(releases + "/asr-models/" + model + ".tar.bz2", path.join(stage, "model.tar.bz2"), manifest.archive);
-      Object.assign(job, { state: "extracting", stageLabel: "解压 Paraformer int8" });
-      await extract(stage, "model.tar.bz2", "model", 1, Object.keys(manifest.files).map(name => model + "/" + name), signal);
-    } else {
-      const sources = mirror === "auto" ? ["hf-mirror", "huggingface"] : [mirror];
+
+    let reusedRuntime = false;
+    if (repairPlan?.runtimePresent) {
+      Object.assign(job, { state: "verifying", stageLabel: "校验已有推理引擎文件" });
+      reusedRuntime = await tryReuseRuntime(bin, signal);
+      if (!reusedRuntime) {
+        // An existing binary failed verification; clean bin stage and download fresh runtime.
+        for (const entry of await fsp.readdir(bin)) await fsp.unlink(path.join(bin, entry));
+        job.totalBytes += manifest.runtime.bytes;
+      }
+    }
+    if (!reusedRuntime) {
+      Object.assign(job, { state: "downloading", stageLabel: "下载 sherpa-onnx v2.0.4" });
+      await fetchFile(releases + "/v2.0.4/" + runtime + ".tar.bz2", path.join(stage, "runtime.tar.bz2"), manifest.runtime);
+      Object.assign(job, { state: "extracting", stageLabel: "解压 sherpa-onnx v2.0.4" });
+      await extract(stage, "runtime.tar.bz2", "bin", 2, binaries.map(name => runtime + "/" + name), signal);
+    }
+
+    const needDownloadModels = [];
+    if (repairPlan?.presentModels?.length) {
+      Object.assign(job, { state: "verifying", stageLabel: "校验已有语音模型文件" });
       for (const [name, item] of Object.entries(manifest.files)) {
-        for (const source of sources) {
-          signal.throwIfAborted();
-          job.stageLabel = "下载 " + name + "（" + source + "）";
-          const host = source === "hf-mirror" ? "hf-mirror.com" : "huggingface.co";
-          try {
-            await fetchFile("https://" + host + "/csukuangfj/" + model + "/resolve/main/" + name, path.join(models, name), item);
-            break;
-          } catch (err) {
-            if (err.code !== "voice_download_failed" || source === sources.at(-1)) throw err;
+        if (repairPlan.presentModels.includes(name) && await tryReuseModelFile(models, name, item, signal)) {
+          continue;
+        }
+        if (repairPlan.presentModels.includes(name)) {
+          // Was expected reusable but failed SHA-256; account for its download bytes.
+          job.totalBytes += item.bytes;
+        }
+        needDownloadModels.push([name, item]);
+      }
+    } else {
+      for (const entry of Object.entries(manifest.files)) needDownloadModels.push(entry);
+    }
+
+    if (needDownloadModels.length > 0) {
+      job.state = "downloading";
+      if (mirror === "github") {
+        job.stageLabel = "下载 GitHub 完整模型包（约 1 GB）";
+        await fetchFile(releases + "/asr-models/" + model + ".tar.bz2", path.join(stage, "model.tar.bz2"), manifest.archive);
+        Object.assign(job, { state: "extracting", stageLabel: "解压 Paraformer int8" });
+        await extract(stage, "model.tar.bz2", "model", 1, needDownloadModels.map(([name]) => model + "/" + name), signal);
+      } else {
+        const sources = mirror === "auto" ? ["hf-mirror", "huggingface"] : [mirror];
+        for (const [name, item] of needDownloadModels) {
+          for (const source of sources) {
+            signal.throwIfAborted();
+            job.stageLabel = "下载 " + name + "（" + source + "）";
+            const host = source === "hf-mirror" ? "hf-mirror.com" : "huggingface.co";
+            try {
+              await fetchFile("https://" + host + "/csukuangfj/" + model + "/resolve/main/" + name, path.join(models, name), item);
+              break;
+            } catch (err) {
+              if (err.code !== "voice_download_failed" || source === sources.at(-1)) throw err;
+            }
           }
         }
       }
@@ -204,25 +316,30 @@ function createVoiceInstaller({ dataDir, fetchImpl = globalThis.fetch, manifest 
       const file = path.join(models, name);
       const st = await fsp.lstat(file);
       if (!st.isFile() || st.size !== item.bytes) throw integrityError();
-      if (mirror === "github") {
-        const hash = createHash("sha256");
-        for await (const chunk of fs.createReadStream(file, { signal })) hash.update(chunk);
-        if (hash.digest("hex") !== item.sha256) throw integrityError();
+      if (mirror === "github" && needDownloadModels.some(([n]) => n === name)) {
+        if (await hashFileHex(file, signal) !== item.sha256) throw integrityError();
       }
     }
     await fsp.writeFile(path.join(stage, marker), markerValue, { flag: "wx" });
   }
 
-  async function run(mirror, signal) {
+  async function run(mirror, signal, repairPlan) {
     await fsp.mkdir(parent, { recursive: true });
     safeDirectory(parent);
     const stage = await fsp.mkdtemp(path.join(parent, ".voice-install-"));
     try {
       signal.throwIfAborted();
-      await prepare(stage, mirror, signal);
+      await prepare(stage, mirror, signal, repairPlan);
       signal.throwIfAborted();
       // Avoid a cancellation window between the last check and publication.
-      if (!safeDirectory(parent) || safeDirectory(installDir)) throw storageError();
+      if (!safeDirectory(parent)) throw storageError();
+      if (safeDirectory(installDir)) {
+        if (!repairPlan) throw storageError();
+        // Re-verify the existing directory is still a pure managed install before replacing.
+        const currentLayout = inspectManagedLayout(paths, manifest);
+        if (!currentLayout.managed) throw voiceError(409, "voice_unmanaged", "目录中含有未托管文件或缺少安装标记，已保留");
+        await removeManagedFiles(paths);
+      }
       fs.renameSync(stage, installDir);
       Object.assign(job, { state: "done", stageLabel: "安装完成", percent: 100 });
     } catch (err) {
@@ -237,14 +354,32 @@ function createVoiceInstaller({ dataDir, fetchImpl = globalThis.fetch, manifest 
     if (!platformSupported) throw voiceError(409, "voice_unsupported", "一键安装仅适用于 Windows x64");
     if (closed || removing) throw voiceError(409, "voice_busy", "语音插件正在关闭或卸载");
     if (active) return { ...job };
-    if (safeDirectory(parent) && safeDirectory(installDir)) throw voiceError(409, "voice_installed", "已存在语音插件目录，请先检查或卸载");
+    let repairPlan = null;
+    if (safeDirectory(parent) && safeDirectory(installDir)) {
+      const layout = inspectManagedLayout(paths, manifest);
+      if (!layout.managed || layout.complete) {
+        throw voiceError(409, "voice_installed", "已存在语音插件目录，请先检查或卸载");
+      }
+      repairPlan = layout;
+    }
+    const needRuntimeBytes = repairPlan?.runtimePresent ? 0 : manifest.runtime.bytes;
+    const missingModelNames = repairPlan ? repairPlan.missingModels : Object.keys(manifest.files);
+    const needModelBytes = missingModelNames.length === 0
+      ? 0
+      : (mirror === "github"
+        ? manifest.archive.bytes
+        : missingModelNames.reduce((sum, name) => sum + manifest.files[name].bytes, 0));
+    const initialTotal = Math.max(1, needRuntimeBytes + needModelBytes);
+    const initialLabel = repairPlan
+      ? (!repairPlan.runtimePresent ? "补齐下载 sherpa-onnx v2.0.4 运行库" : "补齐下载 Paraformer 语音模型")
+      : "下载 sherpa-onnx v2.0.4";
     job = {
-      state: "downloading", stageLabel: "下载 sherpa-onnx v2.0.4", downloadedBytes: 0, percent: 0, error: "",
-      totalBytes: manifest.runtime.bytes + (mirror === "github" ? manifest.archive.bytes : totalModelBytes(manifest.files))
+      state: "downloading", stageLabel: initialLabel, downloadedBytes: 0, percent: 0, error: "",
+      totalBytes: initialTotal
     };
     abort = new AbortController();
-    active = run(mirror, abort.signal).catch(err => {
-      const error = ["voice_download_failed", "voice_extract_failed"].includes(err.code) ? err.message : storageError().message;
+    active = run(mirror, abort.signal, repairPlan).catch(err => {
+      const error = ["voice_download_failed", "voice_extract_failed", "voice_unmanaged"].includes(err.code) ? err.message : storageError().message;
       Object.assign(job, { state: "error", stageLabel: "安装失败", error });
     }).finally(() => { active = null; abort = null; });
     return { ...job };

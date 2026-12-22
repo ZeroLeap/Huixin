@@ -2,6 +2,7 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show HandshakeException, TlsException;
 
 import 'package:http/http.dart' as http;
 
@@ -73,10 +74,18 @@ class HttpTransport {
       text = await streamed.stream.bytesToString().timeout(timeout ?? this.timeout);
     } on TimeoutException {
       throw const RemoteException('timeout', network: true);
+    } on HandshakeException {
+      throw const RemoteException('tls_handshake', network: true, tlsError: true);
+    } on TlsException {
+      throw const RemoteException('tls_handshake', network: true, tlsError: true);
     } on http.ClientException catch (e) {
-      throw RemoteException('network:${e.message}', network: true);
+      final msg = e.message;
+      if (msg.contains('HandshakeException') || msg.contains('CERTIFICATE_VERIFY_FAILED') || msg.contains('TlsException')) {
+        throw const RemoteException('tls_handshake', network: true, tlsError: true);
+      }
+      throw RemoteException('network:$msg', network: true);
     } on Exception catch (e) {
-      // SocketException、HandshakeException 等都在这里；不区分，统一视为“没有拿到响应”。
+      // SocketException 等都在这里；不区分，统一视为“没有拿到响应”。
       throw RemoteException('network:${e.runtimeType}', network: true);
     }
     Object? decoded;

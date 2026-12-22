@@ -64,8 +64,7 @@
     let p = {};
     try { p = JSON.parse(localStorage.getItem(PKEY) || '{}') || {}; } catch (e) { p = {}; }
     const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
-    const num = (x, lo, hi) => (typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi ? x : 0);
-    return { choice: obj(p.choice), pick: obj(p.pick), docs: obj(p.docs), fileTargets: obj(p.fileTargets), device: DEVICES[p.device] ? p.device : 'desktop', wCustom: !!p.wCustom, wRatio: num(p.wRatio, 0.2, 0.9), wUsable: num(p.wUsable, 200, 10000), treeAsideOpen: p.treeAsideOpen !== false };
+    return { choice: obj(p.choice), pick: obj(p.pick), docs: obj(p.docs), fileTargets: obj(p.fileTargets), device: DEVICES[p.device] ? p.device : 'desktop', wCustom: !!p.wCustom, treeAsideOpen: p.treeAsideOpen !== false };
   })();
   P.treeAsideOpen = prefs.treeAsideOpen;
   MH.state.panel.choice = prefs.choice;
@@ -120,7 +119,7 @@
   function layout() {
     const a = app();
     if (!a) return;
-    const f = fit(desiredPanelW());
+    const f = fit(MH.state.panelW || DEFAULT_W);
     a.style.setProperty('--panel-w', f.w + 'px');
     a.dataset.panelMode = f.mode;
     const resizer = document.querySelector('#panel-slot > .panel-resizer, .panel-resizer');
@@ -131,29 +130,6 @@
     }
     if (typeof scheduleNativeBrowserLayout === 'function') scheduleNativeBrowserLayout();
     if (typeof syncFrameViewport === 'function') syncFrameViewport();
-  }
-  /** 按当前工作区可用宽度计算审阅区目标宽度：未手动拖过时按黄金比例自适应（避免缩放或中屏下固定 680px 把主对话区挤到 272px）；
-      手动拖过后在窗口缩放/DPI 变化时等比跟随拖拽比例，切回原窗口尺寸则恢复原像素宽 */
-  function desiredPanelW() {
-    const raw = MH.state.panelW || DEFAULT_W;
-    const probe = fit(DEFAULT_W);
-    if (probe.mode !== 'dock') return raw;
-    const usable = probe.max + MIN_STAGE;
-    const isDefault = !prefs.wCustom && (!MH.state.panelW || MH.state.panelW === DEFAULT_W || MH.state.panelW === OLD_DEFAULT_W || MH.state.panelW === 520);
-    if (isDefault) return Math.round(Math.min(DEFAULT_W, Math.max(MIN_W, usable * 0.48)));
-    if (prefs.wCustom && prefs.wRatio > 0 && prefs.wUsable > 0 && Math.abs(usable - prefs.wUsable) > 24) {
-      return Math.round(Math.max(MIN_W, Math.min(usable - MIN_STAGE, usable * prefs.wRatio)));
-    }
-    const a = app();
-    if (prefs.wCustom && !prefs.wRatio && !(a && a.classList.contains('is-resizing'))) {
-      if (usable >= MIN_W + 360 && raw > usable - 340) {
-        return Math.round(Math.max(MIN_W, Math.min(usable - 340, usable * 0.56)));
-      }
-      prefs.wUsable = usable;
-      prefs.wRatio = usable > 0 ? Math.max(0.25, Math.min(0.85, +(Math.min(raw, usable - MIN_STAGE) / usable).toFixed(4))) : 0;
-      savePrefs();
-    }
-    return raw;
   }
 
   /* ================= 开关：按任务记住，没手动选过的按默认规则 ================= */
@@ -1856,7 +1832,7 @@
         P.body.className = 'pn-body is-preview';
         P.body.setAttribute('aria-labelledby', 'pn-tab-preview');
         const v = videoDocs.get(videoDoc);
-        P.body.innerHTML = videoHtml('/api/files/' + v.id + '?video=1', v.name, v.bytes, '');
+        P.body.innerHTML = videoHtml('/api/files/' + v.id + '?video=1', v.name, v.bytes);
         if (P.enter) triggerBodySwap('preview');
       }
       return;
@@ -2444,18 +2420,9 @@
       const up = () => {
         if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = 0; applyDragW(); }
         a.classList.remove('is-resizing');
-        if (moved) {
-          const probe = fit(DEFAULT_W);
-          prefs.wCustom = true;
-          if (probe.mode === 'dock') {
-            const usable = probe.max + MIN_STAGE;
-            prefs.wUsable = usable;
-            prefs.wRatio = usable > 0 ? Math.max(0.25, Math.min(0.85, +(nextW / usable).toFixed(4))) : 0;
-          }
-          savePrefs();
-        }
         layout();
         if (typeof scheduleNativeBrowserLayout === 'function') scheduleNativeBrowserLayout();
+        if (moved && !prefs.wCustom) { prefs.wCustom = true; savePrefs(); }
         MH.save();
       };
       if (MH.startResizeDrag(e, move, up)) {
@@ -2463,21 +2430,12 @@
         if (typeof hideNativeBrowser === 'function') hideNativeBrowser();
       }
     });
-    handle.addEventListener('dblclick', () => { MH.state.panelW = DEFAULT_W; prefs.wCustom = false; prefs.wRatio = 0; prefs.wUsable = 0; savePrefs(); layout(); MH.save(); });
+    handle.addEventListener('dblclick', () => { MH.state.panelW = DEFAULT_W; prefs.wCustom = false; savePrefs(); layout(); MH.save(); });
     handle.addEventListener('keydown', (e) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       e.preventDefault();
-      const curW = fit(desiredPanelW()).w;
-      const nextW = fit(curW + (e.key === 'ArrowLeft' ? 24 : -24)).w;
-      MH.state.panelW = nextW;
-      const probe = fit(DEFAULT_W);
-      prefs.wCustom = true;
-      if (probe.mode === 'dock') {
-        const usable = probe.max + MIN_STAGE;
-        prefs.wUsable = usable;
-        prefs.wRatio = usable > 0 ? Math.max(0.25, Math.min(0.85, +(nextW / usable).toFixed(4))) : 0;
-      }
-      savePrefs();
+      MH.state.panelW = fit(fit(MH.state.panelW || DEFAULT_W).w + (e.key === 'ArrowLeft' ? 24 : -24)).w;
+      if (!prefs.wCustom) { prefs.wCustom = true; savePrefs(); }
       layout(); MH.save();
     });
   }
@@ -2505,7 +2463,7 @@
     if (img && img.tagName === 'VIDEO' && e.type === 'error' && img.matches('.pf-video')) {
       const stage = img.closest('.pv-stage');
       if (stage) {
-        stage.closest('.pv')?.querySelector('.pv-foot [data-action="pn-video-expand"]')?.remove();
+        stage.closest('.pv')?.querySelector('[data-action="pn-video-expand"]')?.remove();
         stage.innerHTML = emptyHtml('file', '无法播放这个视频', '文件可能已更改，或当前播放器不支持这种编码。请重新打开文件或使用本机播放器。');
       }
       return;
@@ -2547,10 +2505,10 @@
   function init() {
     const slot = document.getElementById('panel-slot');
     if (!slot || P.el) return;
-    // 默认宽度改用自适应黄金比例：未手动拖过的人（含旧默认 520/560/680）保持自动比例
+    // 默认宽度从 520 改成 560：没拖过的人（宽度还是旧默认）跟着新默认走
     if (!prefs.wCustom) {
       const w = MH.state.panelW;
-      if (w && w !== 520 && w !== OLD_DEFAULT_W && w !== DEFAULT_W) { prefs.wCustom = true; savePrefs(); }
+      if (w && w !== OLD_DEFAULT_W && w !== DEFAULT_W) { prefs.wCustom = true; savePrefs(); }
       else MH.state.panelW = DEFAULT_W;
     }
     slot.innerHTML = '<aside class="panel" role="complementary" aria-label="审阅区">' +
@@ -2583,9 +2541,9 @@
       e.preventDefault();
       e.stopPropagation();
       const pv = v.closest('.pv');
-      const footBtn = pv && pv.querySelector('.pv-foot [data-action="pn-video-expand"]');
-      const title = (footBtn && footBtn.dataset && footBtn.dataset.videoTitle) || v.getAttribute('aria-label') || '视频预览';
-      const sizeLabel = (footBtn && footBtn.dataset && footBtn.dataset.videoSize) || (pv && pv.querySelector('.pv-note') && pv.querySelector('.pv-note').textContent) || '';
+      const expandBtn = pv && pv.querySelector('[data-action="pn-video-expand"]');
+      const title = (v.dataset && v.dataset.videoTitle) || (expandBtn && expandBtn.dataset && expandBtn.dataset.videoTitle) || v.getAttribute('aria-label') || '视频预览';
+      const sizeLabel = (v.dataset && v.dataset.videoSize) || (expandBtn && expandBtn.dataset && expandBtn.dataset.videoSize) || '';
       openVideoLightbox(v, title, sizeLabel);
     }, true);
     P.body.addEventListener('input', (e) => {
@@ -3679,6 +3637,12 @@
     const finder = window.mhDesktop?.platform === 'darwin' || P.targets?.list?.some(t => t.id === 'explorer' && t.label === 'Finder');
     return '<button class="btn btn-plain btn-sm" type="button" data-action="pn-reveal-file" data-path="' + esc(pf.path) + '">' + MH.icon('folder-open') + (finder ? '在 Finder 中显示' : '在资源管理器中显示') + '</button>';
   }
+  function revealFileIconBtn(pf) {
+    if (pf.nativeSourceId || pf.resolve === 'basename') return '';
+    const finder = window.mhDesktop?.platform === 'darwin' || P.targets?.list?.some(t => t.id === 'explorer' && t.label === 'Finder');
+    const lbl = finder ? '在 Finder 中显示' : '在资源管理器中显示';
+    return '<button class="icon-btn icon-btn-xs" type="button" data-action="pn-reveal-file" data-path="' + esc(pf.path) + '" data-tip="' + lbl + '" aria-label="' + lbl + '">' + MH.icon('folder-open') + '</button>';
+  }
   function pfPreviewKindOf(path, text) {
     const ext = extOf(path);
     if (ext === 'html' || ext === 'htm' || ext === 'xhtml') return 'html';
@@ -4244,7 +4208,7 @@
       modeSeg +
       (ch ? '<button class="pf-act' + (diffOn ? ' is-on' : '') + '" type="button" data-action="pn-pf-diff" data-path="' + esc(shown) + '" aria-pressed="' + diffOn + '" data-tip="' + esc('显示 ' + MH.engineName(ch.t.m.engine) + ' · ' + turnLabel(ch.t) + ' 的改动') + '">' + MH.icon('git-diff') + '<span>显示更改</span></button>' : '') +
       (textual && !diffOn && !inPreview ? wrapBtn() : '') +
-      (r.state === 'ok' && r.d.kind !== 'video' ? openBtnHtml(shown) : '') +
+      (r.state === 'ok' ? (r.d.kind === 'video' ? revealFileIconBtn(pf) : openBtnHtml(shown)) : '') +
       '<button class="icon-btn icon-btn-xs pf-tree-toggle' + (P.treeAsideOpen !== false ? ' is-on' : '') + '" type="button" data-action="pn-tree-aside-toggle" aria-pressed="' + (P.treeAsideOpen !== false) + '" data-tip="' + (P.treeAsideOpen !== false ? '收起文件树' : '展开文件树') + '" aria-label="切换项目文件树">' + MH.icon('panel-right') + '</button>' +
       '<button class="icon-btn icon-btn-xs" type="button" data-action="pn-pf-ctx" data-path="' + esc(shown) + '" aria-haspopup="menu" data-tip="更多操作" aria-label="更多操作">' + MH.icon('more') + '</button></div>' +
       (noteParts.length ? '<div class="pn-note pf-ctx-note">' + esc(noteParts.join(' · ')) + '</div>' : '');
@@ -4266,7 +4230,7 @@
     if (d.kind === 'image') return bar + '<div class="pv"><div class="pv-stage is-image"><div class="art-img"><img class="pn-img" src="' + esc(pfUrl(pf, true)) + '" alt="' + esc(pf.path) + '" data-pn-img-name="' + esc(MH.basename(shown) || shown) + '" data-pn-img-path="' + esc(shown) + '"></div></div></div>';
     if (d.kind === 'video' && d.mime === 'video/mp4' && /^[a-f0-9]{64}$/i.test(d.revision)) {
       const src = pfUrl(pf, true) + '&videoRevision=' + enc(d.revision);
-      return bar + videoHtml(src, shown, d.size, revealFileBtn(pf));
+      return bar + videoHtml(src, shown, d.size);
     }
     if (d.kind === 'binary' || d.kind === 'video') return bar + emptyHtml('file', '这种文件不能在这里预览', bytes(d.size), revealFileBtn(pf));
     const ext = extOf(shown);
@@ -4331,16 +4295,13 @@
     const lineNote = pf.line && pf.line > Math.min(CODE_LIMIT, lineCount(text)) ? '<div class="pn-note">定位行超出当前可显示范围：只显示前 ' + Math.min(CODE_LIMIT, lineCount(text)) + ' 行。</div>' : '';
     return bar + lineNote + '<div class="pv"><div class="pv-stage is-code">' + codeHtml(text, pf.path) + '</div><div class="pv-foot"><span class="pv-note">' + lineCount(text) + ' 行 · ' + bytes(d.size) + '</span></div></div>';
   }
-  function videoHtml(src, shown, size, extra) {
+  function videoHtml(src, shown, size) {
     const sizeLbl = 'MP4 · ' + bytes(size);
     const baseTitle = (MH.basename && MH.basename(shown)) || shown;
     return '<div class="pv"><div class="pv-stage is-video">' +
-      '<video class="pf-video" controls playsinline preload="metadata" aria-label="' + esc(shown) + '" src="' + esc(src) + '"></video>' +
+      '<video class="pf-video" controls playsinline preload="metadata" aria-label="' + esc(shown) + '" data-video-title="' + esc(baseTitle) + '" data-video-size="' + esc(sizeLbl) + '" src="' + esc(src) + '"></video>' +
       '<button class="pf-video-expand-fab" type="button" data-action="pn-video-expand" data-video-title="' + esc(baseTitle) + '" data-video-size="' + esc(sizeLbl) + '" data-tip="放大播放" aria-label="放大播放视频">' + MH.icon('expand', 'ic-sm') + '<span>放大播放</span></button>' +
-      '</div>' +
-      '<div class="pv-foot pf-video-foot"><span class="pv-note">' + sizeLbl + '</span>' +
-      '<span class="pv-foot-acts"><button class="btn btn-plain btn-sm" type="button" data-action="pn-video-expand" data-video-title="' + esc(baseTitle) + '" data-video-size="' + esc(sizeLbl) + '">' + MH.icon('expand', 'ic-xs') + '放大播放</button>' +
-      extra + '</span></div></div>';
+      '</div></div>';
   }
   function openVideoLightbox(videoEl, title, sizeLabel) {
     if (!videoEl || typeof MH.modal !== 'function') return;

@@ -265,12 +265,12 @@
   background: color-mix(in srgb, var(--bg-sunken) 62%, var(--bg-raised));
   box-shadow: 0 0 0 1px var(--line), var(--rim);
 }
-/* 停靠在输入舱正上方：与 .cmp-card 精确等宽齐边 + 18px 同圆角 + 同位 1px 外发丝线，彻底告别阶梯窄帽感 */
+/* 停靠在输入舱正上方：与 .cmp-card 共享 --cmp-r 圆角与负边距无缝嵌合，彻底告别阶梯窄帽与角缝错位 */
 .ws-presence:is(.is-thread, .is-docked) {
-  margin: 0 0 -18px;
-  padding: 7px 14px 23px 10px;
+  margin: 0 0 calc(var(--cmp-r, 18px) * -1);
+  padding: 7px 14px calc(var(--cmp-r, 18px) + 5px) 10px;
   min-height: 50px;
-  border-radius: 18px 18px 0 0;
+  border-radius: var(--cmp-r, 18px) var(--cmp-r, 18px) 0 0;
 }
 /* 当输入卡上方有发送队列或项目顶帽展开时，解除负边距重叠并保持等宽齐边 */
 .th-col.has-cmp-top > .ws-presence:is(.is-thread, .is-docked),
@@ -349,7 +349,7 @@
   content: ""; width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
   background: var(--wait);
 }
-.wsp-who b { font-weight: 600; color: var(--text-1); flex-shrink: 0; }
+.wsp-who b { font-weight: 600; color: var(--text-1); flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wsp-who span { overflow: hidden; text-overflow: ellipsis; }
 .wsp-who .is-wait { color: var(--wait-text, var(--wait)); font-weight: 500; }
 .wsp-who .is-run { color: var(--run-text, var(--accent-text)); font-weight: 550; }
@@ -384,17 +384,25 @@ html.is-splitting .stage.is-split > .view .wsp-face-name { max-width: 72px; }
   background: color-mix(in srgb, var(--run, var(--accent)) 20%, var(--bg-raised));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--run, var(--accent)) 42%, transparent);
 }
-@container presence (max-width: 380px) {
-  .ws-presence.is-idle .wsp-text { display: none; }
-  .ws-presence.is-idle .wsp-count { margin-left: auto; }
+@container presence (max-width: 540px) {
+  .ws-presence .wsp-text { display: none; }
+  .ws-presence .wsp-count { margin-left: auto; }
 }
-@container presence (max-width: 290px) {
-  .ws-presence.is-thread .wsp-face:not(.is-active):not(.wsp-face-all) .wsp-face-name { display: none; }
-  .ws-presence.is-thread .wsp-face:not(.is-active):not(.wsp-face-all) { padding: 0 3px 1px; }
-  .ws-presence.is-thread .wsp-face-name { max-width: 74px; }
+@container presence (max-width: 400px) {
+  .ws-presence:is(.is-thread, .is-docked) .wsp-face:not(.is-active) .wsp-face-name { display: none; }
+  .ws-presence:is(.is-thread, .is-docked) .wsp-face:not(.is-active) { padding: 0 3px 1px; }
+  .ws-presence:is(.is-thread, .is-docked) .wsp-face-name { max-width: 82px; }
+}
+@container presence (max-width: 280px) {
+  .ws-presence:is(.is-thread, .is-docked) { gap: 4px; }
+  .ws-presence:is(.is-thread, .is-docked) .wsp-face-name { max-width: 60px; }
+  .ws-presence:is(.is-thread, .is-docked) .wsp-face-all { min-width: 24px; padding: 0 4px 1px; }
+  .ws-presence:is(.is-thread, .is-docked) .wsp-face-sep { margin: 0 1px; }
+  .ws-presence:is(.is-thread, .is-docked) .wsp-count.is-busy { padding: 2px 6px; font-size: 11px; gap: 4px; }
+  .ws-presence:is(.is-thread, .is-docked) .wsp-count.is-idle { display: none; }
 }
 @container thread (max-width: 480px) {
-  .ws-presence:is(.is-thread, .is-docked) { padding: 6px 10px 21px 8px; gap: 6px; min-height: 46px; border-radius: 15px 15px 0 0; margin: 0 0 -15px; }
+  .ws-presence:is(.is-thread, .is-docked) { padding: 6px 10px calc(var(--cmp-r, 15px) + 6px) 8px; gap: 6px; min-height: 46px; }
   .th-col.has-cmp-top > .ws-presence:is(.is-thread, .is-docked) { margin: 0 0 8px; padding: 5px 10px 5px 8px; min-height: 36px; border-radius: 14px; }
 }
 

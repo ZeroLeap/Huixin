@@ -93,6 +93,19 @@
     if (p === '/api/voice/transcribe') return 50000;
     return 0;
   }
+  function localRequestTimeoutMessage(method, path) {
+    const p = String(path || '').split('?')[0];
+    if (p === '/api/voice/transcribe') return '语音转写请求超时，请重试';
+    if (p.startsWith('/api/voice/')) return '本机语音服务响应超时，请稍后重试';
+    if (method === 'GET') return '本机服务响应超时，请稍后重试';
+    return '本机请求超时，提交回执待核对，草稿已保留';
+  }
+  function localRequestCancelMessage(method, path) {
+    const p = String(path || '').split('?')[0];
+    if (p.startsWith('/api/voice/')) return '已取消本次语音请求';
+    if (method === 'GET') return '已取消本次请求';
+    return '已取消本次等待；操作结果待核对，尚未确认后端停止。草稿已保留';
+  }
   function unknownReceipt(message, code) {
     return new ApiError(0, message, { code });
   }
@@ -105,13 +118,13 @@
     const pending = controller ? new Promise((_, reject) => { rejectWait = reject; }) : null;
     const aborted = () => {
       controller.abort();
-      const error = unknownReceipt('已取消本次等待；操作结果待核对，尚未确认后端停止。草稿已保留', 'LOCAL_REQUEST_CANCELLED');
+      const error = unknownReceipt(localRequestCancelMessage(method, path), 'LOCAL_REQUEST_CANCELLED');
       error.name = 'AbortError'; rejectWait(error);
     };
     if (controller) {
       if (timeoutMs) {
         timer = setTimeout(() => {
-          rejectWait(unknownReceipt('本机请求超时，提交回执待核对，草稿已保留', 'LOCAL_REQUEST_TIMEOUT'));
+          rejectWait(unknownReceipt(localRequestTimeoutMessage(method, path), 'LOCAL_REQUEST_TIMEOUT'));
           controller.abort();
         }, timeoutMs);
       }
@@ -310,6 +323,14 @@
     integrations: {
       getLibrary: () => request('GET', '/api/library'),
       syncLibrary: (body) => request('POST', '/api/library/sync', body === undefined ? {} : body),
+      checkLibraryChanges: (body) => request('POST', '/api/library/check-changes', body && typeof body === 'object' && !Array.isArray(body) ? body : {}),
+      marketCatalog: (opts) => {
+        const refresh = Boolean(opts && opts.refresh);
+        const reqOpts = opts && typeof opts === 'object' ? { signal: opts.signal, timeoutMs: opts.timeoutMs } : undefined;
+        return request('GET', '/api/market/catalog' + (refresh ? '?refresh=1' : ''), undefined, reqOpts);
+      },
+      marketInstall: (body) => request('POST', '/api/market/install', body && typeof body === 'object' && !Array.isArray(body) ? body : {}),
+      marketUninstall: (body) => request('POST', '/api/market/uninstall', body && typeof body === 'object' && !Array.isArray(body) ? body : {}),
       patchEntry: (kind, id, body) => request('PATCH', '/api/library/' + enc(kind) + '/' + enc(id), body),
       patchSkillBatch: (body) => request('PATCH', '/api/library/skills', body),
       pruneMissing: (body) => request('POST', '/api/library/prune-missing', body || { kind: 'all' }),

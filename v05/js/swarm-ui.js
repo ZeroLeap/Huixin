@@ -95,13 +95,20 @@
     if (typeof MH.swarmMark === 'function') return MH.swarmMark(active, sz);
     const animSrc = active ? 'assets/swarm-mark-live.webp' : 'assets/swarm-mark-idle.webp';
     return '<span class="sw-hub-ic' + (active ? ' is-live is-running' : ' is-settled') + '" style="--sw-sz:' + sz + 'px" aria-hidden="true">' +
-      '<img class="sw-mark-art sw-mark-anim" src="' + animSrc + '" alt="" draggable="false" decoding="async">' +
-      '<img class="sw-mark-art sw-mark-static" src="assets/swarm-mark.png" alt="" draggable="false" decoding="async">' +
+      '<img class="sw-mark-art sw-mark-anim" src="' + animSrc + '" alt="" draggable="false" loading="eager" decoding="sync">' +
+      '<img class="sw-mark-art sw-mark-static" src="assets/swarm-mark.png" alt="" draggable="false" loading="eager" decoding="sync">' +
       '<svg class="sw-mark-fx" viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">' +
+      '<g class="sw-mark-fallback">' +
+      '<path d="M26 28.5C15.5 20.5 8.5 24 10 32.2c1.2 6 8.8 7.6 15.8 3.6M38 28.5c10.5-8 17.5-4.5 16 3.7-1.2 6-8.8 7.6-15.8 3.6" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<ellipse cx="32" cy="39.5" rx="9.2" ry="13.5" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="2.4"/>' +
+      '<path d="M23.5 36.2h17M24.8 43.2h14.4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>' +
+      '<circle cx="32" cy="20.5" r="5.6" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="2.4"/>' +
+      '<path d="M28.6 15.6L24.5 10.6M35.4 15.6l4.1-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>' +
+      '</g>' +
       (active
         ? '<g class="sw-orbit-group">' +
-          '<path class="sw-orbit-arc" d="M40 1.8a31 31 0 0 1 21.8 20.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" opacity=".26"/>' +
-          '<path class="sw-orbit-arc" d="M24 62.2a31 31 0 0 1-21.8-20.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" opacity=".16"/>' +
+          '<path class="sw-orbit-arc" d="M40 1.8a31 31 0 0 1 21.8 20.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" opacity=".24"/>' +
+          '<path class="sw-orbit-arc" d="M24 62.2a31 31 0 0 1-21.8-20.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" opacity=".14"/>' +
           '</g>'
         : '') +
       '</svg></span>';
@@ -867,13 +874,13 @@
       '<div class="sw-head-main" style="cursor:pointer" data-action="sw-inline-toggle" data-sw-card-key="' + esc(cardKey) + '" title="' + esc(goalLine || title) + '">' +
       '<div class="sw-head-row">' +
       '<span class="sw-title">' + esc(title) + '</span>' +
-      '<span class="sw-badge is-' + esc(summary.badgeTone) + '">' +
-      (isLive ? '<span class="sw-ping" aria-hidden="true"></span>' : '') +
-      esc(summary.badgeText) + '</span>' +
       '</div>' +
       '<div class="sw-inline-meta tnum">' + esc(metaLine) + '</div>' +
       '</div>' +
       '<div class="sw-inline-actions">' +
+      '<span class="sw-badge is-' + esc(summary.badgeTone) + '">' +
+      (isLive ? '<span class="sw-ping" aria-hidden="true"></span>' : '') +
+      esc(summary.badgeText) + '</span>' +
       '<button class="sw-inline-toggle" type="button" data-action="sw-inline-toggle" data-sw-card-key="' + esc(cardKey) + '" aria-expanded="' + isExpanded + '" aria-controls="' + esc(bodyId) + '" aria-label="' + (isExpanded ? '收起蜂群成员详情' : '展开蜂群成员详情') + '">' +
       '<span class="sw-inline-toggle-lbl">' + (isExpanded ? '收起' : '展开') + '</span>' + toggleChev + '</button>' +
       '<button class="sa-open-tab sw-open-btn" type="button" data-action="th-open-swarm-board">看板' + (MH.icon ? MH.icon('chevron-right', 'ic-xs') : '') + '</button>' +
@@ -881,7 +888,7 @@
       '</div>' +
       '<div class="sw-progress-row">' +
       '<div class="sw-progress sw-progress-track' + (isIndeterminate ? ' is-indeterminate' : '') + '" aria-hidden="true"><div class="sw-progress-fill' + (isLive ? ' is-live' : (isCompleted ? ' is-done' : ' is-idle')) + (isIndeterminate ? ' is-indeterminate' : '') + '" style="width:' + fillWidth + '%"></div></div>' +
-      (pctLabel ? '<span class="sw-progress-pct tnum is-' + esc(summary.badgeTone) + '">' + esc(pctLabel) + '</span>' : '') +
+      (pctLabel ? '<span class="sw-progress-pct tnum is-' + esc(summary.badgeTone) + (isIndeterminate ? ' is-zero' : '') + '">' + esc(pctLabel) + '</span>' : '') +
       '</div>' +
       '<div class="sw-inline-body" id="' + esc(bodyId) + '"' + (isExpanded ? '' : ' hidden') + '>' +
       (goalLine && summary.metaText ? '<p class="sw-goal-line">' + esc(goalLine) + '</p>' : '') +
@@ -973,7 +980,7 @@
       '</div>' +
       '<div class="sw-progress-row">' +
       '<div class="sw-progress sw-progress-track' + (isIndeterminate ? ' is-indeterminate' : '') + '" aria-hidden="true"><div class="sw-progress-fill' + (isLive ? ' is-live' : (isCompleted ? ' is-done' : ' is-idle')) + (isIndeterminate ? ' is-indeterminate' : '') + '" style="width:' + fillWidth + '%"></div></div>' +
-      '<span class="sw-progress-pct tnum is-' + esc(summary.badgeTone) + '">' + (summary.total > 0 ? (summary.done + '/' + summary.total + ' · ' + summary.pct + '%') : (isCompleted ? '100%' : '0/0')) + '</span>' +
+      '<span class="sw-progress-pct tnum is-' + esc(summary.badgeTone) + (isIndeterminate ? ' is-zero' : '') + '">' + (summary.total > 0 ? (summary.done + '/' + summary.total + ' · ' + summary.pct + '%') : (isCompleted ? '100%' : '0/0')) + '</span>' +
       '</div>' +
       '<div class="sw-board-stats">' + stats.map((s) => '<span class="ag-native-stat">' + esc(s) + '</span>').join('') + '</div>' +
       '</section>';

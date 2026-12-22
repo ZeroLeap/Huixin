@@ -182,7 +182,10 @@ async function serveExtensionRoute(req, res, url, extensionsHost, helpers) {
   }
 
   if (pathname === "/api/extensions/scan" && method === "GET") {
-    sendJson(res, 200, extensionsHost.scanAntigravityPlugins());
+    const scanned = typeof extensionsHost.scanLocalExtensions === "function"
+      ? extensionsHost.scanLocalExtensions()
+      : extensionsHost.scanAntigravityPlugins();
+    sendJson(res, 200, scanned);
     return;
   }
 

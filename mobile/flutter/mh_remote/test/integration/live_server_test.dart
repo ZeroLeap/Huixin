@@ -192,7 +192,47 @@ void main() {
     // 新建任务：meta → createSession → 电脑完成 → 回执带新会话 id。
     final meta = (await client.loadMeta())!;
     expect(meta.projects.single.id, 'p_web');
-    expect(meta.engines.single.models.single.efforts, ['low', 'high']);
+    expect(meta.engines.single.models.first.efforts, ['low', 'high']);
+    expect(meta.spaces.single.id, 'sp_fullstack');
+    expect(meta.spaces.single.members.single.id, 'm_back002');
+
+    // 验证真实运行状态、contextUsage 与 interrupted 工具项。
+    final lastAgent = d.messages.last;
+    expect(lastAgent.contextUsage, isNotNull);
+    expect(lastAgent.contextUsage!.usedTokens, 24500);
+    expect(lastAgent.contextUsage!.capacityVerified, isTrue);
+    expect(lastAgent.execution!.items.any((i) => i.id == 'j_int' && i.interrupted), isTrue);
+
+    // 验证 v2.1 setMemberModel 指令全链路。
+    final teamDetail = await client.loadSession('s_team_grp');
+    expect(teamDetail.summary.spaceId, 'sp_fullstack');
+    expect(teamDetail.memberModels['m_back002']?.model, 'gpt-5.5');
+    final setMm = await client.sendCommand(CommandRequest(
+      clientRequestId: 'itest-v21-member-model',
+      type: 'setMemberModel',
+      sessionId: teamDetail.summary.id,
+      generation: teamDetail.summary.generation,
+      payload: {
+        'spaceId': 'sp_fullstack',
+        'spaceRevision': meta.spaces.single.revision,
+        'expectedRev': teamDetail.summary.rev,
+        'memberId': 'm_back002',
+        'model': 'gpt-5.5-mini',
+        'effort': 'low',
+      },
+    ));
+    expect((await f.complete())!['type'], 'setMemberModel');
+    expect((await waitTerminal(client, setMm.id)).status, ReceiptStatus.succeeded);
+
+    // 验证 v2.2 只读工作台投影。
+    final wb = (await client.loadWorkbench())!;
+    expect(wb.available, isTrue);
+    expect(wb.quota!.accounts.single.engine, 'codex');
+    expect(wb.schedules!.single.enabled, isTrue);
+    expect(wb.memory!.pendingCount, 2);
+    expect(wb.skills!.total, 12);
+    expect(wb.mcp!.enabled, 4);
+
     final create = CommandRequest(clientRequestId: 'itest-v2-create', type: 'createSession', payload: {
       'projectId': 'p_web',
       'engine': 'codex',
@@ -228,6 +268,38 @@ void main() {
     addTearDown(bad.close);
     await expectLater(bad.loadWorkspace(), throwsA(isA<RemoteException>().having((e) => e.authLost, 'authLost', isTrue)));
   }, skip: skip, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('局域网直连 HTTPS：扫码指纹绑定放行匹配证书，错误指纹在握手阶段即拒绝', () async {
+    final info = await f.post('/lan-pairing');
+    final qrJson = jsonEncode(info['qr']);
+    final qr = parsePairingQr(qrJson, allowInsecureLocal: true);
+    expect(qr.isLanPinned, isTrue);
+    expect(qr.url.scheme, 'https');
+    expect(isValidFingerprint256(qr.fingerprint256), isTrue);
+
+    // 错误指纹必须在 TLS 握手阶段直接拒绝，配对码不会被消耗！
+    final wrongFp = List.filled(32, '00').join(':');
+    await expectLater(
+      V2Client.pair(qr.url, qr.code, fingerprint256: wrongFp),
+      throwsA(isA<RemoteException>().having((e) => e.tlsError, 'tlsError', isTrue)),
+    );
+
+    // 正确指纹配对成功，且后续请求继续校验指纹。
+    final paired = await V2Client.pair(qr.url, qr.code, fingerprint256: qr.fingerprint256);
+    addTearDown(paired.client.close);
+    expect(isAppToken(paired.result.appToken), isTrue);
+    final ws = await paired.client.loadWorkspace();
+    expect(ws.device.online, isTrue);
+    expect(ws.sessions.single.id, 's_lan');
+
+    // 使用旧令牌但错误指纹重建客户端，同样在握手阶段拒绝。
+    final tampered = V2Client(qr.url, paired.result.appToken!, fingerprint256: wrongFp);
+    addTearDown(tampered.close);
+    await expectLater(
+      tampered.loadWorkspace(),
+      throwsA(isA<RemoteException>().having((e) => e.tlsError, 'tlsError', isTrue)),
+    );
+  }, skip: skip, timeout: const Timeout(Duration(seconds: 30)));
 
   test('电脑离线：App 仍能读镜像，指令被拒绝且不重发', () async {
     final code = await f.pairingCode();

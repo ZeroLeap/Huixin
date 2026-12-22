@@ -1,0 +1,1419 @@
+/* 彗心（Huixin）v05 · 智能交互界面样式（Apple/Linear 克制编辑美学，无渐变/无霓虹，遵循减少动效） */
+
+.miv-card[data-miv-kind="ui"] .miv-kind-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.miv-card[data-miv-kind="ui"] .miv-kind-tag .ic {
+  width: 13px;
+  height: 13px;
+  color: var(--accent-text, var(--accent));
+}
+.miv-plain-expand {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+  background: var(--accent-soft);
+  color: var(--accent-text, var(--accent));
+  font-size: 11.5px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+.miv-plain-expand:hover {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--line));
+}
+
+.hui-wrap {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--text-1);
+}
+.hui-card-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.hui-intro-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--text-1);
+}
+.hui-intro-sub {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+.hui-chip {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1.35;
+}
+.hui-chip.is-accent {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+  background: var(--accent-soft);
+  color: var(--accent-text, var(--accent));
+}
+
+.hui-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 通用动作栏 */
+.hui-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-faint, var(--line));
+}
+.hui-act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* ---------- 1. Calculator ---------- */
+.hui-presets {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hui-preset-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+.hui-preset-btn:hover {
+  border-color: var(--line-strong);
+  color: var(--text-1);
+}
+.hui-preset-btn.is-active {
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--line));
+  background: var(--accent-soft);
+  color: var(--accent-text, var(--accent));
+}
+.hui-calc-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.95fr);
+  gap: 16px;
+  align-items: start;
+}
+.hui-calc-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.hui-ctrl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hui-ctrl.is-toggle {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line-faint, var(--line));
+  background: var(--bg-inset);
+}
+.hui-ctrl-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.hui-ctrl-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hui-ctrl-lbl {
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--text-2);
+}
+.hui-ctrl-note {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.hui-ctrl-val {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.hui-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  outline: none;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.hui-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--accent);
+  border: 2px solid var(--bg-raised);
+  cursor: pointer;
+  transition: transform 120ms var(--ease-out);
+}
+.hui-range::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+.hui-seg-group {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  flex-wrap: wrap;
+}
+.hui-seg-btn {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+.hui-seg-btn.is-on {
+  background: var(--bg-raised);
+  color: var(--text-1);
+  border: 1px solid var(--line);
+}
+.hui-calc-results {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hui-outputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: 8px;
+}
+.hui-out-card {
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hui-out-card.is-highlight {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--bg-inset));
+}
+.hui-out-lbl {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.hui-out-val {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--text-1);
+}
+.hui-out-card.is-highlight .hui-out-val {
+  color: var(--accent-text, var(--accent));
+}
+.hui-out-note {
+  font-size: 11px;
+  color: var(--text-3);
+}
+.hui-breakdown {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line-faint, var(--line));
+  background: var(--bg-inset);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hui-bd-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.hui-bd-seg {
+  min-width: 4px;
+  flex-basis: 0;
+  transition: flex-grow 180ms var(--ease-out);
+}
+.hui-bd-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+.hui-bd-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.hui-bd-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex: none;
+}
+
+/* ---------- 2. Compare ---------- */
+.hui-cmp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+.hui-cmp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+.hui-cmp-card:hover {
+  border-color: var(--line-strong);
+}
+.hui-cmp-card.is-selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 48%, var(--bg-inset));
+}
+.hui-cmp-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hui-cmp-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hui-cmp-name {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--text-1);
+}
+.hui-cmp-check {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: transparent;
+  flex: none;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+.hui-cmp-card.is-selected .hui-cmp-check {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.hui-cmp-price {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text-1);
+}
+.hui-cmp-sum {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.hui-cmp-specs {
+  margin: 2px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-faint, var(--line));
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.hui-cmp-spec {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.hui-cmp-spec dt {
+  color: var(--text-3);
+}
+.hui-cmp-spec dd {
+  margin: 0;
+  font-weight: 550;
+  color: var(--text-1);
+  text-align: right;
+}
+.hui-cmp-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px 0 0;
+  border-top: 1px solid var(--line-faint, var(--line));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.hui-cmp-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+}
+.hui-cmp-list .ic {
+  width: 12px;
+  height: 12px;
+  margin-top: 2px;
+  flex: none;
+}
+.hui-cmp-list.is-pro .ic { color: var(--ok-text, #4a8a67); }
+.hui-cmp-list.is-con .ic { color: var(--err-text, #b8665e); }
+
+/* ---------- 3. Form / Decision ---------- */
+.hui-form {
+  gap: 12px;
+}
+.hui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hui-field.is-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line-faint, var(--line));
+  background: var(--bg-inset);
+}
+.hui-field-lbl {
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--text-1);
+}
+.hui-field-desc {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.hui-radio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.hui-radio-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+.hui-radio-card:hover { border-color: var(--line-strong); }
+.hui-radio-card.is-on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 50%, var(--bg-inset));
+}
+.hui-radio-name { font-size: 12.5px; font-weight: 600; color: var(--text-1); }
+.hui-radio-desc { font-size: 11.5px; color: var(--text-3); line-height: 1.4; }
+.hui-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hui-chip-btn {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  color: var(--text-2);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+.hui-chip-btn.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text, var(--accent));
+  font-weight: 550;
+}
+
+/* ---------- 4. Steps / Explorer ---------- */
+.hui-steps-layout {
+  display: grid;
+  grid-template-columns: minmax(168px, 210px) minmax(0, 1fr);
+  gap: 12px;
+}
+.hui-step-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hui-step-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+.hui-step-tab:hover {
+  background: var(--fill-hover);
+  color: var(--text-1);
+}
+.hui-step-tab.is-active {
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--bg-inset));
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
+  color: var(--text-1);
+  font-weight: 600;
+}
+.hui-step-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-3);
+  flex: none;
+}
+.hui-step-tab.is-active .hui-step-num {
+  color: var(--accent-text, var(--accent));
+}
+.hui-step-tab-txt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hui-step-panel {
+  padding: 13px 15px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hui-step-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hui-step-k {
+  font-size: 11px;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+}
+.hui-step-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text-1);
+}
+.hui-step-summary {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+  line-height: 1.55;
+}
+.hui-step-detail {
+  font-size: 12.5px;
+  color: var(--text-2);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.hui-step-metrics {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.hui-step-metric {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line-faint, var(--line));
+  background: var(--bg-raised);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hui-step-metric span { font-size: 11px; color: var(--text-3); }
+.hui-step-metric b { font-size: 12.5px; font-weight: 600; color: var(--text-1); font-family: var(--font-mono); }
+.hui-step-code {
+  margin: 2px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line-faint, var(--line));
+  background: var(--bg-raised);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-x: auto;
+}
+.hui-step-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  margin-top: auto;
+  border-top: 1px solid var(--line-faint, var(--line));
+}
+
+/* ---------- 5. Checklist ---------- */
+.hui-chk-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hui-chk-stat {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--text-2);
+}
+.hui-chk-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-inset);
+  border: 1px solid var(--line-faint, var(--line));
+  overflow: hidden;
+}
+.hui-chk-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 200ms var(--ease-out);
+}
+.hui-chk-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  overflow: hidden;
+}
+.hui-chk-item + .hui-chk-item {
+  border-top: 1px solid var(--line-faint, var(--line));
+}
+.hui-chk-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.hui-chk-btn:hover { background: var(--fill-hover); }
+.hui-chk-box {
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  border-radius: 5px;
+  border: 1.5px solid var(--line-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: transparent;
+  flex: none;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+.hui-chk-item.is-done .hui-chk-box {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.hui-chk-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.hui-chk-lbl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-1);
+}
+.hui-chk-item.is-done .hui-chk-lbl {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+.hui-chk-detail {
+  font-size: 11.5px;
+  color: var(--text-3);
+  line-height: 1.45;
+}
+.hui-prio {
+  font-style: normal;
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--text-3);
+  text-decoration: none;
+}
+.hui-prio.is-high {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  color: var(--accent-text, var(--accent));
+}
+
+/* ---------- 6. Metrics / KV ---------- */
+.hui-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  align-self: flex-start;
+  flex-wrap: wrap;
+}
+.hui-tab-btn {
+  height: 27px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+.hui-tab-btn.is-active {
+  background: var(--bg-raised);
+  color: var(--text-1);
+  border: 1px solid var(--line);
+}
+.hui-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 9px;
+}
+.hui-metric-card {
+  padding: 12px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hui-metric-lbl { font-size: 11.5px; color: var(--text-3); }
+.hui-metric-val-row {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.hui-metric-val {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 650;
+  color: var(--text-1);
+}
+.hui-metric-delta {
+  font-size: 11.5px;
+  font-weight: 550;
+  color: var(--text-2);
+}
+.hui-metric-delta.is-ok,
+.hui-metric-delta.is-up { color: var(--ok-text, #4a8a67); }
+.hui-metric-delta.is-err,
+.hui-metric-delta.is-down { color: var(--err-text, #b8665e); }
+.hui-metric-delta.is-warn { color: var(--accent-text, var(--accent)); }
+.hui-metric-note { font-size: 11.5px; color: var(--text-3); line-height: 1.4; }
+.hui-metrics-foot { font-size: 12px; color: var(--text-3); line-height: 1.5; }
+
+/* 通用迷你按钮与筛选胶囊 */
+.hui-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+.hui-pill-btn:hover { border-color: var(--line-strong); color: var(--text-1); }
+.hui-pill-btn.is-active {
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--line));
+  background: var(--accent-soft);
+  color: var(--accent-text, var(--accent));
+  font-weight: 550;
+}
+.hui-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 9px;
+  font-size: 11.5px;
+}
+
+/* ---------- 7. Table（交互数据表） ---------- */
+.hui-tbl-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hui-tbl-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  min-width: 190px;
+  flex: 1 1 200px;
+  max-width: 300px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  color: var(--text-3);
+}
+.hui-tbl-search:focus-within {
+  border-color: var(--accent);
+  color: var(--text-1);
+}
+.hui-tbl-search-inp {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text-1);
+  font-size: 12.5px;
+  outline: none;
+}
+.hui-tbl-filters {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.hui-tbl-stat {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.hui-tbl-scroll {
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+}
+.hui-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.hui-tbl thead th {
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-raised);
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.hui-tbl thead th.is-right { text-align: right; }
+.hui-tbl thead th.is-center { text-align: center; }
+.hui-tbl-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 11px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.hui-tbl thead th.is-right .hui-tbl-sort { justify-content: flex-end; }
+.hui-tbl thead th.is-center .hui-tbl-sort { justify-content: center; }
+.hui-tbl-sort:hover { color: var(--text-1); }
+.hui-tbl-sort.is-sorted { color: var(--accent-text, var(--accent)); }
+.hui-tbl-sort-ic { display: inline-flex; opacity: 0.72; }
+.hui-tbl tbody tr {
+  border-top: 1px solid var(--line-faint, var(--line));
+  transition: background-color 120ms var(--ease-out);
+}
+.hui-tbl tbody tr:first-child { border-top: 0; }
+.hui-tbl tbody tr.is-selectable { cursor: pointer; }
+.hui-tbl tbody tr:hover { background: var(--fill-hover); }
+.hui-tbl tbody tr.is-selected {
+  background: color-mix(in srgb, var(--accent-soft) 52%, var(--bg-inset));
+}
+.hui-tbl tbody td {
+  padding: 9px 11px;
+  color: var(--text-1);
+  vertical-align: middle;
+}
+.hui-tbl tbody td.is-right { text-align: right; }
+.hui-tbl tbody td.is-center { text-align: center; }
+.hui-tbl-chk-col { width: 34px; text-align: center; padding: 0 4px 0 10px; }
+.hui-tbl-chk {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.hui-tbl tbody tr.is-selected .hui-chk-box {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.hui-tbl-empty {
+  text-align: center;
+  padding: 20px 12px;
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+
+/* ---------- 8. Timeline（路线图 / 时间线） ---------- */
+.hui-tl-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hui-tl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.hui-tl-item {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+  position: relative;
+}
+.hui-tl-rail {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+.hui-tl-rail::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  bottom: -10px;
+  width: 1.5px;
+  background: var(--line);
+}
+.hui-tl-item:last-child .hui-tl-rail::before { display: none; }
+.hui-tl-dot {
+  position: relative;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  margin-top: 13px;
+  border-radius: 999px;
+  border: 2px solid var(--line-strong);
+  background: var(--bg-raised);
+}
+.hui-tl-item.is-done .hui-tl-dot {
+  border-color: var(--ok-text, #4a8a67);
+  background: var(--ok-text, #4a8a67);
+}
+.hui-tl-item.is-active .hui-tl-dot {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.hui-tl-item.is-blocked .hui-tl-dot {
+  border-color: var(--err-text, #b8665e);
+  background: var(--err-text, #b8665e);
+}
+.hui-tl-card {
+  margin-bottom: 9px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  overflow: hidden;
+}
+.hui-tl-item.is-active .hui-tl-card {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+}
+.hui-tl-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.hui-tl-head:hover { background: var(--fill-hover); }
+.hui-tl-head-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.hui-tl-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.hui-tl-time {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-3);
+}
+.hui-tl-status {
+  font-size: 11px;
+  font-weight: 550;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--text-2);
+}
+.hui-tl-status.is-done {
+  border-color: color-mix(in srgb, var(--ok-text, #4a8a67) 35%, var(--line));
+  color: var(--ok-text, #4a8a67);
+}
+.hui-tl-status.is-active {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: var(--accent-soft);
+  color: var(--accent-text, var(--accent));
+}
+.hui-tl-status.is-blocked {
+  border-color: color-mix(in srgb, var(--err-text, #b8665e) 38%, var(--line));
+  color: var(--err-text, #b8665e);
+}
+.hui-tl-title { font-size: 13px; font-weight: 600; color: var(--text-1); }
+.hui-tl-sum { font-size: 12px; color: var(--text-2); line-height: 1.5; }
+.hui-tl-chev { color: var(--text-3); margin-top: 2px; flex: none; }
+.hui-tl-drawer {
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--line-faint, var(--line));
+  background: var(--bg-raised);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hui-tl-detail { font-size: 12.5px; color: var(--text-2); line-height: 1.6; white-space: pre-wrap; }
+.hui-tl-tags { display: flex; gap: 5px; flex-wrap: wrap; }
+
+/* ---------- 9. Quiz & Flashcards（测验与闪卡） ---------- */
+.hui-quiz-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.hui-quiz-score {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.hui-quiz-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hui-quiz-q {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.hui-quiz-qhead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hui-quiz-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--accent-text, var(--accent));
+}
+.hui-quiz-prompt { font-size: 13px; font-weight: 600; color: var(--text-1); line-height: 1.45; }
+.hui-quiz-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hui-quiz-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg-raised);
+  color: var(--text-1);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+.hui-quiz-opt:hover:not(:disabled) { border-color: var(--line-strong); background: var(--fill-hover); }
+.hui-quiz-opt:disabled { cursor: default; }
+.hui-quiz-opt.is-correct {
+  border-color: color-mix(in srgb, var(--ok-text, #4a8a67) 52%, var(--line));
+  background: color-mix(in srgb, var(--ok-text, #4a8a67) 12%, var(--bg-raised));
+}
+.hui-quiz-opt.is-picked-wrong {
+  border-color: color-mix(in srgb, var(--err-text, #b8665e) 52%, var(--line));
+  background: color-mix(in srgb, var(--err-text, #b8665e) 12%, var(--bg-raised));
+}
+.hui-quiz-letter {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+  flex: none;
+}
+.hui-quiz-opt-txt { flex: 1; line-height: 1.4; }
+.hui-quiz-mark { display: inline-flex; flex: none; }
+.hui-quiz-opt.is-correct .hui-quiz-mark { color: var(--ok-text, #4a8a67); }
+.hui-quiz-opt.is-picked-wrong .hui-quiz-mark { color: var(--err-text, #b8665e); }
+.hui-quiz-exp {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--line-faint, var(--line));
+  background: var(--bg-raised);
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.55;
+}
+.hui-quiz-exp .ic { color: var(--accent-text, var(--accent)); margin-top: 2px; flex: none; }
+
+/* Flashcard 翻转卡片 */
+.hui-fc-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 132px;
+  padding: 18px 20px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+.hui-fc-stage:hover { border-color: var(--line-strong); }
+.hui-fc-stage.is-flipped {
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--line));
+  background: color-mix(in srgb, var(--accent-soft) 42%, var(--bg-inset));
+}
+.hui-fc-side {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-text, var(--accent));
+}
+.hui-fc-text { font-size: 14px; font-weight: 600; color: var(--text-1); line-height: 1.55; }
+.hui-fc-hint { font-size: 12px; color: var(--text-3); }
+.hui-fc-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hui-fc-nav, .hui-fc-rates { display: flex; align-items: center; gap: 6px; }
+
+/* ---------- 10. Board（交互看板） ---------- */
+.hui-board-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hui-board-stat { font-size: 12px; color: var(--text-3); }
+.hui-board-cols {
+  display: grid;
+  grid-template-columns: repeat(var(--hui-board-n, 3), minmax(180px, 1fr));
+  gap: 10px;
+  overflow-x: auto;
+}
+.hui-board-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  min-width: 0;
+}
+.hui-board-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-faint, var(--line));
+}
+.hui-board-col-title { font-size: 12.5px; font-weight: 650; color: var(--text-1); }
+.hui-board-col-cnt {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-raised);
+  color: var(--text-2);
+}
+.hui-board-col-cnt.is-warn {
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--line));
+  color: var(--accent-text, var(--accent));
+}
+.hui-board-list { display: flex; flex-direction: column; gap: 7px; }
+.hui-board-card {
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg-raised);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.hui-board-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+.hui-board-card-title { font-size: 12.5px; font-weight: 600; color: var(--text-1); line-height: 1.4; }
+.hui-board-card-detail { font-size: 11.5px; color: var(--text-3); line-height: 1.45; }
+.hui-board-card-acts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+  margin-top: 2px;
+  border-top: 1px solid var(--line-faint, var(--line));
+}
+.hui-bmove-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  color: var(--text-2);
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color 120ms var(--ease-out), color 120ms var(--ease-out);
+}
+.hui-bmove-btn:hover { border-color: var(--accent); color: var(--accent-text, var(--accent)); }
+.hui-board-empty {
+  padding: 16px 8px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+/* ---------- 11. Callout（重点说明） ---------- */
+.hui-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-inset);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.hui-callout.is-ok { border-color: color-mix(in srgb, var(--ok-text, #4a8a67) 40%, var(--line)); }
+.hui-callout.is-warn { border-color: color-mix(in srgb, var(--accent) 44%, var(--line)); }
+.hui-callout-ic { margin-top: 1px; flex: none; color: var(--accent-text, var(--accent)); }
+.hui-callout.is-ok .hui-callout-ic { color: var(--ok-text, #4a8a67); }
+
+/* ---------- Layer 2: Compose 组合容器 ---------- */
+.hui-compose-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.hui-compose-grid.is-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.hui-compose-cell,
+.hui-compose-panel {
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--bg-raised);
+  min-width: 0;
+}
+.hui-wrap.is-nested {
+  padding: 13px 14px 14px;
+  gap: 11px;
+}
+.hui-card-intro.is-nested .hui-intro-title {
+  font-size: 13.5px;
+}
+.hui-nested-ic {
+  color: var(--accent-text, var(--accent));
+}
+.hui-compose .hui-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+@media (max-width: 720px) {
+  .hui-calc-grid,
+  .hui-steps-layout,
+  .hui-compose-grid.is-grid-2,
+  .hui-board-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), [data-motion="reduced"] {
+  .miv-plain-expand,
+  .hui-preset-btn,
+  .hui-pill-btn,
+  .hui-range::-webkit-slider-thumb,
+  .hui-seg-btn,
+  .hui-bd-seg,
+  .hui-cmp-card,
+  .hui-cmp-check,
+  .hui-radio-card,
+  .hui-chip-btn,
+  .hui-step-tab,
+  .hui-chk-fill,
+  .hui-chk-box,
+  .hui-tab-btn,
+  .hui-tbl tbody tr,
+  .hui-quiz-opt,
+  .hui-fc-stage,
+  .hui-bmove-btn {
+    transition: none;
+  }
+}

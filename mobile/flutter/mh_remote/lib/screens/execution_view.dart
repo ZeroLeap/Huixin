@@ -21,12 +21,14 @@ class _ExecutionViewState extends State<ExecutionView> {
   String _summary() {
     final ex = widget.execution;
     final cmds = ex.items.where((i) => i.type == 'commandExecution').length;
+    final interrupted = ex.items.where((i) => i.interrupted).length;
     final files = ex.items.expand((i) => i.files).toList();
     final added = files.fold<int>(0, (a, f) => a + f.added), removed = files.fold<int>(0, (a, f) => a + f.removed);
     final parts = <String>[
       if (ex.plan.isNotEmpty) '计划 ${ex.plan.where((p) => p.status == 'completed').length}/${ex.plan.length}',
       if (cmds > 0) '$cmds 条命令',
       if (files.isNotEmpty) '${files.length} 个文件 +$added −$removed',
+      if (interrupted > 0) '$interrupted 项已中断',
     ];
     return parts.isEmpty ? '思考摘要' : parts.join(' · ');
   }
@@ -36,7 +38,8 @@ class _ExecutionViewState extends State<ExecutionView> {
     final c = context.mh;
     final ex = widget.execution;
     final running = ex.items.any((i) => i.status == 'inProgress') || ex.plan.any((p) => p.status == 'in_progress');
-    final failed = ex.items.any((i) => i.status == 'failed');
+    final failed = ex.items.any((i) => i.status == 'failed' && !i.interrupted);
+    final interrupted = !failed && ex.items.any((i) => i.interrupted);
     return Container(
       decoration: BoxDecoration(
         color: c.isDark ? c.raised : c.inset,
@@ -58,15 +61,25 @@ class _ExecutionViewState extends State<ExecutionView> {
                 height: 24,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: failed ? c.symErr : running ? c.symRun : c.isDark ? c.sunken : c.bg,
+                  color: failed
+                      ? c.symErr
+                      : interrupted
+                          ? c.symWait
+                          : running
+                              ? c.symRun
+                              : c.isDark
+                                  ? c.sunken
+                                  : c.bg,
                   borderRadius: BorderRadius.circular(7),
-                  border: failed || running ? null : Border.all(color: c.line),
+                  border: failed || interrupted || running ? null : Border.all(color: c.line),
                 ),
                 child: failed
                     ? const StatusGlyph('err', size: 13, color: Colors.white)
-                    : running
-                        ? const SizedBox.square(dimension: 11, child: CircularProgressIndicator(strokeWidth: 1.6, color: Colors.white))
-                        : MhIcon('layers', size: 14, color: c.text2),
+                    : interrupted
+                        ? const StatusGlyph('pause', size: 12, color: Colors.white)
+                        : running
+                            ? const SizedBox.square(dimension: 11, child: CircularProgressIndicator(strokeWidth: 1.6, color: Colors.white))
+                            : MhIcon('layers', size: 14, color: c.text2),
               ),
               const SizedBox(width: 10),
               Text('执行过程', style: TextStyle(fontSize: MhType.fsSm, fontWeight: FontWeight.w600, color: c.text1)),
@@ -257,6 +270,15 @@ class _ItemStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.mh;
+    if (i.interrupted) {
+      return Container(
+        height: 20,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: c.waitSoft, borderRadius: BorderRadius.circular(6)),
+        child: Text('已中断', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: c.waitText)),
+      );
+    }
     if (i.status == 'inProgress') {
       return SizedBox.square(dimension: 12, child: CircularProgressIndicator(strokeWidth: 1.5, color: c.run));
     }

@@ -180,3 +180,47 @@ test("refuses unmanaged installations, redirected directories, unsupported platf
   assert.throws(() => redirected.install(), { code: "voice_install_storage" });
   await assert.rejects(redirected.uninstall(), { code: "voice_install_storage" });
 });
+
+test("incomplete managed installation repairs incrementally, reuses verified models, and still refuses unmanaged files", async t => {
+  const { installer, requests } = fixture(t);
+  const { paths } = installer;
+  installer.install("hf-mirror");
+  const initial = await finished(installer);
+  assert.equal(initial.state, "done", initial.error);
+  requests.length = 0;
+
+  // Scenario 1: Exact user bug — onnxruntime.dll missing while verified models exist
+  const onnxDll = path.join(paths.binDir, "onnxruntime.dll");
+  fs.unlinkSync(onnxDll);
+  const repairJob = installer.install("hf-mirror");
+  assert.equal(repairJob.state, "downloading");
+  assert.match(repairJob.stageLabel, /补齐/);
+  const repaired = await finished(installer);
+  assert.equal(repaired.state, "done", repaired.error);
+  assert.equal(repaired.percent, 100);
+  assert.equal(fs.readFileSync(onnxDll, "utf8"), "onnx");
+  // Only the runtime archive should be fetched; all 3 verified model files were reused!
+  assert.equal(requests.length, 1);
+  assert.match(requests[0].pathname, /sherpa-onnx-v2\.0\.4/);
+
+  // Scenario 2: Missing one model + corrupted another -> reuses valid model & re-downloads missing/corrupted
+  requests.length = 0;
+  fs.unlinkSync(path.join(paths.modelDir, "decoder.int8.onnx"));
+  fs.writeFileSync(path.join(paths.modelDir, "tokens.txt"), "CORRUPTED");
+  installer.install("hf-mirror");
+  const repairedModels = await finished(installer);
+  assert.equal(repairedModels.state, "done", repairedModels.error);
+  assert.equal(fs.readFileSync(path.join(paths.modelDir, "decoder.int8.onnx"), "utf8"), "decoder");
+  assert.equal(fs.readFileSync(path.join(paths.modelDir, "tokens.txt"), "utf8"), "中 0\n英 1\n");
+  assert.deepEqual(
+    requests.map(u => path.posix.basename(u.pathname)).sort(),
+    ["decoder.int8.onnx", "tokens.txt"]
+  );
+
+  // Scenario 3: Foreign unmanaged file inside incomplete managed dir MUST STILL be rejected
+  fs.unlinkSync(onnxDll);
+  const foreign = path.join(paths.binDir, "custom-user-file.txt");
+  fs.writeFileSync(foreign, "keep-me");
+  assert.throws(() => installer.install("hf-mirror"), { code: "voice_installed" });
+  assert.equal(fs.readFileSync(foreign, "utf8"), "keep-me");
+});

@@ -605,6 +605,76 @@ test('real Chrome verifies live Swarm card animations, overview integration, rig
   await page.locator('[data-action="sw-filter"][data-filter="all"]').click();
   await page.waitForFunction(() => document.querySelectorAll('.sw-board-feed .sw-post').length === 2);
 
+  // Verify inline card width flush with .am-body and razor-aligned right action controls
+  const cardLayout = await page.evaluate(() => {
+    const cardEl = document.querySelector('[data-swarm-card]');
+    const bodyEl = cardEl?.closest('.am-body');
+    const hub = cardEl?.querySelector('.sw-hub-ic');
+    const fb = hub?.querySelector('.sw-mark-fallback');
+    const badge = cardEl?.querySelector('.sw-badge')?.getBoundingClientRect();
+    const toggle = cardEl?.querySelector('.sw-inline-toggle')?.getBoundingClientRect();
+    const openBtn = cardEl?.querySelector('.sw-open-btn')?.getBoundingClientRect();
+    return {
+      cardW: cardEl ? Math.round(cardEl.getBoundingClientRect().width) : 0,
+      bodyW: bodyEl ? Math.round(bodyEl.getBoundingClientRect().width) : 0,
+      hubReady: Boolean(hub && hub.classList.contains('is-art-ready')),
+      fbOpacity: fb ? parseFloat(getComputedStyle(fb).opacity) : -1,
+      badgeToggleDiff: badge && toggle ? Math.abs((badge.top + badge.height / 2) - (toggle.top + toggle.height / 2)) : 99,
+      toggleOpenDiff: toggle && openBtn ? Math.abs((toggle.top + toggle.height / 2) - (openBtn.top + openBtn.height / 2)) : 99,
+      toggleH: toggle ? Math.round(toggle.height) : 0,
+      openH: openBtn ? Math.round(openBtn.height) : 0,
+      overflowPx: cardEl ? Math.max(0, cardEl.scrollWidth - cardEl.clientWidth) : -1,
+    };
+  });
+  assert.equal(cardLayout.cardW, cardLayout.bodyW, JSON.stringify(cardLayout));
+  assert.equal(cardLayout.hubReady, true, JSON.stringify(cardLayout));
+  assert.equal(cardLayout.fbOpacity, 0, JSON.stringify(cardLayout));
+  assert.ok(cardLayout.badgeToggleDiff <= 1.5, JSON.stringify(cardLayout));
+  assert.ok(cardLayout.toggleOpenDiff <= 1.5, JSON.stringify(cardLayout));
+  assert.equal(cardLayout.toggleH, cardLayout.openH, JSON.stringify(cardLayout));
+  assert.equal(cardLayout.overflowPx, 0, JSON.stringify(cardLayout));
+
+  // Verify 3-tier resilient icon fallback: WebP abort -> static PNG; all art abort -> crisp vector bee (never blank)
+  const webpFailPage = await browser.newPage({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+  await webpFailPage.route('**/assets/swarm-mark-*.webp', (route) => route.abort());
+  await webpFailPage.goto(`http://127.0.0.1:${port}/#/task/${session.id}`);
+  await webpFailPage.locator('[data-swarm-card]').waitFor();
+  await webpFailPage.waitForFunction(() => document.querySelector('[data-swarm-card] .sw-hub-ic')?.classList.contains('is-art-anim-failed'));
+  const pngFb = await webpFailPage.evaluate(() => {
+    const hub = document.querySelector('[data-swarm-card] .sw-hub-ic');
+    const anim = hub?.querySelector('.sw-mark-anim');
+    const stat = hub?.querySelector('.sw-mark-static');
+    return {
+      ready: Boolean(hub?.classList.contains('is-art-ready')),
+      animDisplay: anim ? getComputedStyle(anim).display : '',
+      statDisplay: stat ? getComputedStyle(stat).display : '',
+      statNw: stat ? stat.naturalWidth : 0,
+    };
+  });
+  assert.equal(pngFb.ready, true, JSON.stringify(pngFb));
+  assert.equal(pngFb.animDisplay, 'none', JSON.stringify(pngFb));
+  assert.equal(pngFb.statDisplay, 'block', JSON.stringify(pngFb));
+  assert.ok(pngFb.statNw >= 128, JSON.stringify(pngFb));
+  await webpFailPage.close();
+
+  const allFailPage = await browser.newPage({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+  await allFailPage.route('**/assets/swarm-mark*', (route) => route.abort());
+  await allFailPage.goto(`http://127.0.0.1:${port}/#/task/${session.id}`);
+  await allFailPage.locator('[data-swarm-card]').waitFor();
+  await allFailPage.waitForFunction(() => document.querySelector('[data-swarm-card] .sw-hub-ic')?.classList.contains('is-art-static-failed'));
+  const vecFb = await allFailPage.evaluate(() => {
+    const hub = document.querySelector('[data-swarm-card] .sw-hub-ic');
+    const fb = hub?.querySelector('.sw-mark-fallback');
+    return {
+      ready: Boolean(hub?.classList.contains('is-art-ready')),
+      fbOpacity: fb ? parseFloat(getComputedStyle(fb).opacity) : 0,
+      fbVisibility: fb ? getComputedStyle(fb).visibility : '',
+    };
+  });
+  assert.equal(vecFb.ready, false, JSON.stringify(vecFb));
+  assert.ok(vecFb.fbOpacity > 0.8 && vecFb.fbVisibility === 'visible', JSON.stringify(vecFb));
+  await allFailPage.close();
+
   // Click worker card to drill down into worker's thinking & tool trace
   await page.locator('.sw-panel-worker', { hasText: 'frontend-audit' }).click();
   await page.locator('.ag-work-list .ag-step', { hasText: '读取 agent-view.js' }).waitFor();

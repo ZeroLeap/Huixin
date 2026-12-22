@@ -89,7 +89,7 @@ const _engineMark = {
   'copilot': 'copilot', 'qwen': 'qwen', 'kimi': 'kimi', 'opencode': 'opencode', 'deepseek': 'deepseek', 'luban': 'luban',
 };
 
-/// 彗心。深色底的单色版本隐藏彗核内点。
+/// 彗心原版星尾徽标（对齐 desktop/icon.png 暖朱砂彗尾与彗核）。
 class MhMark extends StatelessWidget {
   const MhMark({super.key, this.size = 22, this.color, this.dot = true});
   final double size;
@@ -98,10 +98,10 @@ class MhMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = color ?? context.mh.text1;
-    final accent = dot ? context.mh.accent : c;
+    final accent = dot ? const Color(0xFFE05A2B) : c;
     return CustomPaint(
       size: Size.square(size),
-      painter: _ShapePainter(kHuixinMark, c.withValues(alpha: c.a * .88), extra: [
+      painter: _ShapePainter(kHuixinMark, c.withValues(alpha: c.a * .9), extra: [
         (kHuixinTail, accent),
         (kHuixinStar, c),
         if (dot) (kHuixinCore, accent),
@@ -110,7 +110,7 @@ class MhMark extends StatelessWidget {
   }
 }
 
-/// 智能体图块：白底细描边圆角方块，中间是引擎官方标识（v05 .tile）。
+/// 柔和温润的智能体徽标（圆润柔底 + 品牌官方矢量标识）。
 class EngineTile extends StatelessWidget {
   const EngineTile(this.engine, {super.key, this.size = 28, this.badge, this.dim = false});
   final String engine;
@@ -120,30 +120,43 @@ class EngineTile extends StatelessWidget {
   final String? badge;
   final bool dim;
 
+  static (Color bgLight, Color fgLight, Color bgDark, Color fgDark) _tint(String engine) => switch (engine) {
+        'antigravity' => (const Color(0x1F2D705C), const Color(0xFF266954), const Color(0x2952B896), const Color(0xFF7CD6B8)),
+        'codex' => (const Color(0x1A2D323E), const Color(0xFF2F3440), const Color(0x21DCE0EB), const Color(0xFFE0E3EC)),
+        'claude' => (const Color(0x21BA5C36), const Color(0xFFB0522D), const Color(0x2BE8825A), const Color(0xFFF09A78)),
+        'pi' => (const Color(0x2182683C), const Color(0xFF7A5F32), const Color(0x29D4B072), const Color(0xFFDFC089)),
+        'kimi' => (const Color(0x1F385482), const Color(0xFF355382), const Color(0x2B749CE0), const Color(0xFF98BAEE)),
+        'deepseek' => (const Color(0x1F8C3E44), const Color(0xFF8A3940), const Color(0x29E0747C), const Color(0xFFEA989E)),
+        'gemini' => (const Color(0x1F2B6B7F), const Color(0xFF235D70), const Color(0x2969B8D0), const Color(0xFF8FD0E3)),
+        _ => (const Color(0x141A1917), const Color(0xFF57544E), const Color(0x1EFFFFFF), const Color(0xFFC4C1B8)),
+      };
+
   @override
   Widget build(BuildContext context) {
     final c = context.mh;
     final mark = kBrandMarks[_engineMark[engine] ?? engine];
-    final glyphSize = size * (engine == 'gemini' ? .7 : .62);
+    final (bgL, fgL, bgD, fgD) = _tint(engine);
+    final bg = c.isDark ? bgD : bgL;
+    final fg = c.isDark ? fgD : fgL;
+    final glyphSize = size * (engine == 'gemini' ? .64 : .56);
     Widget inner;
     if (engine == 'mh') {
-      inner = MhMark(size: glyphSize, color: c.onPrimary, dot: false);
+      inner = MhMark(size: glyphSize, color: Colors.white, dot: true);
     } else if (mark != null) {
       inner = CustomPaint(
         size: Size.square(glyphSize),
-        painter: _ShapePainter(mark, engine == 'claude' ? const Color(0xFFD97757) : c.text1),
+        painter: _ShapePainter(mark, fg),
       );
     } else {
-      inner = MhIcon('terminal', size: glyphSize, color: c.text2, weight: 1.15);
+      inner = MhIcon('terminal', size: glyphSize, color: fg, weight: 1.15);
     }
     Widget tile = Container(
       width: size,
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: engine == 'mh' ? c.primary : c.tileBg,
-        borderRadius: BorderRadius.circular(size * .3),
-        border: engine == 'mh' ? null : Border.all(color: c.tileLine, width: 1),
+        color: engine == 'mh' ? const Color(0xFF1C1B1E) : bg,
+        borderRadius: BorderRadius.circular(size * .5),
       ),
       child: inner,
     );

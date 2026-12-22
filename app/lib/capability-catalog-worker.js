@@ -39,7 +39,7 @@ function scan({ options, engine, project, roots: configuredRoots, sources: confi
   const sources = configuredSources || library.discoverMcpSources(options, projects);
   function priority(row) {
     if (row.source.includes("-project")) return 0;
-    if (row.source === "mh" || row.source === "mh-plugin" || row.source.startsWith("mh-custom-")) return 1;
+    if (row.source === "huixin" || row.source === "mh" || row.source === "mh-plugin" || row.source.startsWith("mh-custom-")) return 1;
     if (library.isEngineCatalogSource(row.source, engine)) return 2;
     return 3;
   }
@@ -57,7 +57,20 @@ function scan({ options, engine, project, roots: configuredRoots, sources: confi
   const sweep = scanByScope(roots,(part,budget) => library.scanSkillSources(part,budget,roots));
   const mcp = scanByScope(sources,(part,budget) => library.scanMcpSources(part, { json:parseJsonMcp, toml:parseTomlMcp }, publicMcp,budget));
   const mhHome = options.libraryHome || os.homedir();
-  const registeredAliases = [...(!configuredSources || options.libraryHome ? aliases(path.join(mhHome, ".mh", "mcp")) : []), ...(project ? aliases(path.join(project, ".mh", "mcp")) : [])];
+  function mergeAliases(primaryDir, legacyDir) {
+    const primary = aliases(primaryDir);
+    const seen = new Set(primary.map(item => item.alias));
+    const legacy = aliases(legacyDir).filter(item => !seen.has(item.alias));
+    return primary.concat(legacy);
+  }
+  const registeredAliases = [
+    ...(!configuredSources || options.libraryHome
+      ? mergeAliases(path.join(mhHome, ".huixin", "mcp"), path.join(mhHome, ".mh", "mcp"))
+      : []),
+    ...(project
+      ? mergeAliases(path.join(project, ".huixin", "mcp"), path.join(project, ".mh", "mcp"))
+      : []),
+  ];
   return { roots: roots.map(row => ({ source: row.source, label: row.label, dir: library.location(row, "dir") })),
     sources: sources.map(row => ({ ...row, file: library.location(row, "file") })), skills: sweep.items, servers: mcp.items,
     aliases: registeredAliases, partial: !!(roots.discoveryPartial || sweep.partial || mcp.partial),

@@ -804,10 +804,10 @@ function createRelay(options) {
   };
 
   // The whole state is rewritten on every save, so a save costs time in
-  // proportion to everything ever stored. `lastSaveMs` lets the deferred save
-  // back off as the state grows instead of spending most of a streaming turn
-  // inside JSON.stringify.
+  // proportion to everything ever stored. `lastSaveMs` / `lastDeferredSaveMs`
+  // let the deferred save coalesce bursts without stalling the event loop.
   let lastSaveMs = 0;
+  let lastDeferredSaveMs = 0;
   let streamSavePending = false, streamSaveDirty = false;
   let discardWrites = false;
   relay.persistenceHealth = () => store.persistenceHealth?.() || { status: "healthy", writable: true, retryable: false };
@@ -844,14 +844,16 @@ function createRelay(options) {
   };
 
   // Deferred saves cover streaming progress and ephemeral editor state. Every transition that
-  // must survive a crash calls saveNow. The delay is at least 200 ms and grows
-  // to ten times the last save's duration (capped at 5 s), which keeps saving
-  // under roughly a tenth of the event loop.
+  // must survive a crash calls saveNow. Worker-thread deferred saves use incremental deltas
+  // off the main thread, so bound their worst-case delay to 1.2s (keep 5s cap for sync fallback).
   relay.saveSoon = function saveSoon() {
     if (discardWrites || relay.closing) return;
     if (streamSavePending) { streamSaveDirty = true; return; }
     if (relay._saveTimer) return;
-    const delay = Math.min(5000, Math.max(200, Math.round(lastSaveMs * 10)));
+    const hasWorkerDeferred = typeof store.saveDeferred === "function";
+    const delay = hasWorkerDeferred
+      ? Math.min(1200, Math.max(180, Math.round(lastDeferredSaveMs * 2)))
+      : Math.min(5000, Math.max(200, Math.round(lastSaveMs * 10)));
     relay._saveTimer = setTimeout(() => {
       relay._saveTimer = null;
       // Stream autosaves prepare JSON/fsync outside the model's event loop.
@@ -859,16 +861,33 @@ function createRelay(options) {
       const started = performance.now();
       streamSavePending = true; streamSaveDirty = false;
       const finished = failed => {
-        streamSavePending = false; lastSaveMs = performance.now() - started;
+        streamSavePending = false;
+        const elapsed = performance.now() - started;
+        if (hasWorkerDeferred) lastDeferredSaveMs = elapsed;
+        else lastSaveMs = elapsed;
         const dirty = streamSaveDirty; streamSaveDirty = false;
         if (failed) relay.emitPersistenceHealth();
         if (dirty && !failed && !discardWrites && !relay.closing) relay.saveSoon();
       };
       try {
-        const pending = store.saveDeferred ? store.saveDeferred() : timedSave();
+        const pending = hasWorkerDeferred ? store.saveDeferred() : timedSave();
         Promise.resolve(pending).then(() => finished(false), () => finished(true));
       } catch (_) { finished(true); }
     }, delay);
+  };
+
+  relay.flushPendingSave = async function flushPendingSave(options = {}) {
+    if (discardWrites || relay._writerReleased) return { persisted: false, skipped: true };
+    const hasPendingState = Boolean(relay._saveTimer || streamSaveDirty || store.hasPendingDeferred?.());
+    const needsSave = options.force === true || hasPendingState;
+    if (needsSave) {
+      relay.assertPersistenceWritable();
+      relay.saveNow();
+    }
+    if (relay.agentMemory && typeof relay.agentMemory.flush === "function") {
+      try { await relay.agentMemory.flush(); } catch (_) {}
+    }
+    return { persisted: true, flushed: needsSave };
   };
 
   relay.listEngines = async function listEngines(options) {
@@ -1948,6 +1967,7 @@ function createRelay(options) {
         if (!msg.approvals) msg.approvals = [];
         msg.approvals.push({
           id: pending.approvalId,
+          approvalRequestedAt: relay.now(),
           requestId: pending.requestId,
           turnId: pending.turnId,
           action: desc.action,
@@ -7511,11 +7531,18 @@ function createRelay(options) {
       preparation.controller.abort({ source: "host", phase: "preparing" });
     }
     const finishClose = async () => {
+    const closeErrors = [];
+    const safelyClose = async (fn) => { try { await fn(); } catch (err) { closeErrors.push(err); } };
+    // Immediately checkpoint any pending streaming text or deferred drafts BEFORE
+    // waiting on slow browser/SSH/CLI teardowns, so abrupt OS shutdown kills cannot
+    // discard recent messages still sitting in the debounce window.
+    if (!discardWrites && !relay._writerReleased && relay.persistenceHealth().writable
+      && (relay._saveTimer || streamSaveDirty || store.hasPendingDeferred?.())) {
+      await safelyClose(() => relay.saveNow());
+    }
     // Attempts already parked as "结束待核对" before this quit keep their own diagnosis.
     for (const job of relay.jobs.values()) job.parkedBeforeClose = Boolean(job.awaitingConfirmation);
     await relay.closeRuntimeResources();
-    const closeErrors = [];
-    const safelyClose = async (fn) => { try { await fn(); } catch (err) { closeErrors.push(err); } };
     if (typeof relay.closeStandbyRuntimes === "function") await safelyClose(() => relay.closeStandbyRuntimes());
     await safelyClose(() => relay.managedBrowser.close());
     await safelyClose(() => relay.sshChat.close());

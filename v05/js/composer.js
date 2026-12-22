@@ -1885,9 +1885,25 @@
       const barW = bar.clientWidth;
       if (!barW) return;
       const curLevel = Number(el.dataset.fit || 0) || 0;
-      const over = () => leftEl.scrollWidth + controlsEl.scrollWidth + 8 > barW + 1
-        || controlsEl.scrollWidth > barW + 1
-        || (rightEl && rightEl.scrollWidth > rightEl.clientWidth + 1);
+      const over = () => {
+        if (bar.scrollWidth > barW + 1) return true;
+        if (controlsEl.scrollWidth > controlsEl.clientWidth + 1 || controlsEl.scrollWidth > barW + 1) return true;
+        if (rightEl && rightEl.scrollWidth > rightEl.clientWidth + 1) return true;
+        // 3 级时若推理强度把模型名挤到太短，升至 4 级先收起推理强度保留完整模型名；
+        // 4 级单行弹性收缩时若模型胶囊仍低于可读下限，平滑退到 5 级规整双行
+        const curFit = Number(el.dataset.fit || 0);
+        if (curFit === 3 && rightEl) {
+          const mp = rightEl.querySelector('.cmp-pill[data-cmp="model"]');
+          const lbl = mp && mp.querySelector('.cmp-pill-label');
+          const eff = mp && mp.querySelector('.cmp-model-effort');
+          if (lbl && eff && eff.getBoundingClientRect().width > 0 && lbl.scrollWidth > lbl.clientWidth + 2 && lbl.clientWidth < 58) return true;
+        }
+        if (curFit === 4 && rightEl) {
+          const mp = rightEl.querySelector('.cmp-pill[data-cmp="model"]');
+          if (mp && mp.getBoundingClientRect().width < (mp.querySelector('.tile') ? 76 : 58)) return true;
+        }
+        return false;
+      };
       let level = (forceReset !== false || lastFitW < 0 || barW > lastFitW) ? 0 : curLevel;
       lastFitW = barW;
       if (el.dataset.fit !== String(level)) el.dataset.fit = String(level);
@@ -3361,6 +3377,41 @@
       clearTimeout(draftTimer);
       draftTimer = null;
       MH.save();
+    }
+    function flushThreadDraft(useKeepalive) {
+      if (!thread || local || !el.isConnected) return;
+      if (draftTimer !== null) {
+        clearTimeout(draftTimer);
+        draftTimer = null;
+      }
+      const draft = rememberDraft();
+      const s = getSession();
+      if (!s || !draft || draft.owner !== draftOwner || pendingRecalls.has(opts.sessionId)) return;
+      const base = draftSent.has(opts.sessionId) ? draftSent.get(opts.sessionId) : (s.draft || '');
+      if (draft.text === base) return;
+      if (useKeepalive && typeof fetch === 'function') {
+        draftSent.set(opts.sessionId, draft.text);
+        try {
+          fetch('/api/sessions/' + encodeURIComponent(opts.sessionId), {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json; charset=utf-8' },
+            body: JSON.stringify({ draft: draft.text }),
+            keepalive: true,
+          }).catch(() => {});
+          return;
+        } catch (_) {}
+      }
+      persistDraft(opts.sessionId, draft);
+    }
+    function onPageHideFlush() {
+      if (thread) flushThreadDraft(true);
+      else flushHomeDraft();
+    }
+    function onVisibilityFlush() {
+      if (document.visibilityState === 'hidden') {
+        if (thread) flushThreadDraft(false);
+        else flushHomeDraft();
+      }
     }
     function setText(text, selectVar) {
       if (st.pasteText) clearPaste();
@@ -10300,7 +10351,10 @@
     const catalogTimer = local ? null : setInterval(refreshVisibleCatalogs, 65000);
     window.addEventListener('focus', refreshVisibleCatalogs);
     document.addEventListener('keydown', onUploadShortcut, true);
-    if (!thread && !local) window.addEventListener('pagehide', flushHomeDraft);
+    if (!local) {
+      window.addEventListener('pagehide', onPageHideFlush);
+      document.addEventListener('visibilitychange', onVisibilityFlush);
+    }
     if (st.recallRecovery?.state === 'unknown') setError('撤回回执尚未恢复，当前输入已保留', { recall: true });
     if (!local && !thread && st.project) M.loadGit(st.project);
     if (!thread && !local && cs.prompt) { const pid = cs.prompt; delete cs.prompt; MH.save(); setTimeout(() => applyPrompt(M.prompt(pid), false), 0); }
@@ -10360,7 +10414,10 @@
           document.removeEventListener('drop', onDocStrayDrop);
         }
         if (dropOverlay) { dropOverlay.remove(); dropOverlay = null; }
-        if (!thread && !local) window.removeEventListener('pagehide', flushHomeDraft);
+        if (!local) {
+          window.removeEventListener('pagehide', onPageHideFlush);
+          document.removeEventListener('visibilitychange', onVisibilityFlush);
+        }
         if (addMenu._active) addMenu._active.close(false);
         attachmentPreviews.destroy();
         offs.forEach((f) => f());

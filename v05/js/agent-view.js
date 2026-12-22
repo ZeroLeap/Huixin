@@ -50,11 +50,13 @@
     for (let i = 0; i < keys.length; i++) {
       if (!MD_KNOWN_OPT_KEYS.has(keys[i])) return null;
     }
+    const uiMode = (M && M.settings && M.settings.intelligentUiMode) || 'auto';
     return (opts.cls || '') + '\x01' +
       (opts.breaks === false ? '0' : '1') + '\x01' +
       (opts.paths === false ? '0' : '1') + '\x01' +
       (opts.proposals === false ? '0' : '1') + '\x01' +
       (opts.proposalScope || '') + '\x01' +
+      uiMode + '\x01' +
       fileScopeCacheKey(opts.fileScope) + '\x01' +
       mentionSpaceCacheKey(opts.mentionSpace);
   }

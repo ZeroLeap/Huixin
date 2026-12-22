@@ -320,7 +320,7 @@ test("HTTP /api/release/latest, /api/release/check and /api/settings release pre
   assert.equal(normalizeSettings({ autoCheckReleaseUpdates: false }).autoCheckReleaseUpdates, false);
 });
 
-test("NSIS installer removes hidden PowerShell AV trigger and versions are unified at 0.5.2", () => {
+test("NSIS installer removes hidden PowerShell AV trigger and versions are unified across packages", () => {
   const nsi = fs.readFileSync(path.resolve(__dirname, "../../tools/huixin-installer.nsi"), "utf8");
   assert.doesNotMatch(nsi, /powershell\.exe/i, "NSIS installer must not embed powershell.exe");
   assert.doesNotMatch(nsi, /nsExec/i, "NSIS installer must not extract nsExec plugin");
@@ -330,6 +330,6 @@ test("NSIS installer removes hidden PowerShell AV trigger and versions are unifi
 
   const rootPkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../package.json"), "utf8"));
   const deskPkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../desktop/package.json"), "utf8"));
-  assert.equal(rootPkg.version, "0.5.2");
-  assert.equal(deskPkg.version, "0.5.2");
+  assert.match(rootPkg.version, /^\d+\.\d+\.\d+$/);
+  assert.equal(deskPkg.version, rootPkg.version);
 });

@@ -16,7 +16,7 @@ class MhApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(themeModeProvider);
     return MaterialApp(
-      title: '彗心随行',
+      title: '彗心',
       debugShowCheckedModeBanner: false,
       themeMode: mode,
       theme: buildTheme(MhColors.light, fontFamily: fontFamily),
@@ -70,7 +70,7 @@ class _Splash extends StatelessWidget {
           height: 64,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: const Color(0xFF141413),
+            color: const Color(0xFF1C1B1E),
             borderRadius: BorderRadius.circular(16),
             border: c.isDark ? Border.all(color: c.lineStrong, width: 1) : null,
           ),

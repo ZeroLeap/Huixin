@@ -295,6 +295,100 @@ void main() {
       await c.read(connectionProvider.notifier).submitServer('b.example.com');
       expect(secure.values.containsKey(StoreKeys.appToken), isFalse);
     });
+
+    test('扫码局域网配对：传递并按 origin 持久化证书指纹，切换端点绝不串用令牌', () async {
+      final fp = List.filled(32, 'CD').join(':');
+      final secure = MemoryStore();
+      final prefs = MemoryStore();
+      final gw = FakeGateway(FakeClient());
+      final c = ProviderContainer(overrides: [
+        prefsStoreProvider.overrideWithValue(prefs),
+        secureStoreProvider.overrideWithValue(secure),
+        gatewayProvider.overrideWithValue(gw),
+        allowInsecureLocalProvider.overrideWithValue(false),
+      ]);
+      addTearDown(c.dispose);
+      c.read(connectionProvider);
+      await Future<void>.delayed(Duration.zero);
+      final ok = await c.read(connectionProvider.notifier).submitQr(
+        '{"v":2,"url":"https://192.168.1.50:8791","code":"K7MQ4XRT2P","fingerprint256":"$fp"}',
+      );
+      expect(ok, isTrue);
+      expect(gw.pairedFingerprints.single, fp);
+      expect(c.read(connectionProvider).fingerprint256, fp);
+      expect(c.read(connectionProvider).phase, ConnPhase.connected);
+      // 模拟重启恢复同一 LAN 地址：带出持久化指纹
+      final c2 = ProviderContainer(overrides: [
+        prefsStoreProvider.overrideWithValue(prefs),
+        secureStoreProvider.overrideWithValue(secure),
+        gatewayProvider.overrideWithValue(gw),
+        allowInsecureLocalProvider.overrideWithValue(false),
+      ]);
+      addTearDown(c2.dispose);
+      c2.read(connectionProvider);
+      for (var i = 0; i < 6; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      expect(c2.read(connectionProvider).phase, ConnPhase.connected);
+      expect(gw.restoredFingerprints.last, fp);
+    });
+
+    test('已连接态扫码切换：成功时原子切换到新端点并持久化指纹，失败时保留原连接', () async {
+      final fp1 = List.filled(32, 'AA').join(':');
+      final fp2 = List.filled(32, 'BB').join(':');
+      final secure = MemoryStore();
+      final prefs = MemoryStore();
+      final gw = FakeGateway(FakeClient());
+      final c = ProviderContainer(overrides: [
+        prefsStoreProvider.overrideWithValue(prefs),
+        secureStoreProvider.overrideWithValue(secure),
+        gatewayProvider.overrideWithValue(gw),
+        allowInsecureLocalProvider.overrideWithValue(false),
+      ]);
+      addTearDown(c.dispose);
+      c.read(connectionProvider);
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        await c.read(connectionProvider.notifier).submitQr(
+          '{"v":2,"url":"https://192.168.1.10:8791","code":"K7MQ4XRT2P","fingerprint256":"$fp1"}',
+        ),
+        isTrue,
+      );
+      // 扫码内容无效：返回中文报错，不破坏当前连接
+      final badErr = await c.read(connectionProvider.notifier).switchByQr('not-a-qr');
+      expect(badErr, isNotNull);
+      expect(c.read(connectionProvider).phase, ConnPhase.connected);
+      expect(c.read(connectionProvider).server.toString(), 'https://192.168.1.10:8791');
+      expect(c.read(connectionProvider).fingerprint256, fp1);
+
+      // 扫到新电脑局域网二维码：成功原子切换
+      final okErr = await c.read(connectionProvider.notifier).switchByQr(
+        '{"v":2,"url":"https://192.168.1.20:8791","code":"W3NP8YKV4M","fingerprint256":"$fp2"}',
+      );
+      expect(okErr, isNull);
+      expect(c.read(connectionProvider).phase, ConnPhase.connected);
+      expect(c.read(connectionProvider).server.toString(), 'https://192.168.1.20:8791');
+      expect(c.read(connectionProvider).fingerprint256, fp2);
+    });
+
+    test('V2Client.loadWorkbench：404 降级为不可用，200 正常解析', () async {
+      final token = 'mha_${'c' * 43}';
+      final c404 = V2Client(server, token, httpClient: MockClient((r) async => json(404, {'error': {'code': 'not_found'}})));
+      expect((await c404.loadWorkbench())!.available, isFalse);
+
+      final c200 = V2Client(
+        server,
+        token,
+        httpClient: MockClient((r) async => json(200, {
+              'available': true,
+              'capturedAt': '2026-10-24T07:30:00Z',
+              'memory': {'pendingCount': 4, 'approvedCount': 12},
+            })),
+      );
+      final wb = await c200.loadWorkbench();
+      expect(wb!.available, isTrue);
+      expect(wb.memory!.pendingCount, 4);
+    });
   });
 
   group('“说不清”的失败', () {
@@ -324,7 +418,7 @@ void main() {
   });
 
   test('fixtures 合法', () {
-    expect(fixtureSummaries().length, 6);
+    expect(fixtureSummaries().length, 7);
     expect(fixtureSessions()['s_auth']!.messages.last.execution, isNotNull);
   });
 }
